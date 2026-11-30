@@ -30,7 +30,7 @@ Onderwerp 24 is een idee van Aidan van 25 november 2026, met Vivino als aanleidi
 
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
-| 1. Omschrijving via een taalmodel | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen spraak naar tekst, het leren van zijn stijl uit de teksten die hij in de app goedkeurt, en feiten over de maker opzoeken met bron. De route naar het model is gekozen en gebouwd: de API van Anthropic, zie de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5 | De route: nu, vóór week 4 van de pilot. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos. Opzoeken: Marc in de pilot feiten over de maker zelf blijft intypen |
+| 1. Omschrijving via een taalmodel | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen spraak naar tekst, het leren van zijn stijl uit de teksten die hij in de app goedkeurt, en feiten over de maker opzoeken met bron. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock, met een [bouwplan](bouwplannen/1a-claude-bedrock.md) | De route: nu, vóór week 4 van de pilot. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos. Opzoeken: Marc in de pilot feiten over de maker zelf blijft intypen |
 | 2. Assistent voor vragen van leden | Leden krijgen direct antwoord op veelgestelde vragen; Marc krijgt alleen de vragen die hem nodig hebben | Er minstens 20 flessen met goedgekeurde tekst zijn en Marc dezelfde vragen steeds terug ziet komen |
 | 3. Campagnes en het beste moment | Marc plant een reeks berichten rond een lijst of bieding en ziet welk moment de meeste bestellingen oplevert | De pilot geslaagd is en de app per melding heeft vastgelegd wanneer hij verstuurd is en wat hij opleverde |
 | 4. Terug op de lijst en op dronk | Leden komen terug voor een wijn die ze lekker vonden, en openen een fles op het goede moment | Onderwerp 14 gebouwd is en er drie maanden aan aankopen en oordelen ligt |
@@ -69,7 +69,7 @@ Vier regels gelden daarbij:
 - Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Met stap 3 wordt dat: elk feit komt van Marc of heeft een bron die Marc zag en aanvinkte. Smaken en gerechten komen altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
 - We meten hoeveel tijd een fles Marc kost en welk deel van het concept hij ongewijzigd laat. In de pilot legt elke wijn vast waar de tekst vandaan komt.
 
-Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of de API van Anthropic zelf geluid aanneemt, staat niet in de documentatie die op 21 november 2026 is nagekeken.
+Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of Claude op Bedrock zelf geluid aanneemt, is niet nagekeken.
 
 ### Wat de voorbeeldteksten laten zien
 
@@ -82,27 +82,31 @@ Er zijn nu zeven teksten van Marc als voorbeeld: vier van "de wijn", één van "
 
 ### De route naar het model
 
-De regels in `domein/tekst.py` en `domein/herkennen.py` werken met elk model: de handler geeft een functie mee die de instructie en de vraag naar het model stuurt en de tekst terugkrijgt. Sinds 21 november 2026 doet `functions/wijnclub/model.py` dat via de API van Anthropic. De keuze hieronder geldt voor herkennen, etiket en teksten samen.
+De regels in `domein/tekst.py` en `domein/herkennen.py` werken met elk model: de handler geeft een functie mee die de instructie en de vraag naar het model stuurt en de tekst terugkrijgt. Die functie staat in `functions/wijnclub/model.py`. De keuze hieronder geldt voor herkennen, etiket en teksten samen.
 
-Op 21 november 2026 besloot Aidan dat het taalmodel niet in de EU hoeft te draaien. Bij het invoeren van een fles gaan alleen Marcs bericht, zijn steekwoorden en de foto van de fles naar het model, nooit gegevens van leden. De rest van de app blijft in de EU. Voor de assistent van onderwerp 2, die wel met leden praat, geldt dit besluit niet.
+**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. De ombouw staat in [bouwplan 1A](bouwplannen/1a-claude-bedrock.md), om in een eigen sessie te bouwen. Alleen `model.py`, de stack en de tests veranderen; de regels, de handlers en de grens per dag blijven.
 
-**Gekozen op 21 november 2026: variant B nu, variant C daarna.** B is gebouwd op 21 november 2026; wat er staat, beschrijft de [bouwspecificatie](bouwspecificatie.md) onder De route naar het model in hoofdstuk 5. C is stap 3 van dit onderwerp en komt na de pilot.
+Op 21 november 2026 besloot Aidan dat het taalmodel niet in de EU hoeft te draaien. Met Bedrock is die uitzondering niet meer nodig: het model draait via het EU-profiel in regio's in de EU, net als de rest van de app. Bij het invoeren van een fles gaan alleen Marcs bericht, zijn steekwoorden en de foto van de fles naar het model, nooit gegevens van leden.
 
-#### A. Bedrock (afgevallen)
+#### A. Claude via Bedrock (gekozen)
 
-Een taalmodel via Bedrock, met boto3 uit de runtime en zonder sleutel of nieuwe verwerker. Het was het minste werk, maar kan geen feiten opzoeken. Daarmee zou stap 3 een tweede route naar het model vragen.
+Marc merkt hetzelfde als in de pilot beschreven: drie voorstellen uit zijn steekwoorden en de velden uit zijn bericht en het etiket.
 
-#### B. De API van Anthropic (gekozen, gebouwd)
+- **Aanroep:** `boto3` uit de runtime, met InvokeModel en het EU-profiel `eu.anthropic.claude-haiku-5-5`. De vraag houdt de vorm van Anthropic, met hetzelfde vaste JSON-schema als nu.
+- **Geen sleutel, geen laag:** de functie mag in IAM alleen dat ene profiel en het model erachter aanroepen. Het geheim, de laag en het pakket `anthropic` gaan weg.
+- **Weigert het model of is Bedrock niet bereikbaar,** dan vult Marc zelf in, zoals nu.
+- **Verwerker:** AWS, dat al verwerker is. Er komt geen nieuwe verwerker bij. Laat de jurist in de voorwaarden van AWS bevestigen dat invoer en uitvoer niet naar Anthropic gaan en niet voor training worden gebruikt.
+- **Kosten:** per token, naar de prijzen op de prijspagina van Bedrock. Controleer ze voor het EU-profiel bij de keuze van het model.
+- **Gedeeld account:** toegang tot de modellen van Anthropic op Bedrock vraagt één keer een formulier over het gebruik, voor het hele account. **Aidan doet dat zelf, niet een bouwsessie.** Het raakt geen andere projecten.
+- **Terugval:** wijst AWS de toegang tot Claude af, dan kiest Aidan opnieuw. Amazon Nova is dan de kandidaat.
 
-Marc merkt hetzelfde als in de pilot beschreven: drie voorstellen uit zijn steekwoorden en de velden uit zijn bericht. De route geldt voor herkennen, het etiket en de teksten samen.
+#### B. De API van Anthropic (gebouwd, afgevallen op 30 november 2026)
 
-- Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager met per omgeving een eigen werkruimte en bestedingslimiet, en een antwoord in een vast JSON-schema.
-- Weigert het model of is de API niet bereikbaar, dan vult Marc zelf in.
-- Drie voorstellen kosten per wijn ongeveer $0,001 met Claude Haiku 5.5, $0,02 met Claude Sonnet 5.5 en $0,04 met Claude Opus 5.5, naar de prijzen van Anthropic op 21 november 2026. De test met het echte model kiest tussen de drie.
-- Anthropic wordt een verwerker, met een regel in de privacyverklaring. De verwerking is wereldwijd of in de VS; de API kent geen keuze voor de EU.
-- Wat er gebouwd wordt, in welke volgorde en met welke tests, staat in het bouwplan.
+Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anthropic als nieuwe verwerker, met verwerking buiten de EU. Gekozen op 21 november 2026 omdat dezelfde route later ook feiten kon opzoeken, en dezelfde dag gebouwd. Afgevallen omdat Aidan geen account bij Anthropic kon aanmaken. Bouwplan 1A haalt het weer weg. Komt dat account er later wel, dan blijft de API een optie voor stap 3; de regels in `domein/` werken met beide.
 
-#### C. De API van Anthropic met opzoeken (stap 3, na de pilot)
+#### C. Opzoeken op het web (stap 3, na de pilot)
+
+Uitgewerkt op 21 november 2026 voor de API van Anthropic. Op Bedrock is de route nog open: zie Nagezocht hieronder. De opzet blijft staan voor als die route er komt.
 
 Bouwt voort op B en maakt stap 3 mogelijk. Het gaat in twee aanroepen, zodat Marc elk feit ziet voordat het in een tekst komt.
 
@@ -116,15 +120,15 @@ Bouwt voort op B en maakt stap 3 mogelijk. Het gaat in twee aanroepen, zodat Mar
 - **Bouwen:** een extra route, een tabel of item voor de uitkomst, een scherm om feiten aan te vinken (niet getekend in design-v4) en een uitbreiding van `tekst.py` met feiten als bron.
 - **Tegen:** de meeste bouwtijd, en Marc doet een stap extra per fles. Of dat minder tijd kost dan zelf intypen, moet een proef op tien flessen uitwijzen.
 
-#### Nagezocht op 21 november 2026
+#### Nagezocht op 30 november 2026
 
-- **Bewaren en training.** Anthropic verwijdert invoer en uitvoer van de API binnen 30 dagen en gebruikt ze standaard niet om modellen te trainen. Merkt de misbruikcontrole van Anthropic een aanroep aan, dan kan die tot 2 jaar bewaard blijven. Zie [hoe lang Anthropic gegevens bewaart](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data).
-- **Plaats van verwerking.** De API kent alleen "wereldwijd" en "VS".
-- **Vast JSON-schema.** Werkt op Claude Haiku 5.5, Sonnet 5.5 en Opus 5.5. Het schema kent geen maximale lengte en geen maximaal aantal; die grenzen blijven in `lees_antwoord`.
-- **Het pakket.** `anthropic` 2.12.0 vraagt Python 3.10 of hoger. De pipeline draait 3.14; een lokale omgeving op 3.9 kan het niet laden.
-- **Zoeken op het web** (voor C) staat standaard aan in de Console. Roep het zoekgereedschap direct aan, zonder het automatische filteren: dat filteren draait code bij Anthropic en valt onder een andere bewaarregel.
+- **Claude Haiku 5.5 in de EU.** Bedrock biedt het model aan via het EU-profiel `eu.anthropic.claude-haiku-5-5`. Een aanroep blijft dan binnen regio's in de EU. Zie de [modelkaart](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html).
+- **Vast JSON-schema.** Werkt voor Claude op Bedrock, met InvokeModel (`output_config.format`) en met Converse (`outputConfig.textFormat`). Zie [structured outputs voor Claude op Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-structured-outputs.html).
+- **Recht in IAM.** Een profiel per gebied vraagt `bedrock:InvokeModel` op het profiel en op het model in elke regio van het profiel, met de voorwaarde dat de aanroep via het profiel loopt. Zie [geographic cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html).
+- **Toegang.** Voor een model van Anthropic op Bedrock is eerst een formulier over het gebruik nodig, in de console.
+- **Zoeken op het web.** Web Search op Bedrock werkt sinds augustus 2026 alleen met modellen van OpenAI, in drie regio's in de VS. Sinds november 2026 is er ook Web Search via Bedrock AgentCore, onder meer in Ierland en Frankfurt, met resultaten in het Engels, Duits, Frans, Spaans, Italiaans en Japans; Nederlands staat er niet bij. Zie [Web Search op Bedrock](https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-bedrock-web/) en [de uitbreiding van november](https://aws.amazon.com/about-aws/whats-new/2026/11/web-search-amazon-bedrock/). Of AgentCore met Claude een route voor stap 3 is, is nog niet uitgezocht.
 
-Nog open: de [verwerkersovereenkomst](https://www.anthropic.com/legal/data-processing-addendum) van Anthropic is nog niet gelezen. Laat de jurist meekijken voordat `prod` een sleutel krijgt.
+Wat op 21 november 2026 over de API van Anthropic is nagezocht, staat in de geschiedenis van dit bestand.
 
 #### Vragen voor Marc
 
@@ -453,7 +457,7 @@ Er zijn twee routes. Ze sluiten elkaar niet uit.
 - **Diensten die wel foto's bewerken.** remove.bg lijkt in de EU te verwerken; dat moet in hun verwerkersovereenkomst bevestigd worden. Photoroom verwerkt in de VS, en het model van Stability op Bedrock draait alleen in de VS. Ze kosten enkele centen per foto. Elke dienst is een nieuwe verwerker, met een sleutel in Secrets Manager en een plek in de privacyverklaring.
 - **Beeldmodellen die een nieuwe foto maken.** Niet gebruiken. Ze kunnen het etiket, de jaargang of de vorm van de fles veranderen, en dan ziet een lid een andere fles dan het koopt.
 
-Voor Claude geldt de route uit onderwerp 1: de API van Anthropic, gekozen op 21 november 2026. Sinds 21 november 2026 hoeft het taalmodel niet in de EU te draaien, omdat er alleen een foto van de fles naartoe gaat.
+Voor Claude geldt de route uit onderwerp 1: Claude via Bedrock in het EU-profiel, gekozen op 30 november 2026. De foto blijft dan in de EU en in het eigen account.
 
 Het voorstel is beide te combineren: route A maakt het pakshot, Claude controleert de foto en het resultaat. De keuze volgt na de proef.
 
