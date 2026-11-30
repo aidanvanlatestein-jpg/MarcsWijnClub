@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/bod-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/wijnen/{wijnId}/biedingen",
+  "description": "Een bod in hele centen. Het antwoord 201 heeft geen velden; een geweigerd bod is een fout.",
+  "type": "object",
+  "properties": {
+    "bedrag": { "type": "integer", "minimum": 1 }
+  },
+  "required": ["bedrag"],
+  "additionalProperties": false
+}

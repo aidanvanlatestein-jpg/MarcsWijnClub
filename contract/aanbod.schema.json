@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/aanbod.schema.json",
+  "title": "Antwoord van GET /api/aanbod",
+  "description": "avond, veiling en feed ontbreken als er niets is. Een lid ziet nooit wie bood of kocht.",
+  "type": "object",
+  "properties": {
+    "avond": { "$ref": "#/$defs/avond" },
+    "wijnen": { "type": "array", "items": { "$ref": "#/$defs/wijn" } },
+    "veiling": { "$ref": "#/$defs/veiling" },
+    "feed": { "type": "array", "items": { "$ref": "#/$defs/feedItem" } }
+  },
+  "required": ["wijnen"],
+  "additionalProperties": false,
+  "$defs": {
+    "avond": {
+      "type": "object",
+      "properties": {
+        "lijstId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "titel": { "type": "string" },
+        "inleiding": { "type": "string" },
+        "status": { "enum": ["aangekondigd", "open", "gesloten"] },
+        "openVan": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "openTot": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "levering": { "$ref": "gedeeld.schema.json#/$defs/levering" },
+        "herinnerMij": { "type": "boolean" }
+      },
+      "required": ["lijstId", "titel", "status", "openVan", "openTot", "levering", "herinnerMij"],
+      "additionalProperties": false
+    },
+    "wijn": {
+      "type": "object",
+      "properties": {
+        "wijnId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "naam": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "korteNaam": { "type": "string" },
+        "producent": { "type": "string" },
+        "jaargang": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "streek": { "type": "string" },
+        "kleur": { "enum": ["rood", "wit", "rosé", "bubbels", "zoet"] },
+        "land": { "type": "string" },
+        "druif": { "type": "string" },
+        "volheid": { "enum": ["licht", "midden", "vol"] },
+        "tekst": { "type": "string" },
+        "spijs": { "type": "string" },
+        "drinken": { "type": "string" },
+        "foto": { "type": "string" },
+        "prijs": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "voorraad": { "type": "integer", "minimum": 0 },
+        "partij": { "type": "integer", "minimum": 0 },
+        "opTafelSinds": { "oneOf": [{ "$ref": "gedeeld.schema.json#/$defs/tijdstip" }, { "type": "null" }] },
+        "opSinds": { "oneOf": [{ "$ref": "gedeeld.schema.json#/$defs/tijdstip" }, { "type": "null" }] }
+      },
+      "required": ["wijnId", "naam", "prijs", "voorraad"],
+      "additionalProperties": false
+    },
+    "veiling": {
+      "description": "De bijzondere fles van de avond. Nooit hoogsteBieder of een lidId: alleen of het eigen bod het hoogste is.",
+      "type": "object",
+      "properties": {
+        "wijnId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "naam": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "producent": { "type": "string" },
+        "jaargang": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "druif": { "type": "string" },
+        "streek": { "type": "string" },
+        "tekst": { "type": "string" },
+        "spijs": { "type": "string" },
+        "drinken": { "type": "string" },
+        "foto": { "type": "string" },
+        "spraakbericht": { "type": "string" },
+        "herkomst": { "type": "string" },
+        "bewaring": { "type": "string" },
+        "biedingStatus": { "enum": ["klaar", "open", "gesloten"] },
+        "startbod": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "minimaleVerhoging": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "minimaalVolgendBod": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "hoogstToegestaan": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "hoogsteBod": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+        "aantalBiedingen": { "type": "integer", "minimum": 0 },
+        "veilingBegin": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "geopend": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "eindtijd": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "mijnBodIsHoogste": { "type": "boolean" },
+        "biedlog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tijdstip": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+              "bedrag": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+              "bieder": { "type": "integer", "minimum": 1 },
+              "jij": { "type": "boolean" }
+            },
+            "required": ["tijdstip", "bedrag", "jij"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["wijnId", "naam", "biedingStatus", "startbod", "minimaalVolgendBod", "eindtijd", "mijnBodIsHoogste"],
+      "additionalProperties": false
+    },
+    "feedItem": {
+      "type": "object",
+      "properties": {
+        "tijdstipId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "tijdstip": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+        "soort": { "enum": ["wijn", "bericht", "gebeurtenis"] },
+        "wijnId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+        "tekst": { "$ref": "gedeeld.schema.json#/$defs/tekst" }
+      },
+      "required": ["tijdstipId", "tijdstip", "soort"],
+      "additionalProperties": false,
+      "oneOf": [
+        { "properties": { "soort": { "const": "wijn" } }, "required": ["wijnId"], "not": { "required": ["tekst"] } },
+        { "properties": { "soort": { "enum": ["bericht", "gebeurtenis"] } }, "required": ["tekst"], "not": { "required": ["wijnId"] } }
+      ]
+    }
+  }
+}

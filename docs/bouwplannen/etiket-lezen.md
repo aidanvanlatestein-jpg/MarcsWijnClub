@@ -9,7 +9,7 @@ Is het gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dit best
 Twee plannen moeten eerst gebouwd en samengevoegd zijn:
 
 - [Bouwplan 1A](1a-claude-bedrock.md): `model.py`, het recht op het model in Bedrock en de grens van 100 per dag in `tellers`. Dit plan breidt ze uit.
-- [Naden voor de koppeling](naden-voor-de-koppeling.md): de gegevensbron `app/src/bron.ts`. Het scherm praat met de bron, niet rechtstreeks met de API.
+- De naden voor de koppeling (gebouwd, zie De gegevensbron in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)): de gegevensbron `app/src/bron.ts`. Het scherm praat met de bron, niet rechtstreeks met de API.
 
 ## Wat er komt
 

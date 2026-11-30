@@ -32,3 +32,8 @@ mypy==2.4.1; python_version >= "3.10"
 ruff==0.17.6
 pip-audit==2.10.1; python_version >= "3.10"
 pip-audit==2.9.0; python_version < "3.10"
+
+# Contracttests (tests/contract): de handlers tegen de schema's in contract/. Vraagt Python 3.10 of hoger;
+# op 3.9 worden de contracttests overgeslagen. Uitgebracht op 7 januari 2026; PyPI meldde op 30 november 2026
+# geen bekende kwetsbaarheden voor deze versie.
+jsonschema==4.26.0; python_version >= "3.10"
