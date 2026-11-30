@@ -39,12 +39,12 @@ Wat goed staat: geen geheimen of persoonsgegevens in de code of de geschiedenis,
 
 | Nr | Punt | Wat te doen |
 | --- | --- | --- |
-| C1 | Het echte inloggen in de web-app (week 4 tot en met 7). De bibliotheken van Cognito bewaren tokens standaard in `localStorage`, waar elk script op de pagina bij kan | Kies bewust waar het refresh-token staat en leg het vast in de bouwspecificatie. Samen met B6 |
+| C1 | Het echte inloggen in de web-app (week 4 tot en met 7; zie het [bouwplan](bouwplannen/inloggen-cognito.md)). De bibliotheken van Cognito bewaren tokens standaard in `localStorage`, waar elk script op de pagina bij kan | Kies bewust waar het refresh-token staat en leg het vast in de bouwspecificatie. Samen met B6 |
 | C2 | De melding van Mollie is de enige route zonder token, en Mollie ondertekent hem niet | Vertrouw nooit de inhoud: haal de status op bij Mollie, verwerk dezelfde melding één keer, en geef de route een eigen, lage grens |
 | C3 | Paden onder `/api/beheer` controleren de groep in de functie zelf. Eén vergeten controle zet een beheerroute open voor elk lid | Eén gedeelde controle die elke beheerfunctie als eerste aanroept, en per route een test dat een gewoon lid `403` krijgt |
 | C4 | Uploads van foto's en spraak | Wat de bouwspecificatie al zegt, plus: het bestandstype controleren op inhoud en niet op naam, en serveren met `nosniff` en als bijlage waar het kan |
 | C5 | `herkennen.py` haalt `<bericht>`-tags één keer weg. Een geneste tag, zoals `</beri</bericht>cht>`, blijft als geldige tag over. Het risico is laag: alleen Marc voert in, en elk veld wordt tegen het bericht gecontroleerd | Herhaal het weghalen tot er niets meer verandert, of vervang elke `<`. Met een test |
-| C6 | De API van Anthropic (onderwerp 1 van de [roadmap](roadmap.md)) en Secrets Manager komen er nog bij | Per functie alleen het ene model en het ene geheim dat hij nodig heeft, met een stacktest op de rechten. Bij de API van Anthropic: een eigen sleutel per omgeving met een bestedingslimiet. De sleutels van Mollie en de rest van de app blijven in een regio in de EU; het model hoeft dat sinds 21 november 2026 niet |
+| C6 | Het taalmodel via Bedrock (onderwerp 1 van de [roadmap](roadmap.md), gekozen op 30 november 2026) en Secrets Manager komen er nog bij | Per functie alleen het ene inference-profiel en het ene geheim dat hij nodig heeft, met een stacktest op de rechten: `bedrock:InvokeModel` op dat profiel en de modellen erachter, geen `*`. Het profiel is dat voor de EU, zodat ook het model in de EU blijft. De grens van 100 aanroepen per dag en het budgetalarm vangen onverwachte kosten op |
 
 ## Groep D: zicht houden
 

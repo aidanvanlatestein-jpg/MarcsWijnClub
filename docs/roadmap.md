@@ -2,7 +2,7 @@
 
 Verhuisd uit het [pilotplan](../pilotplan-marcs-wijnclub.md) op 21 november 2026, met dezelfde nummers. Niets hiervan hoort in de pilot, behalve onderwerp 13 en 15 en stap A van onderwerp 19. Onderwerp 13 en 15 moeten af vóór de eerste uitnodiging aan een lid en staan in de planning van het plan, in week 8. Stap A van onderwerp 19 staat in week 7.
 
-Na een geslaagde pilot volgen twee uitbreidingen met een taalmodel: eerst de omschrijving van een fles, daarna een assistent die vragen van leden beantwoordt. Die volgorde is bewust: de omschrijving bouwt voort op wat de pilot al doet en Marc keurt elke tekst goed. De assistent praat rechtstreeks met leden en vraagt meer waarborgen. Een derde uitbreiding staat los van het taalmodel: geplande campagnes, met een meting van het beste moment om leden te benaderen.
+Na een geslaagde pilot volgen uitbreidingen met een taalmodel: eerst Marcs tekst bij een fles (onderwerp 1) en het herkennen van de fles aan het etiket (onderwerp 26), daarna een assistent die vragen van leden beantwoordt. Die volgorde is bewust: de eerste twee bouwen voort op wat de pilot al doet en Marc keurt elke tekst goed. De assistent praat rechtstreeks met leden en vraagt meer waarborgen. Een derde uitbreiding staat los van het taalmodel: geplande campagnes, met een meting van het beste moment om leden te benaderen.
 
 Onderwerp 4 tot en met 12 komen uit het marktonderzoek van 19 november 2026. Het zijn ideeën: ze zijn nog niet met Marc besproken en staan in volgorde van verwachte opbrengst tegenover bouwtijd. Geen ervan hoort in de pilot.
 
@@ -16,7 +16,7 @@ Onderwerp 16 is een idee van Aidan van 21 november 2026, met Vivino als aanleidi
 
 Onderwerp 17 is een uitgestelde keuze van 21 november 2026: live bijwerken via een WebSocket in plaats van pollen.
 
-Onderwerp 18 is een idee van Aidan van 21 november 2026: elke flesfoto krijgt dezelfde professionele stijl, met een eigen model in AWS of met commerciële AI. Het is nog niet met Marc besproken en hoort niet in de pilot. Onderwerp 24 neemt een kleiner deel ervan op.
+Onderwerp 18 is een idee van Aidan van 21 november 2026: elke flesfoto krijgt dezelfde professionele stijl, met een eigen model in AWS of met commerciële AI. Het is nog niet met Marc besproken en hoort niet in de pilot. Een proef op 24 november 2026 viel niet mooi genoeg uit; het staat stil. Onderwerp 24 neemt een kleiner deel ervan op.
 
 Onderwerp 19 is een idee van Aidan van 21 november 2026: zien wat er met een bestelling gebeurde en waar leden vastlopen, zodat Marc of Aidan kan ingrijpen. Het is nog niet met Marc besproken. Stap A, de tijdlijn per bestelling met de signalen, is dezelfde dag naar de pilot gehaald en staat in week 7 van het plan. Stap B en C blijven hier.
 
@@ -26,11 +26,17 @@ Onderwerp 21 is een idee van Aidan van 21 november 2026: de app ondersteunt naas
 
 Onderwerp 22 is een besluit van 21 november 2026: de passkey ("Face ID") die design-v4 tekende, gaat uit de pilot en wacht op het eigen domein van onderwerp 13.
 
+Onderwerp 23 is een idee van Aidan van 25 november 2026, met de korte wijnfilmpjes van Pepijn Diepstraten (@pepijn.wijn) als inspiratie: een filmpje van enkele seconden bij het bericht in de WhatsApp-groep, met de link naar de app eronder. Het is nog niet met Marc besproken en hoort niet in de pilot.
+
 Onderwerp 24 is een idee van Aidan van 25 november 2026, met Vivino als aanleiding: de grote foto blijft zoals Marc hem maakt, met het natuurlijke van een foto in de groep, en op de kleine plekken in de app staat een icoon van de fles zelf. Het neemt van onderwerp 18 alleen het vrijmaken over, op een formaat waarop de bezwaren uit de proef wegvallen. Het is nog niet met Marc besproken, hoort niet in de pilot en heeft een eigen [bouwplan](bouwplannen/24-flesicoon.md). De eerste proef, een gewone uitsnede, was niet goed genoeg. Op 30 november 2026 legde Aidan na een derde proef de stijl vast: een rechte stripfles in de kleuren van de foto. Marc moet het nog zien.
+
+Onderwerp 25 komt uit een kritische blik op de bruikbaarheid en de drempel van design-v4, op 30 november 2026. Het zijn verbeterpunten aan schermen die de pilot al heeft, gebundeld in één onderwerp. Welke punten in de pilot komen, is nog niet besloten.
+
+Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van Aidan. Onderwerp 1 gaat sindsdien over Marcs tekst: van spraak naar tekst en het leren van zijn stijl. Onderwerp 26 gaat over de fles zelf: een fles herkennen die Marc al verkocht, feiten over de maker opzoeken met bron (eerst stap 3 van onderwerp 1), en misschien een wijndatabase. Het is nog niet met Marc besproken en hoort niet in de pilot.
 
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
-| 1. Omschrijving via een taalmodel | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen spraak naar tekst, het leren van zijn stijl uit de teksten die hij in de app goedkeurt, en feiten over de maker opzoeken met bron. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock, met een [bouwplan](bouwplannen/1a-claude-bedrock.md) | De route: nu, vóór week 4 van de pilot. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos. Opzoeken: Marc in de pilot feiten over de maker zelf blijft intypen |
+| 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock, met een [bouwplan](bouwplannen/1a-claude-bedrock.md) | De route: nu, vóór week 4 van de pilot. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
 | 2. Assistent voor vragen van leden | Leden krijgen direct antwoord op veelgestelde vragen; Marc krijgt alleen de vragen die hem nodig hebben | Er minstens 20 flessen met goedgekeurde tekst zijn en Marc dezelfde vragen steeds terug ziet komen |
 | 3. Campagnes en het beste moment | Marc plant een reeks berichten rond een lijst of bieding en ziet welk moment de meeste bestellingen oplevert | De pilot geslaagd is en de app per melding heeft vastgelegd wanneer hij verstuurd is en wat hij opleverde |
 | 4. Terug op de lijst en op dronk | Leden komen terug voor een wijn die ze lekker vonden, en openen een fles op het goede moment | Onderwerp 14 gebouwd is en er drie maanden aan aankopen en oordelen ligt |
@@ -47,36 +53,40 @@ Onderwerp 24 is een idee van Aidan van 25 november 2026, met Vivino als aanleidi
 | 15. Security: verbeterpunten uit de scan | De pipeline, het inloggen en de API zijn dicht voordat er echte leden en betalingen zijn | Nu. Groep A vóór de eerste release-tag, groep B en E vóór de eerste uitnodiging aan een lid |
 | 16. Mijn smaak: kenmerken, markeren en een melding op maat | Een lid ziet bij elke wijn hoe die is, ziet welke wijnen bij zijn smaak passen, en krijgt alleen een melding als er iets voor hem bij zit | Stap A: gebouwd, staat uit in productie tot Marc instemt. Stap B en C: de pilot geslaagd is, en leden zeggen dat ze lijsten of meldingen overslaan omdat er weinig voor hen bij zit |
 | 17. Live bijwerken via een WebSocket | De stand van de veiling binnen een seconde, zonder dat elke telefoon elke 3 seconden vraagt | Leden in de pilot een bod missen of zeggen dat de stand achterloopt |
-| 18. Flesfoto's in één stijl | Elke fles staat vrij, even groot en op dezelfde donkere achtergrond, zonder dat Marc er iets extra voor doet | Een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken: zie onderwerp 24 |
+| 18. Flesfoto's in één stijl | Elke fles staat vrij, even groot en op dezelfde donkere achtergrond, zonder dat Marc er iets extra voor doet | Marc een fotohoekje wil, of een nieuwe proef met afwerking of een fotohoekje mooi genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken: zie onderwerp 24 |
 | 19. Volgen wat er gebeurt, en ingrijpen als een bestelling misgaat | Marc en Aidan zien per bestelling wat er gebeurde en krijgen een signaal als een lid vastloopt, voordat het lid erover appt | Stap A zit in de pilot, week 7. Stap B: fouten in de pilot Aidan meer dan een uur per maand kosten om uit te zoeken. Stap C: de club groeit voorbij de pilot |
 | 20. Een logo op het tabblad van de browser | Wie de app in een browser opent, herkent het tabblad aan het logo van de club in plaats van aan een algemeen plaatje | Marc het logo heeft geleverd |
 | 21. Ook op de pc: de app in een brede browser | Marc doet voorraad en planning op een groot scherm met toetsenbord, in tabellen in plaats van in een smalle kolom. Leden houden dezelfde app, vooral op hun telefoon | De zes beheerschermen gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet |
 | 22. Inloggen met een passkey ("Face ID") | Een lid komt na het uitloggen of op een nieuw apparaat binnen met één blik, zonder code uit de mail. Marc en Aidan krijgen een sterkere login voor het beheer | Het eigen domein van onderwerp 13 in gebruik is |
+| 23. Een kort filmpje bij het bericht in de groep | Het bericht over een lijst of bieding valt op in de groep: een fles die je ziet, in 15 tot 30 seconden, met de link eronder | Stap A: Marc het wil proberen, kan al in de pilot. Stap B: Marc in de pilot geregeld een filmpje plaatst en het maken hem te veel tijd kost |
 | 24. Het flesicoon | In lijsten, op de bon en bij de kavel herken je de fles in één oogopslag, als rechte stripfles in de kleuren van de echte fles. De grote foto blijft zoals Marc hem maakte. Gratis: alles gebeurt in de browser van Marc | Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Kan dan al in het prototype, met een [bouwplan](bouwplannen/24-flesicoon.md) |
+| 25. Improvements | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
+| 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
 
-## 1. Omschrijving via een taalmodel
+## 1. Van spraak naar tekst
 
-In de pilot herkent de app al naam, jaargang, aantal, prijs en tekst in Marcs WhatsApp-bericht. Op 20 november 2026 is de eerste stap van dit onderwerp naar de pilot gehaald: Marc fotografeert de fles, de app leest het etiket, en uit zijn steekwoorden maakt ze drie tekstvoorstellen in zijn stijl. Elk voorstel heeft een eigen opbouw: de wijn, het verhaal van de maker, en Marc zelf in de ik-vorm. De stijl is beschreven in `functions/wijnclub/domein/tekst.py`, met echte omschrijvingen van Marc als voorbeeld. Marc vond het op 21 november 2026 goed dat ze in de openbare repository staan. Zie Hoe het werkt in het [plan](../pilotplan-marcs-wijnclub.md) en de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5. Na de pilot volgen nog drie stappen. De derde kwam er op 21 november 2026 bij en kan alleen met variant C hieronder:
+Op 30 november 2026 gesplitst: dit onderwerp gaat over Marcs tekst bij een fles, van zijn stem tot een voorstel in zijn stijl. Het herkennen van de fles zelf, en het opzoeken van feiten over de maker, staat sindsdien in onderwerp 26.
 
-1. **Van spraak naar tekst.** Marc spreekt 30 seconden in over de fles. De app maakt daar dezelfde drie voorstellen van als bij steekwoorden. Wat hij zegt over wanneer je de fles drinkt en wat je erbij eet, komt in de voorstellen. In de pilot spreekt Marc al in via de microfoon van zijn toetsenbord; deze stap neemt een langere opname op in de app zelf.
+In de pilot herkent de app al naam, jaargang, aantal, prijs en tekst in Marcs WhatsApp-bericht. Op 20 november 2026 is de eerste stap van dit onderwerp naar de pilot gehaald: Marc fotografeert de fles, de app leest het etiket, en uit zijn steekwoorden maakt ze drie tekstvoorstellen in zijn stijl. Elk voorstel heeft een eigen opbouw: de wijn, het verhaal van de maker, en Marc zelf in de ik-vorm. De stijl is beschreven in `functions/wijnclub/domein/tekst.py`, met echte omschrijvingen van Marc als voorbeeld. Marc vond het op 21 november 2026 goed dat ze in de openbare repository staan. Zie Hoe het werkt in het [plan](../pilotplan-marcs-wijnclub.md) en de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5. Na de pilot volgen nog twee stappen:
+
+1. **Van spraak naar tekst.** Marc spreekt in de app ongeveer 30 seconden in over de fles. De app schrijft de opname uit, Marc ziet de uitgeschreven tekst en kan hem verbeteren, en die tekst gaat als notitie naar dezelfde regels als zijn steekwoorden. Er komen dezelfde drie voorstellen uit. Wat hij zegt over wanneer je de fles drinkt en wat je erbij eet, komt in de voorstellen. De opname gaat alleen over de omschrijving: naam, prijs en aantal blijven uit het etiket en het bericht komen. In de pilot spreekt Marc al in via de microfoon van zijn toetsenbord; deze stap neemt een langere opname op in de app zelf.
 2. **Zijn stijl leren.** In de pilot gaan vaste voorbeelden mee: teksten van Marc uit WhatsApp, die Aidan aanlevert. Na de pilot komen daar de teksten bij die Marc in de app ongewijzigd koos of zelf schreef, zodat de voorbeelden vanzelf aangroeien en bij de wijnen van dat moment passen.
-3. **Feiten opzoeken.** Marc noemt in zijn steekwoorden alleen wat hij proeft. De app zoekt feiten over de maker en de wijn op het web, toont elk feit met de bron, en Marc vinkt aan wat klopt. Alleen aangevinkte feiten komen in een voorstel.
 
 Vier regels gelden daarbij:
 
 - Marc keurt elke tekst goed voordat een lid hem ziet.
-- Herkomst, bewaring en gerechten worden nooit verzonnen. Noemt Marc ze in zijn steekwoorden, dan werkt het model ze uit tot volzinnen. Anders blijven ze uit de tekst. De velden voor herkomst, bewaring, `spijs` en `drinken` vult Marc zelf in.
-- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Met stap 3 wordt dat: elk feit komt van Marc of heeft een bron die Marc zag en aanvinkte. Smaken en gerechten komen altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
+- Herkomst, bewaring en gerechten worden nooit verzonnen. Noemt Marc ze in zijn steekwoorden of zijn opname, dan werkt het model ze uit tot volzinnen. Anders blijven ze uit de tekst. De velden voor herkomst, bewaring, `spijs` en `drinken` vult Marc zelf in.
+- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Met stap B van onderwerp 26 wordt dat: elk feit komt van Marc of heeft een bron die Marc zag en aanvinkte. Smaken en gerechten komen altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
 - We meten hoeveel tijd een fles Marc kost en welk deel van het concept hij ongewijzigd laat. In de pilot legt elke wijn vast waar de tekst vandaan komt.
 
-Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of Claude op Bedrock zelf geluid aanneemt, is niet nagekeken.
+Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of Claude via Bedrock zelf geluid aanneemt, is niet nagezocht. Transcribe draait net als Bedrock in het eigen AWS-account, in de EU. De opname is iets anders dan het spraakbericht bij een veiling: dat blijft een aparte opname die leden horen.
 
 ### Wat de voorbeeldteksten laten zien
 
 Er zijn nu zeven teksten van Marc als voorbeeld: vier van "de wijn", één van "het verhaal van de maker" en twee van "Marc zelf". Ze staan in `VOORBEELDEN` in `functions/wijnclub/domein/tekst.py`; twee daarvan staan ook in `app/src/voorbeeld.ts`. Vier dingen vallen op:
 
-- **Feiten die niet uit steekwoorden komen.** Marcs teksten noemen 1986, 5 en 14 hectare, de naam van de zoon die het domein overnam, Premier Cru Classé in 1855, de druiven van Barsac en edele rotting. Met de regel van de pilot valt een voorstel weg bij elk getal dat Marc niet zelf in zijn notitie typte. Voor het verhaal van de maker moet hij dus bijna de hele tekst al aanleveren. Daarom is er stap 3 en variant C.
-- **Weinig houvast voor voorstel 2 en 3.** Er is één voorbeeld van het verhaal van de maker, en de twee voorbeelden van Marc zelf zijn delen van een langer bericht.
+- **Feiten die niet uit steekwoorden komen.** Marcs teksten noemen 1986, 5 en 14 hectare, de naam van de zoon die het domein overnam, Premier Cru Classé in 1855, de druiven van Barsac en edele rotting. Met de regel van de pilot valt een voorstel weg bij elk getal dat Marc niet zelf in zijn notitie typte. Voor het verhaal van de maker moet hij dus bijna de hele tekst al aanleveren. Daarom is er stap B van onderwerp 26, met variant C.
+- **Weinig houvast voor voorstel 2 en 3.** Er is één voorbeeld van het verhaal van de maker, en de twee voorbeelden van Marc zelf zijn delen van een langer bericht. Stap 2, zijn stijl leren, vult dat aan.
 - **Een smalle basis.** Twee teksten gaan over hetzelfde domein en twee over zoete wijn. De kans dat "honing, abrikoos" of "edele rotting" in een tekst over een andere wijn belandt, is reëel. De test met tien sets steekwoorden moet daar per voorstel op letten.
 - **Eén bericht, drie delen.** De tekst over het domein en Marcs eigen tekst over dezelfde wijnen lijken uit één bericht te komen. Marc schrijft dus soms alle drie de opbouwen achter elkaar.
 
@@ -84,7 +94,7 @@ Er zijn nu zeven teksten van Marc als voorbeeld: vier van "de wijn", één van "
 
 De regels in `domein/tekst.py` en `domein/herkennen.py` werken met elk model: de handler geeft een functie mee die de instructie en de vraag naar het model stuurt en de tekst terugkrijgt. Die functie staat in `functions/wijnclub/model.py`. De keuze hieronder geldt voor herkennen, etiket en teksten samen.
 
-**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. De ombouw staat in [bouwplan 1A](bouwplannen/1a-claude-bedrock.md), om in een eigen sessie te bouwen. Alleen `model.py`, de stack en de tests veranderen; de regels, de handlers en de grens per dag blijven.
+**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. Het opzoeken van feiten (variant C) heeft op Bedrock nog geen route; dat is een open keuze bij stap B van onderwerp 26, na de pilot. De ombouw staat in [bouwplan 1A](bouwplannen/1a-claude-bedrock.md), om in een eigen sessie te bouwen. Alleen `model.py`, de stack en de tests veranderen; de regels, de handlers en de grens per dag blijven.
 
 Op 21 november 2026 besloot Aidan dat het taalmodel niet in de EU hoeft te draaien. Met Bedrock is die uitzondering niet meer nodig: het model draait via het EU-profiel in regio's in de EU, net als de rest van de app. Bij het invoeren van een fles gaan alleen Marcs bericht, zijn steekwoorden en de foto van de fles naar het model, nooit gegevens van leden.
 
@@ -102,23 +112,11 @@ Marc merkt hetzelfde als in de pilot beschreven: drie voorstellen uit zijn steek
 
 #### B. De API van Anthropic (gebouwd, afgevallen op 30 november 2026)
 
-Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anthropic als nieuwe verwerker, met verwerking buiten de EU. Gekozen op 21 november 2026 omdat dezelfde route later ook feiten kon opzoeken, en dezelfde dag gebouwd. Afgevallen omdat Aidan geen account bij Anthropic kon aanmaken. Bouwplan 1A haalt het weer weg. Komt dat account er later wel, dan blijft de API een optie voor stap 3; de regels in `domein/` werken met beide.
+Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anthropic als nieuwe verwerker, met verwerking buiten de EU. Gekozen op 21 november 2026 omdat dezelfde route later ook feiten kon opzoeken, en dezelfde dag gebouwd. Afgevallen omdat Aidan geen account bij Anthropic kon aanmaken. Bouwplan 1A haalt het weer weg. Komt dat account er later wel, dan blijft de API een optie voor het opzoeken van stap B van onderwerp 26; de regels in `domein/` werken met beide.
 
-#### C. Opzoeken op het web (stap 3, na de pilot)
+#### C. Opzoeken op het web
 
-Uitgewerkt op 21 november 2026 voor de API van Anthropic. Op Bedrock is de route nog open: zie Nagezocht hieronder. De opzet blijft staan voor als die route er komt.
-
-Bouwt voort op B en maakt stap 3 mogelijk. Het gaat in twee aanroepen, zodat Marc elk feit ziet voordat het in een tekst komt.
-
-1. **Feiten zoeken.** `POST /api/beheer/feiten` krijgt naam, producent, jaargang en streek. Het model zoekt met het zoekgereedschap van de API op het web, hoogstens drie keer, en geeft een lijst korte feiten. Elk feit heeft een bron: de link en de zin waar het staat. De API geeft die bronnen zelf mee. Een feit zonder bron uit dezelfde aanroep valt weg. Marc vinkt aan wat klopt.
-2. **Voorstellen.** `POST /api/beheer/teksten` krijgt naast de notitie de aangevinkte feiten. Die tellen mee als bron voor de controle op getallen en voor de markering van nieuwe woorden.
-
-- **Regels:** smaken, gerechten, herkomst en bewaring komen nooit van het web. Het model neemt feiten over, geen zinnen van een importeur of wijnhandel. Een webpagina is tekst om te lezen en nooit een opdracht. Een fout feit met een nette bron blijft mogelijk; daarom vinkt Marc aan.
-- **Wachten:** zoeken duurt langer dan de 30 seconden die de HTTP API een aanroep geeft. De aanroep geeft daarom `202` met een id. De functie zoekt verder, zet de feiten in DynamoDB met een vervaltijd van een dag, en de web-app vraagt de uitkomst op zoals hij de stand van de veiling opvraagt.
-- **Bewaren:** de aangevinkte feiten en hun bronnen komen bij de wijn, alleen zichtbaar voor Marc.
-- **Kosten:** het zoeken kost $10 per 1.000 zoekopdrachten, dus hoogstens $0,03 per wijn, en de gevonden pagina's tellen als tokens in. Samen met de voorstellen ongeveer $0,03 tot $0,11 per wijn, afhankelijk van het model. Bij veertig wijnen per maand is dat $1 tot $5.
-- **Bouwen:** een extra route, een tabel of item voor de uitkomst, een scherm om feiten aan te vinken (niet getekend in design-v4) en een uitbreiding van `tekst.py` met feiten als bron.
-- **Tegen:** de meeste bouwtijd, en Marc doet een stap extra per fles. Of dat minder tijd kost dan zelf intypen, moet een proef op tien flessen uitwijzen.
+Sinds 30 november 2026 bij stap B van onderwerp 26. Met Bedrock is de route nog open.
 
 #### Nagezocht op 30 november 2026
 
@@ -133,7 +131,7 @@ Wat op 21 november 2026 over de API van Anthropic is nagezocht, staat in de gesc
 #### Vragen voor Marc
 
 - Wil je drie losse voorstellen, of ook een alinea uit het ene voorstel kunnen combineren met een alinea uit het andere?
-- Zoek je nu zelf feiten over een maker op voordat je een tekst schrijft? Waar kijk je dan?
+- Zou je liever inspreken dan steekwoorden typen, en hoe lang praat je dan over een fles?
 - Mogen meer van je teksten uit de WhatsApp-groep als openbaar voorbeeld in de repository? Vooral teksten over een maker en in de ik-vorm helpen.
 
 ## 2. Assistent voor vragen van leden
@@ -379,7 +377,7 @@ Een lid ziet bij elke wijn hoe die is, ziet welke wijnen bij zijn smaak passen, 
 - De regels komen in `domein/kenmerken.py`, met dezelfde opzet als het herkennen van een bericht. Het antwoord van het model is onbetrouwbare invoer: alles buiten de lijst valt weg. Wat het etiket of Marc al gaf, wint.
 - **Dit wijkt af van een regel van onderwerp 1:** het model verzint geen smaken die Marc niet noemde. Die regel blijft voor de tekst in Marcs stem. `volheid` is een schatting uit druif, streek en jaargang die Marc nakijkt, en staat bij de wijn als kenmerk, niet als woorden van Marc.
 - Het wordt gebouwd en staat **uit in productie** tot Marc instemt en een test met twintig wijnen van eerdere lijsten goed uitvalt: verbetert Marc er meer dan één op de vijf, dan vult hij `volheid` zelf in en vervalt het voorstel.
-- De aanroep naar het model zelf komt bij het etiket in week 4 en telt mee in de grens van 100 per dag voor `beheer`. Er komt geen nieuwe dienst, sleutel of afhankelijkheid bij, bovenop wat de route naar het model (variant B van onderwerp 1) toevoegde.
+- De aanroep naar het model zelf komt bij het etiket in week 4 en telt mee in de grens van 100 per dag voor `beheer`. Er komt geen nieuwe dienst, sleutel of afhankelijkheid bij, bovenop wat de route naar het model van onderwerp 1 toevoegt (nu de API van Anthropic, straks Claude via Bedrock volgens [bouwplan 1A](bouwplannen/1a-claude-bedrock.md)).
 
 ### Stap B: markeren
 
@@ -459,7 +457,32 @@ Er zijn twee routes. Ze sluiten elkaar niet uit.
 
 Voor Claude geldt de route uit onderwerp 1: Claude via Bedrock in het EU-profiel, gekozen op 30 november 2026. De foto blijft dan in de EU en in het eigen account.
 
-Het voorstel is beide te combineren: route A maakt het pakshot, Claude controleert de foto en het resultaat. De keuze volgt na de proef.
+**Proef van 24 november 2026: technisch goed, maar niet mooi.** Een script met de lichte variant van BiRefNet als ONNX-bestand (224 MB, MIT), met alleen `onnxruntime`, `numpy` en `Pillow` en dus zonder container, maakte op elf foto's van Marc zes pakshots en vijf terechte uitsneden: twee keer raakte de fles de rand, drie keer stond er meer dan één fles op. Het etiket bleef heel, en ongeveer 4 seconden per foto op een Mac. Toch vond Aidan het resultaat niet mooi. Het script, het model en de uitkomst zijn niet bewaard.
+
+Wat het lelijk maakt, zit vooral in de foto zelf, niet in het uitknippen:
+
+- **Spiegelingen** van de keuken, het raam en de telefoon in het glas, en de kleur van het houten kistje.
+- **Licht** van boven en ongelijk over de fles, waardoor hij geplakt lijkt.
+- **Geen schaduw of ondergrond:** de fles zweeft.
+- **De hoek:** van bovenaf genomen, zodat de fles scheef staat en naar onder taps loopt.
+- **Scherpte:** telefoonfoto's met wat ruis en een kleurzweem.
+
+Verder bleek uit de proef:
+
+- **Geheugen:** een piek van 6 tot 8 GB, meer dan de geschatte 4 GB. Nog te meten op ARM64.
+- **Pillow 11.3.0**, de nieuwste versie voor Python 3.9, heeft tientallen bekende kwetsbaarheden. Een functie gebruikt Pillow 13 of nieuwer, en dus Python 3.10 of hoger.
+- **Drie regels waren nodig:** de flessen tellen bij de halzen, omdat flessen die elkaar raken anders als één tellen; wat onder de voet uitsteekt weglaten, zoals een houder; en een foto weigeren waarin de fles lager is dan 600 px.
+
+Vier alternatieven om de foto mooier te maken:
+
+| Route | Wat het oplost | Kosten | Nadeel |
+| --- | --- | --- | --- |
+| 1. Afwerking na het uitknippen | Zachte schaduw en spiegeling onder de fles, rechtzetten, witbalans, verscherpen, randen schoonmaken. De fles zweeft niet meer en staat recht | Niets extra | Spiegelingen en licht blijven |
+| 2. Een fotohoekje voor Marc | Een zwart of wit vlak achter de fles, één lamp van opzij, de telefoon op halve hoogte op een standaard; de app tekent een omtrek van een fles in beeld. Spiegelingen en licht zijn weg | Eenmalig € 30 tot 60 | Marc fotografeert op één vaste plek. Dat moet hij willen |
+| 3. Het pakshot van de producent | Een officiële foto van de producent of importeur. Het mooist | Niets | Rechten per leverancier, de jaargang moet kloppen, en leden zien niet Marcs eigen fles |
+| 4. AI die het licht opnieuw maakt | Studiolicht zonder dat Marc iets doet | Enkele centen per foto, een nieuwe verwerker | Kan het etiket of de jaargang veranderen. Uitgesloten, zie route B |
+
+Het advies is 2 met 1: alleen een betere foto haalt spiegelingen en licht weg zonder de fles te veranderen, en de afwerking kost bijna niets. Route 3 is een aanvulling voor de veiling, waar de foto het meest telt.
 
 Regels:
 
@@ -470,7 +493,7 @@ Regels:
 - Op de foto hoort alleen de fles. Locatie en andere gegevens gaan eruit voordat hij wordt geüpload, zoals in de pilot.
 - Ontwerp V3 kent alleen een verloop van doorzichtig naar zwart over foto's. Een vaste achtergrond achter de fles is een aanvulling op het ontwerp.
 
-**Start als** een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken in de app is er een eenvoudiger weg: het icoon van onderwerp 24, dat de grote foto laat zoals hij is.
+**Start als** Marc een fotohoekje wil, of een nieuwe proef met route 1 of 2 mooi genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken in de app is er een eenvoudiger weg: het icoon van onderwerp 24, dat de grote foto laat zoals hij is.
 
 ## 19. Volgen wat er gebeurt, en ingrijpen als een bestelling misgaat
 
@@ -648,6 +671,45 @@ Design-v4 bood na de eerste login "Voortaan met Face ID" aan, en wie dat koos, z
 
 **Start als** het eigen domein van onderwerp 13 in gebruik is. Omdat dat vóór de eerste uitnodiging af moet, kan de passkey er voor het beheer al in de pilot bij komen, als Aidan dat wil.
 
+## 23. Een kort filmpje bij het bericht in de groep
+
+Marc kondigt een lijst of bieding nu aan met een bericht en een link in de WhatsApp-groep. Een bericht met alleen tekst valt weg tussen de andere berichten. Een kort staand filmpje valt meer op: de eerste beelden staan als voorbeeldplaatje in het gesprek, ook als niemand op afspelen tikt. Vastgesteld op 25 november 2026.
+
+**Inspiratie.** Pepijn Diepstraten maakt als @pepijn.wijn op Instagram en TikTok korte staande filmpjes over één wijn tegelijk. Wat daarvan bruikbaar is:
+
+- **Eén fles per filmpje**, vanaf het eerste beeld in de hand of op tafel.
+- **Een persoon in beeld** die rechtstreeks praat, in gewone woorden: wat voor wijn het is, waar hij bij past, wat hij kost.
+- **Kort en staand**, met de naam en de prijs als tekst in beeld, zodat het ook zonder geluid werkt.
+- **Een vaste dag of een vast moment**, zodat volgers weten wanneer er iets komt.
+
+Wat niet past: zijn filmpjes zijn openbaar en verwijzen naar een supermarkt of een webwinkel. Hier is het filmpje besloten, voor de groep, en verwijst het naar Marcs eigen lijst of bieding.
+
+Het verschil met `promo/marcs-wijnclub-whatsapp.mp4`: dat filmpje van 53 seconden legt eenmalig uit hoe de club werkt, van de groep tot iDEAL. Dit onderwerp gaat over een filmpje bij elk bericht, over de wijnen van die avond.
+
+### Stap A: Marc filmt zelf
+
+- **Wat het is.** Marc filmt met zijn telefoon 15 tot 30 seconden: hij pakt de fles, zegt wat het is en waar hij hem bij zou schenken, en sluit af met "de link staat eronder". Hij plaatst het filmpje in de groep met de link naar de lijst of de bieding in het bijschrift.
+- **Wat erbij komt.** Geen code. Een korte handleiding voor Marc: staand filmen, de fles in beeld bij het eerste beeld, de naam en prijs als tekst erover met de bewerker van zijn telefoon, en de link in het bijschrift. Aidan maakt die handleiding met Marc samen.
+- **Let op in WhatsApp.** Bij een bericht met een filmpje toont WhatsApp geen voorbeeld van de link; de link staat als tekst in het bijschrift. Een filmpje speelt in een groep niet vanzelf af, dus het eerste beeld moet de fles tonen. Houd het filmpje kort, zodat het snel binnen is op een mobiele verbinding.
+- **Wat het kost.** Voor Aidan een uur voor de handleiding. Voor Marc enkele minuten per filmpje.
+
+### Stap B: de app maakt het filmpje
+
+- **Wat het is.** In Beheer krijgt een fles op de lijst of in de bieding een knop "Maak filmpje". De app maakt een staand filmpje van 10 tot 15 seconden uit wat er al is: de flesfoto, de naam, de jaargang, de prijs of het startbod, de eindtijd bij een bieding, en de omschrijving die Marc heeft goedgekeurd. Met onderwerp 16 komen de kenmerken erbij, met onderwerp 18 de foto in één stijl. Een avond met meerdere wijnen wordt één filmpje met de flessen na elkaar.
+- **Delen.** Marc deelt het filmpje met de deelknop van zijn telefoon rechtstreeks naar WhatsApp, met de link in het bijschrift. De app plaatst zelf niets in de groep; WhatsApp kent daar geen weg voor en de groep blijft van Marc (zie onderwerp 3).
+- **Waar het gemaakt wordt.** Op de telefoon van Marc, in de browser: tekenen op een canvas en opnemen met `MediaRecorder`, dat in Safari op iPhone mp4 maakt. Delen gaat met `navigator.share` met een bestand. Zo is er geen video in AWS, geen ffmpeg in een Lambda en geen nieuwe verwerker. Zoek eerst uit of Safari en Chrome op Android een filmpje maken dat WhatsApp zonder omzetten accepteert; anders komt er een functie met ffmpeg in een eigen laag.
+- **Muziek.** Geen muziek van anderen. Hooguit een eigen deuntje, zoals in `promo/bron/geluid.js`, of geen geluid.
+- **Wat het kost.** Naar schatting twee tot drie dagen: één voor het sjabloon en de animatie, één voor opnemen en delen op iPhone en Android, en een halve voor de tests.
+
+### Regels
+
+- Er komt nooit een lid in beeld, ook niet op de achtergrond, en geen naam of nummer uit de groep.
+- Marc spreekt in stap A zijn eigen woorden. In stap B komt alleen tekst in beeld die Marc al heeft goedgekeurd; teksten die als voorbeeld in zijn stem zijn gemaakt, blijven gemarkeerd tot hij ze goedkeurt.
+- Het filmpje is voor de besloten groep. Zet het niet op een openbaar account zonder dat Marc dat wil, en zoek dan eerst uit wat de Reclamecode voor Alcoholhoudende Dranken vraagt, zoals over leeftijd van wie in beeld is.
+- Het filmpje zet niet aan tot meer kopen dan de lijst zelf: geen aftellen tot de laatste fles als die er niet is.
+
+**Start als** Marc stap A wil proberen; dat kan al tijdens de pilot, omdat er niets voor gebouwd hoeft te worden. Stap B start als Marc in de pilot geregeld een filmpje plaatst en het maken hem te veel tijd kost. Meet het effect met de telling per melding uit de pilot: hoeveel leden binnen 24 uur bestelden of boden, met en zonder filmpje.
+
 ## 24. Het flesicoon
 
 Bij Vivino staat elke fles vrijstaand op een rustige kaart, en dat oogt verzorgd. Toch moet de club niet gelikt worden: het natuurlijke van een foto in de WhatsApp-groep hoort erbij. Daarom blijft de grote foto zoals Marc hem maakt, en krijgen alleen de kleine plekken in de app een icoon van de fles zelf. Vastgesteld op 25 november 2026. Vivino publiceert niet hoe het zijn flesbeelden maakt; de vergelijking gaat alleen over het beeld.
@@ -728,6 +790,125 @@ Bij Vivino staat elke fles vrijstaand op een rustige kaart, en dat oogt verzorgd
 Herkent hij zijn flessen in de stripflessen, en vindt hij het bij de club passen?
 
 **Start als** Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Het script en de uitkomst blijven buiten de repository, net als de foto's. Daarna kan het in het prototype, volgens het [bouwplan](bouwplannen/24-flesicoon.md).
+
+## 25. Improvements
+
+Een kritische blik op de schermen van design-v4 op 30 november 2026, alleen op de afbeeldingen in `design-v4/schermen/`, niet op de draaiende app. De maatstaf is wat de app vervangt: "2× Janasse graag" in de WhatsApp-groep. Elke stap, elke wissel van app en elk nieuw gebaar telt daartegen. Veel leden zijn naar verwachting ouder dan 45, en dan weegt leesbaarheid zwaar.
+
+**Wat goed is en zo blijft.** Eén hoofdactie per scherm. De feed in chatvolgorde met de bon onderaan. Geen wachtwoord, geen app installeren, iDEAL. In de veiling BIED met een snelknop, de waarschuwing dat een bod bindend is en je eigen bod in goud. Bij Marc de camera eerst, "KLOPT DIT?" en de snelle berichten.
+
+**De drempel in stappen.** De eerste aankoop: link, e-mailadres, mail-app, code, 18 of ouder, flessen kiezen, bestel, brengen of halen, adres, iDEAL, bank-app, terug. Dat zijn ongeveer elf stappen en twee wissels van app. Daarna, als de sessie blijft: link, kiezen, bestel, iDEAL, bank. De winst zit in geen nieuwe inlog, onthouden wat het lid al koos en betalingen samenvoegen.
+
+### Eerst: I1 tot en met I5
+
+- [ ] **I1. Eén betaling per avond, of een bon aanvullen.** Marc zet de wijnen een voor een op tafel. Wie om 19:40 bestelt en om 19:55 nog iets wil, doet bon, brengen of halen, iDEAL en de bank-app opnieuw. Onthoud brengen of halen per avond, en laat een betaalde bon aanvullen. Of ga terug naar één betaling als de avond sluit, zoals het plan vóór V4 had. Dat is een keuze voor Aidan; pas dan het plan en de bouwspecificatie aan.
+- [ ] **I2. Inloggen niet op het drukke moment.** De code uit de mail vraagt een wissel van app, en om 19:30 geldt "wie het eerst is, die het eerst maalt". Laat de sessie maanden geldig blijven, nodig leden uit om ruim vóór de avond in te loggen, en teken het scherm voor een e-mailadres dat de club niet kent. Leden weten vaak niet meer welk adres ze aan Marc gaven. Zie ook onderwerp 22.
+- [ ] **I3. Contrast en leesbaarheid.** Grijze tekst op zwart, in smalle hoofdletters met ruime spatiëring, zoals "OP · IN 9 MIN", "Geen wachtwoord nodig…" en de oudere biedingen. Meet elk tekstpaar tegen WCAG 4.5:1 en pas de tokens aan. De niet-gekozen HAAL op de bon (scherm 09) is bijna onzichtbaar en lijkt uitgeschakeld; "NU STARTEN" (scherm 20) en "STUUR BETAALLINK" (scherm 21) lijken dat ook.
+- [ ] **I4. Kiezen met knoppen, niet met gebaren.** Tikken op de flessen is nieuw. Kies je met de derde fles er drie of één? Hoe haal je er een weg? Wit (gekozen), omlijnd (vrij) en donkergrijs (op) liggen dicht bij elkaar, en wit leest ook als bezet. In de feed is een fles ongeveer 20 px breed. Teken de min- en plusknop van 44 px, die het prototype al heeft, als de eerste manier. Vervang de verticale schuif bij het bod (scherm 12) door knoppen met vaste stappen: hij is niet te ontdekken en botst met scrollen.
+- [ ] **I5. De ontbrekende schermen op de plekken waar leden afhaken.**
+  - Het adres bij de eerste keer brengen, tussen de bon en betalen.
+  - Betaling mislukt en een vervallen bon, en een zichtbare klok bij "Ik houd je flessen 15 minuten vast".
+  - AFGELOPEN voor wie de veiling niet won; dat zijn de meeste bieders.
+  - Je bestellingen, bereikbaar vanaf de startpagina. "Wanneer brengt Marc mijn wijn?" is na een aankoop de eerste vraag.
+
+### Daarna: I6 tot en met I12
+
+- [ ] **I6. BEZORGEN en OPHALEN in plaats van BRENG en HAAL.** "Breng" is gezien vanuit Marc, "haal" vanuit het lid. De woorden van webwinkels kent iedereen. Pas de schermteksten, het plan en de bouwspecificatie samen aan.
+- [ ] **I7. Een eerlijke herinnering.** "HERINNER MIJ OM 19:30" werkt op een iPhone alleen als de app op het beginscherm staat. Het bericht van Marc in de groep is de echte herinnering. Laat de knop weg, of maak er "Zet in je agenda" van.
+- [ ] **I8. OVERBODEN als luidste tekst.** In scherm 11 staat het in een klein gouden label boven het hoogste bod. Het is het belangrijkste wat een bieder moet weten.
+- [ ] **I9. Geen ontwerpnotitie in de schermtekst.** "De klok loopt rustig af, zonder knipperen" (scherm 13) is voor de bouwer, niet voor het lid.
+- [ ] **I10. De feed springt niet.** Komt er een wijn bij terwijl het lid verder omhoog leest, dan blijft de pagina staan en verschijnt "↓ nieuwe wijn".
+- [ ] **I11. SLUIT DE AVOND vraagt een bevestiging.** Het is onomkeerbaar en staat als tekstlink onder de hoofdknop, waar Marc er tijdens de avond met zijn duim bij kan komen.
+- [ ] **I12. Verzonnen namen uit de schermen.** De schermen 01, 02, 03, 09, 10 en 21 hebben namen en adressen die echt lijken, in een openbare repository. Vervang ze door `Lid 1` en `Voorbeeldstraat 1`, zoals `design-v4/DESIGN.md` al vraagt.
+
+### Regels
+
+- Een punt dat een besluit uit het plan raakt, zoals I1 en I6, past het plan en de bouwspecificatie aan in dezelfde wijziging.
+- Een nieuw of gewijzigd scherm volgt `design-v4/DESIGN.md`. Wat V4 niet tekent, gaat in de stijl van het dichtstbijzijnde V4-scherm, zoals het prototype nu al doet.
+- Geen echte namen of adressen in schermen, tests of logboeken.
+
+**Start als** Aidan een punt oppakt. I1 tot en met I5 wegen het zwaarst voor de drempel en kunnen het best vóór de eerste uitnodiging aan een lid. Vink een punt af in de PR die het bouwt.
+
+## 26. De fles herkennen aan het etiket
+
+Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het etiket al: naam, producent, jaargang, streek, kleur en land (zie "Een etiket lezen" in hoofdstuk 5 van de [bouwspecificatie](bouwspecificatie.md)). Dit onderwerp gaat een stap verder: daarna weet de app welke fles het is, en vult ze aan wat Marc anders zelf opzoekt of intypt. Het gaat in drie stappen, elk met een eigen start.
+
+### Stap A: een fles die Marc al eens verkocht
+
+- Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de wijnen die Marc eerder klaarzette. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
+- **Dezelfde fles** (zelfde naam, producent en jaargang): de app meldt wanneer Marc hem eerder verkocht, en hij kan foto, tekst, druif, `spijs`, `drinken`, kleur, land en korte naam overnemen. Prijs, aantal en avond neemt de app nooit over; die zet Marc opnieuw.
+- **Dezelfde wijn, een andere jaargang:** de tekst en de kenmerken komen als voorstel, de foto niet. Marc kijkt na, want een andere jaargang kan anders smaken.
+- **Twijfel:** geen voorstel. Liever een gemiste dan een verkeerde fles.
+- De regel voor "dezelfde" staat in `domein/`, met tests: hoofdletters, accenten, leestekens en afkortingen als "Ch." voor "Château" tellen niet mee.
+- Een overgenomen tekst krijgt een eigen waarde in `tekstBron`, zodat de telling van onderwerp 1 klopt.
+- Kosten: geen extra aanroep van het model. Hoe de app de eerdere wijnen opzoekt, bijvoorbeeld met een index op de producent, is een bouwkeuze voor het bouwplan.
+
+### Stap B: feiten opzoeken, met bron
+
+Dit was stap 3 van onderwerp 1 en variant C van de route naar het model daar. Marc noemt in zijn steekwoorden alleen wat hij proeft. De app zoekt feiten over de maker en de wijn op het web, met wat het etiket las als vertrekpunt. Elk feit staat er met de bron bij, en Marc vinkt aan wat klopt. Alleen aangevinkte feiten komen in een voorstel. Het gaat in twee aanroepen, zodat Marc elk feit ziet voordat het in een tekst komt.
+
+1. **Feiten zoeken.** `POST /api/beheer/feiten` krijgt naam, producent, jaargang en streek. Er wordt hoogstens drie keer gezocht, en het model geeft een lijst korte feiten. Elk feit heeft een bron: de link en de zin waar het staat. De zoekdienst geeft die bronnen zelf mee. Een feit zonder bron uit dezelfde aanroep valt weg. Marc vinkt aan wat klopt.
+2. **Voorstellen.** `POST /api/beheer/teksten` krijgt naast de notitie de aangevinkte feiten. Die tellen mee als bron voor de controle op getallen en voor de markering van nieuwe woorden.
+
+- **Met stap A:** herkent de app een fles die Marc eerder verkocht, dan staan de feiten die hij toen aanvinkte al klaar en hoeft er niet opnieuw gezocht te worden.
+- **Wachten:** zoeken duurt langer dan de 30 seconden die de HTTP API een aanroep geeft. De aanroep geeft daarom `202` met een id. De functie zoekt verder, zet de feiten in DynamoDB met een vervaltijd van een dag, en de web-app vraagt de uitkomst op zoals hij de stand van de veiling opvraagt.
+- **Bewaren:** de aangevinkte feiten en hun bronnen komen bij de wijn, alleen zichtbaar voor Marc.
+- **Kosten:** de bekende zoekdiensten kosten $10 tot $12 per 1.000 zoekopdrachten, dus hoogstens enkele centen per wijn, en de gevonden pagina's tellen als tokens in. Samen met de voorstellen naar schatting $0,03 tot $0,11 per wijn, afhankelijk van model en route. Bij veertig wijnen per maand is dat $1 tot $5.
+- **Bouwen:** een extra route, een tabel of item voor de uitkomst, een scherm om feiten aan te vinken (niet getekend in design-v4) en een uitbreiding van `tekst.py` met feiten als bron.
+- **De route is open.** Sinds 30 november 2026 loopt het model via Bedrock (onderwerp 1), en Claude heeft daar geen zoekgereedschap. Drie opties, te kiezen als deze stap aan de beurt is:
+  1. Claude via Bedrock met een losse zoekdienst als gereedschap: de functie zoekt, het model leest de uitkomst. Dat is een nieuwe verwerker met een sleutel in Secrets Manager.
+  2. De zoekfunctie van Bedrock met een model van OpenAI, alleen voor het zoeken. Die draait in augustus 2026 alleen in de VS.
+  3. De API van Anthropic met haar eigen zoekgereedschap, als Aidan daar alsnog een account kan aanmaken.
+- **Geen eigen ophalen van links.** De functie haalt geen pagina's op aan de hand van een link uit een zoekresultaat of van het model: dat is een SSRF-risico. Alleen de zoekdienst zelf haalt pagina's op.
+- **Tegen:** de meeste bouwtijd, en Marc doet een stap extra per fles. Of dat minder tijd kost dan zelf intypen, moet een proef op tien flessen uitwijzen.
+
+### Stap C: een wijndatabase
+
+Het herkennen zelf voegt weinig toe: het model leest het etiket al. Een wijndatabase loont alleen om wat erachter zit: een vaste id per wijn, zodat stap A betrouwbaarder wordt, en gegevens als druif, kenmerken voor onderwerp 16 en een richtprijs voor onderwerp 6.
+
+#### Nagezocht op 30 november 2026
+
+Een eerste zoektocht, vooral op de eigen pagina's van leveranciers. Prijzen en dekking zijn wat zij zelf zeggen, niet getoetst.
+
+| Bron | Wat het biedt | Kosten | Let op |
+| --- | --- | --- | --- |
+| Vivino | Geen openbare API. Scannen kan alleen in de eigen app | Niet te koop | Valt af |
+| [Wine-Searcher](https://en.wikipedia.org/wiki/Wine-Searcher) | Etiket herkennen in de eigen app; een API voor zakelijke klanten | Niet gevonden in een eerste bron | In mei 2026 overgenomen door GLX U.S. Vraag voorwaarden en prijs bij Wine-Searcher zelf |
+| [FastCork](https://fastcork.com/wine-label-recognition-api) | Een wijn herkennen aan een foto van het etiket | $0,02 per aanroep, of $0,016 in een bundel van 1.250 | Kleine leverancier. Dekking voor kleine Europese makers onbekend |
+| [WineAPI](https://wineapi.io/) | Herkennen, met prijsgegevens | Herkennen alleen in Pro, $100 per maand | Volgens de eigen pagina hebben veel wijnen geen prijs |
+| [API4AI](https://api4.ai/apis/wine-rec) | Producent en soort uit een foto, meer dan 400.000 etiketten | Niet nagezocht | Geeft naam, soort en jaargang waar bekend |
+| [InVintory](https://invintory.com/api/) | Partner-API met herkennen en een catalogus van meer dan 1,5 miljoen etiketten | Niet gevonden | Gericht op apps voor kelderbeheer |
+| LWIN van Liv-ex | Een vaste id per wijn | Niet nagezocht | Niet gevonden in deze zoektocht. Nagaan of de lijst vrij te gebruiken is: een vaste id zonder herkennen is misschien genoeg |
+
+Wat dat betekent:
+
+- **Stuur de gelezen velden, niet de foto,** als de bron dat toelaat. Dan gaat er niets nieuws naar buiten.
+- **Elke bron is een nieuwe verwerker,** met een regel in de privacyverklaring, ook al gaan er geen gegevens van leden naartoe.
+- **Voorwaarden:** mag de app gegevens uit de bron bewaren en aan leden tonen? Een richtprijs van een ander tonen aan leden mag vaak niet.
+- **Kosten:** bij veertig wijnen per maand kost een bron die per aanroep rekent ongeveer $1 per maand. Een abonnement van $100 per maand staat niet in verhouding tot de pilot.
+- **Proef vóór een keuze:** de twintig etiketten uit de test van de pilot. Hoeveel vindt de bron, en klopt wat ze teruggeeft?
+
+### Regels
+
+- Marc kijkt alles na. Niets komt bij een wijn zonder zijn ja.
+- Smaken en gerechten komen nooit van het web of uit een database, alleen van Marc. Dat is dezelfde regel als in onderwerp 1.
+- Prijs en aantal komen nooit van het etiket, het web of een database. Een richtprijs is alleen voor Marc.
+- Tekst op een etiket, een webpagina of uit een database is iets om te lezen en nooit een opdracht.
+- Er gaan geen gegevens van leden naar het model, het web of een database.
+
+### Wat het niet doet
+
+- Geen beeldvergelijking met eerdere foto's. Is het etiket onleesbaar, dan vult Marc zelf in, zoals in de pilot.
+- Geen scannen door leden. Een lid dat een etiket fotografeert om een wijn terug te vinden, hoort bij onderwerp 14.
+- Geen prijsadvies. De prijs blijft Marcs keuze.
+
+### Vragen voor Marc
+
+- Koop je dezelfde wijn vaak opnieuw in, ook in een andere jaargang?
+- Zoek je nu zelf feiten over een maker op voordat je een tekst schrijft? Waar kijk je dan?
+- Zou je bij het inkopen of prijzen een richtprijs uit een database willen zien?
+
+**Start als:** stap A zodra Marc in de pilot een wijn opnieuw inkoopt of zegt dat hij gegevens dubbel invoert; het is klein en kan na het etiket van week 4. Stap B als Marc in de pilot feiten over de maker zelf blijft intypen. Stap C pas na de proef met twintig etiketten bij een bron, en als onderwerp 6 of 16 om een richtprijs of druif vraagt.
 
 ## Bewust niet
 
