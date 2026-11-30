@@ -6,7 +6,7 @@ Gebruik deze prompt in een sessie met de Pencil-koppeling (pen.dev). Hij staat o
 
 ## De opdracht
 
-Maak in Pencil een volledig ontwerp voor de web-app van **Marcs wijnclub**: elk scherm en elke toestand die de pilot nodig heeft, voor het lid en voor Marc. Noem elk frame `V5 – <nummer> <naam>` (bijvoorbeeld `V5 – 08 De avond`) en `V5 Marc – …` voor beheer. Elk frame is **390 px breed**, staand, met de inhoud van een telefoon. Teken ook de toestanden als eigen frame: leeg, laden, fout, mislukt.
+Maak in Pencil een volledig ontwerp voor de web-app van **Marcs wijnclub**: elk scherm en elke toestand die de pilot nodig heeft, voor het lid en voor Marc. Noem elk frame `V5 – <nummer> <naam>` (bijvoorbeeld `V5 – 12 De avond`) en `V5 Marc – …` voor beheer. De nummers van V5 zijn eigen nummers en vallen niet samen met die van V4. Elk frame is **390 px breed**, staand, met de inhoud van een telefoon. Teken ook de toestanden als eigen frame: leeg, laden, fout, mislukt.
 
 V4 (de frames `V4 –`, `V4 Marc –`, `V4 Login –` in `design-v3/referentie/marc-wijnclub.pen`) is het vertrekpunt: neem over wat werkt, maar teken alles opnieuw als één samenhangende set. De schermen die V4 nog niet tekende, staan hieronder gemarkeerd met **nieuw**.
 
@@ -163,7 +163,7 @@ Teken geen scherm voor Face ID (een passkey) en geen scherm "Welkom terug". Een 
 | 23 | **Nieuw:** Niet betaald | Betaling mislukt of afgebroken: "NIET BETAALD.", "Je flessen houd ik nog tot 20:13 voor je vast" | PROBEER OPNIEUW |
 | 24 | **Nieuw:** Wacht op de bank | Betaling gestart, nog geen uitslag van Mollie | – |
 | 25 | **Nieuw:** Vervallen | "VERVALLEN.": niet op tijd betaald, de flessen zijn terug | TERUG NAAR HET AANBOD |
-| 26 | **Nieuw:** Open bon namens een lid | Marc voerde een bon in na een bericht in de groep; het lid opent de betaallink. Betalen vóór een tijd (48 uur), brengen of halen kiezen | BETAAL MET IDEAL |
+| 26 | **Nieuw:** Open bon namens een lid | Marc voerde een bon in na een bericht in de groep; het lid opent de betaallink. Betalen vóór een tijd (48 uur); brengen of halen koos Marc al (zie 58) en staat op de bon | BETAAL MET IDEAL |
 | 27 | **Nieuw:** Je bestellingen | Je bonnen op de lopende avond en de fles die je won, met brengen of halen en de status: betaal vóór …, betaald, gebracht, opgehaald, vervallen. Een open bon heeft een eigen betaalknop. Lege toestand: "Nog niets besteld" met link naar het aanbod | NAAR HET AANBOD |
 
 ### D. De veiling

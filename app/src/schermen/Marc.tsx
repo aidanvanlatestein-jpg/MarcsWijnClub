@@ -62,7 +62,7 @@ export function ClubBlad({ pagina, onSluit }: { pagina: Pagina; onSluit: () => v
         <ul className="tekst" style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <li>De club is alleen op uitnodiging, voor leden van 18 jaar of ouder.</li>
           <li>Je betaalt meteen bij het bestellen, met iDEAL. Ik houd je flessen 15 minuten vast; betaal je niet binnen die tijd, dan gaan ze terug op tafel.</li>
-          <li>Een bod is bindend. Win je, dan betaal je binnen 48 uur. Een bod in de laatste twee minuten verlengt de bieding met twee minuten.</li>
+          <li>Een bod is bindend. Win je, dan betaal je binnen 48 uur. Een bod in de laatste twee minuten verlengt de veiling met twee minuten.</li>
           <li>Je kiest of ik je flessen breng of dat je ze ophaalt. Brengen kan alleen naar het adres dat je mij gaf.</li>
         </ul>
       </Blad>
