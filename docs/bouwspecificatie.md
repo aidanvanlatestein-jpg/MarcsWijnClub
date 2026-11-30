@@ -48,7 +48,7 @@ Elk scherm heeft een eigen adres achter een hekje. Een link uit een melding krij
 | `#/beheer/afleveren` | Beheer: afleveren |
 | `#/beheer/namens` | Beheer: namens een lid |
 | `#/beheer/plannen` | Beheer: een avond plannen. Nog niet gebouwd |
-| `#/beheer/leden` | Beheer: leden. Nog niet gebouwd |
+| `#/beheer/leden` | Beheer: leden. Nog niet gebouwd; zie het [bouwplan](bouwplannen/leden-en-profiel.md) |
 
 ### Nagezocht op 19 november 2026
 

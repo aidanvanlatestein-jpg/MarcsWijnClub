@@ -109,8 +109,7 @@ Alle omgang met Cognito en tokens op één plek, met een client die de tests kun
 
 ## Niet in deze sessie
 
-- **Leden uitnodigen** (`POST /api/beheer/leden`), met de gebruiker in Cognito en een rij in `leden`. Tot dan maakt Aidan testgebruikers aan.
-- **Het profiel** (`GET` en `PUT /api/mijn/profiel`) met de bevestiging van 18 jaar, de versie van de voorwaarden en `eersteLoginOp`.
+- **Leden uitnodigen en het profiel** met de bevestiging van 18 jaar: zie het [bouwplan](leden-en-profiel.md). Tot dan maakt Aidan testgebruikers aan.
 - **B3:** een tweede factor of een korter refresh-token voor `beheer`. Dat vraagt een tweede client of een passkey, en wacht op het eigen domein ([roadmap, onderwerp 22](../roadmap.md)).
 - Het eigen domein en een eigen afzender voor de mail met de code (onderwerp 13).
 - De andere methoden van de API-bron. Die volgen per route.
