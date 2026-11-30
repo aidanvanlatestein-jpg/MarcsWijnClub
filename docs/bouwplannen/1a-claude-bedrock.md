@@ -127,6 +127,28 @@ De opmerking over de laag bovenaan het bestand vervalt.
 - `MODELLEN` worden de EU-profielen van Claude Haiku 5.5, Sonnet 5.5 en Opus 5.5, voor zover stap 0 ze in het EU-profiel vond.
 - Het kost enkele centen. Draai het alleen na een ja van Aidan, en pas na stap 0.
 
+### Proef vooraf, 30 november 2026: vijftien modellen
+
+Vóór dit plan stuurde een los script dezelfde tien sets naar vijftien tekstmodellen in Bedrock die in `eu-west-1` draaien of een EU-profiel hebben. Het gebruikte de instructie en de controles uit `domein/tekst.py` en de tellingen uit `test_echt_model.py`, via de Converse-API, met het antwoord als JSON in tekst. Het script stond buiten de repository. Elk model kon dertig voorstellen geven. "Eigen woorden" zijn de woorden per voorstel die niet uit de steekwoorden of de velden komen; "uit een voorbeeld" telt aroma's en gerechten die uit Marcs voorbeelden in de instructie zijn overgenomen.
+
+| Model | Voorstellen over | Eigen woorden per voorstel | Uit een voorbeeld | Prijs per aanvraag |
+| --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5 | 30 | 5,7 | 2 | $ 0,021 |
+| Claude Opus 5.5 | 30 | 6,4 | 5 | $ 0,040 |
+| Claude Haiku 5.5 | 30 | 7,0 | 2 | $ 0,0014 tot $ 0,014, zie hieronder |
+| GPT-OSS 120B | 30 | 17,3 | 14 | niet berekend |
+| Nova Pro, Pixtral Large, Gemma 3 27B | 29 | 16 tot 21 | 6 tot 11 | niet berekend |
+| Claude Haiku 4.5, Qwen3 VL 235B, MiniMax M2.5 | 28 | 16 tot 22 | 5 tot 25 | niet berekend |
+| Nova 2 Lite, Mistral Large, Magistral Small, Qwen3 Next 80B, Nemotron Super 120B | 18 tot 23 | 17 tot 25 | 5 tot 14 | niet berekend |
+
+Wat dat voor dit plan betekent:
+
+- **Alleen de drie modellen van Claude 5.5 houden zich aan de steekwoorden.** Elk ander model voegt gerechten, een prijsvergelijking of een oordeel toe dat Marc niet gaf. Nova 2 Lite raadde bij een Negroamaro "een geroosterde kapsalon" aan.
+- **Sonnet 5.5 schrijft het strakst, Haiku 5.5 zit er vlak achter** en kost ongeveer een vijftiende. De poort naar productie hieronder blijft dus: Haiku 5.5, en Sonnet 5.5 als Aidan of Marc het verschil bij het lezen te groot vindt.
+- **De prijs van Haiku 5.5 is niet zeker**, zoals bij [het etiket](etiket-lezen.md): de prijslijst noemt een tiende van Haiku 4.5. Klopt dat niet, dan is het $ 0,014 per aanvraag.
+- De modellen van Claude 5.5 denken eerst na: 1.100 tot 2.000 tokens uit per aanvraag, en 9 tot 11 seconden. Dat past in `MAX_TOKENS` (8000) en in de tijdslimiet van 20 seconden, maar het scherm moet op wachten rekenen.
+- Dit was één keer per model, met een instructie die voor Claude geschreven is. De cijfers tellen woorden; of een tekst als Marc klinkt, beslist het lezen van de uitkomst naast Marcs eigen tekst.
+
 ## Niet in deze sessie
 
 - Het etiket lezen ([bouwplan](etiket-lezen.md)), en de kenmerken van onderwerp 16 aan het model koppelen. Beide gaan later over dezelfde route.
