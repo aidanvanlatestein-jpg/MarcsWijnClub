@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Regie promofilmpje</title>
+<!--
+  De regiepagina van het promofilmpje "Van de groep naar je glas". maak.sh zet hem met de lettertypen (f/) en
+  foto's (img/) in een tijdelijke map. De telefoon toont de echte web-app in een iframe; het groepsgesprek is
+  nagebouwd en is geen WhatsApp. Leden zijn verzonnen; Marcs bericht is een voorbeeldtekst.
+-->
+<style>
+@font-face { font-family: 'BC'; src: url(f/barlow-condensed-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: 'BC'; src: url(f/barlow-condensed-latin-500-normal.woff2); font-weight: 500; }
+@font-face { font-family: 'BC'; src: url(f/barlow-condensed-latin-600-normal.woff2); font-weight: 600; }
+@font-face { font-family: 'BC'; src: url(f/barlow-condensed-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: 'BC'; src: url(f/barlow-condensed-latin-800-normal.woff2); font-weight: 800; }
+:root { --goud: #c9a84c; --grijs: #8a8a8a; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Het beeld is 540 × 960 en wordt twee keer vergroot opgenomen: 1080 × 1920. */
+html { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+body { width: 540px; height: 960px; overflow: hidden; background: #000; transform: scale(2); transform-origin: 0 0; }
+body { font-family: 'BC', sans-serif; color: #fff; position: relative; }
+#gloed { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 45% at 50% 58%, rgba(201,168,76,.13), transparent 70%); }
+
+/* Kop per stap */
+#kop { position: absolute; left: 36px; top: 40px; right: 36px; transition: opacity .25s, transform .25s; }
+#kop.weg { opacity: 0; transform: translateY(-8px); }
+#kop .k { color: var(--goud); font-weight: 700; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; }
+#kop .t { font-weight: 800; font-size: 50px; line-height: .95; text-transform: uppercase; margin-top: 8px; letter-spacing: .005em; }
+
+/* Telefoon */
+#telefoon { position: absolute; left: 98px; top: 182px; width: 344px; height: 725px; border-radius: 46px; background: #111;
+  border: 1px solid #2c2c2c; box-shadow: 0 0 0 7px #0b0b0b, 0 30px 80px rgba(0,0,0,.8); transition: opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1); }
+#telefoon.weg { opacity: 0; transform: translateY(40px) scale(.97); }
+#scherm { position: absolute; left: 8px; top: 8px; width: 328px; height: 709px; border-radius: 38px; overflow: hidden; background: #000; }
+#binnen { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: scale(0.84103); transform-origin: 0 0; }
+#app, #wa { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; }
+#app { z-index: 1; background: #000; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+#wa { z-index: 2; transition: opacity .35s; }
+#wa.weg { opacity: 0; pointer-events: none; }
+#app.onder { transform: translateY(100%); z-index: 3; }
+#app.boven { transform: translateY(0); z-index: 3; }
+
+/* Onderschrift en voortgang */
+#onder { position: absolute; left: 36px; right: 36px; top: 916px; font-size: 13px; color: var(--grijs); text-align: center; transition: opacity .3s; }
+#balk { position: absolute; left: 36px; right: 36px; top: 942px; height: 3px; background: #262626; }
+#balk i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--goud); transition: width .6s; }
+
+/* Tik */
+.tik { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 3px solid var(--goud);
+  background: rgba(201,168,76,.25); pointer-events: none; z-index: 50; animation: tik .55s ease-out forwards; }
+@keyframes tik { 0% { transform: scale(.5); opacity: 1 } 60% { opacity: .9 } 100% { transform: scale(1.5); opacity: 0 } }
+
+/* Kaart over het hele beeld */
+#kaart { position: absolute; inset: 0; z-index: 40; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; overflow: hidden; }
+#kaart.aan { opacity: 1; }
+#kaart .foto { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.08); transition: transform 6s linear; }
+#kaart.aan .foto { transform: scale(1); }
+#kaart .donker { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05) 0%, rgba(0,0,0,.25) 34%, rgba(0,0,0,.88) 50%, #000 66%, #000 100%); }
+#kaart.midden .donker { background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.75) 45%, rgba(0,0,0,.95) 75%, #000); }
+#kaart .tekst { position: absolute; left: 44px; right: 44px; bottom: 120px; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+#kaart .k { color: var(--goud); font-weight: 700; font-size: 17px; letter-spacing: .24em; text-transform: uppercase; }
+#kaart .t { font-weight: 800; font-size: 86px; line-height: .9; text-transform: uppercase; margin-top: 14px; }
+#kaart .t span { display: block; opacity: 0; transform: translateY(18px); transition: opacity .4s, transform .4s; }
+#kaart.aan .t span { opacity: 1; transform: none; }
+#kaart .t span.g { color: var(--goud); }
+#kaart .s { font-size: 23px; margin-top: 22px; font-weight: 500; opacity: 0; transition: opacity .5s .5s; }
+#kaart.aan .s { opacity: 1; }
+#kaart .v { position: absolute; left: 44px; right: 44px; bottom: 44px; font-size: 13px; color: #9a9a9a; line-height: 1.35; }
+
+/* ---------- Groepsgesprek (nagebouwd, geen echte app) ---------- */
+.wa { font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #111b21; background: #efe7dc; display: flex; flex-direction: column; }
+.wa .status { height: 44px; background: #f6f5f3; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0; font-weight: 600; font-size: 15px; }
+.wa .status .ic { display: flex; gap: 6px; align-items: center; }
+.wa .status .ic b { display: inline-block; background: #111; border-radius: 2px; }
+.wa .kop { height: 62px; background: #f6f5f3; border-bottom: 1px solid #ddd8d0; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; }
+.wa .kop .terug { color: #1f7aec; font-size: 34px; line-height: 1; font-weight: 300; width: 18px; }
+.wa .kop .av { width: 40px; height: 40px; border-radius: 50%; background: url(img/kist.jpg) center 30% / cover; flex: none; }
+.wa .kop .nm { flex: 1; min-width: 0; }
+.wa .kop .nm b { display: block; font-size: 16.5px; font-weight: 600; }
+.wa .kop .nm span { display: block; font-size: 12.5px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa .kop svg { flex: none; }
+.wa .chat { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 10px 10px; gap: 4px;
+  background-color: #efe7dc;
+  background-image: radial-gradient(circle at 20px 20px, rgba(160,140,110,.10) 2.5px, transparent 3px), radial-gradient(circle at 60px 50px, rgba(160,140,110,.08) 5px, transparent 5.5px);
+  background-size: 80px 80px; }
+.wa .chip { align-self: center; background: #fff; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; color: #54656f; margin: 6px 0; box-shadow: 0 1px .5px rgba(0,0,0,.1); }
+.wa .bel { max-width: 82%; padding: 6px 8px 7px 9px; border-radius: 9px; font-size: 15.5px; line-height: 1.3; position: relative; box-shadow: 0 1px .5px rgba(0,0,0,.13); white-space: pre-wrap; word-wrap: break-word; }
+.wa .bel.in { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+.wa .bel.uit { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
+.wa .bel .wie { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.wa .bel .tijd { float: right; font-size: 11px; color: #667781; margin: 8px 0 -4px 10px; }
+.wa .bel .tijd .v { color: #53bdeb; margin-left: 3px; letter-spacing: -3px; }
+.wa .bel a { color: #027eb5; text-decoration: underline; }
+.wa .voorbeeld { display: block; background: #f0f2f5; border-radius: 6px; overflow: hidden; margin: 2px -3px 6px; white-space: normal; }
+.wa .bel.uit .voorbeeld { background: #cfe9c7; }
+.wa .voorbeeld .beeld { height: 150px; background: url(img/sfeer.jpg) center 40% / cover; position: relative; }
+.wa .voorbeeld .beeld span { position: absolute; left: 12px; bottom: 10px; font-family: 'BC'; font-weight: 800; color: #fff; font-size: 34px; line-height: .9; text-transform: uppercase; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.wa .voorbeeld .ltk { padding: 7px 10px 8px; }
+.wa .voorbeeld b { display: block; font-size: 14.5px; }
+.wa .voorbeeld small { display: block; font-size: 13px; color: #54656f; margin-top: 1px; }
+.wa .voorbeeld em { display: block; font-style: normal; font-size: 12px; color: #8696a0; margin-top: 3px; }
+.wa .reactie { align-self: flex-start; margin: -8px 0 2px 12px; background: #fff; border-radius: 12px; padding: 1px 6px; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.15); z-index: 1; }
+.wa .nieuw { animation: pop .32s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes pop { from { transform: translateY(14px) scale(.96); opacity: 0 } to { transform: none; opacity: 1 } }
+.wa .invoer { min-height: 58px; background: #f6f5f3; display: flex; align-items: flex-end; gap: 10px; padding: 8px 10px 14px; border-top: 1px solid #e3ded6; }
+.wa .invoer .plus { color: #1f7aec; font-size: 30px; line-height: 34px; font-weight: 300; }
+.wa .invoer .veld { flex: 1; min-height: 36px; background: #fff; border: 1px solid #e2ddd5; border-radius: 18px; padding: 8px 14px; font-size: 15.5px; line-height: 1.25; color: #111b21; white-space: pre-wrap; }
+.wa .invoer .veld.leeg { color: #8696a0; }
+.wa .invoer .veld .cursor { display: inline-block; width: 2px; height: 18px; background: #1f7aec; vertical-align: -3px; margin-left: 1px; animation: knip 1s steps(1) infinite; }
+@keyframes knip { 50% { opacity: 0 } }
+.wa .invoer .stuur { width: 36px; height: 36px; border-radius: 50%; background: #1fa855; display: none; align-items: center; justify-content: center; flex: none; }
+.wa .invoer.typt .stuur { display: flex; }
+.wa .invoer.typt .ic2 { display: none; }
+.wa .linkkaart { margin: 0 0 6px; background: #fff; border-radius: 10px; overflow: hidden; display: flex; gap: 0; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.wa .linkkaart .beeld { width: 74px; background: url(img/sfeer.jpg) center / cover; flex: none; }
+.wa .linkkaart div { padding: 8px 10px; font-size: 13px; }
+.wa .linkkaart b { display: block; font-size: 14px; }
+.wa .linkkaart span { color: #667781; }
+</style>
+</head>
+<body>
+<div id="gloed"></div>
+<div id="kop" class="weg"><div class="k"></div><div class="t"></div></div>
+<div id="telefoon" class="weg">
+  <div id="scherm"><div id="binnen">
+    <iframe id="app" src="about:blank"></iframe>
+    <div id="wa" class="wa weg"></div>
+  </div></div>
+</div>
+<div id="onder"></div>
+<div id="balk"><i></i></div>
+<div id="kaart"><div class="foto"></div><div class="donker"></div><div class="tekst"><div class="k"></div><div class="t"></div><div class="s"></div></div><div class="v"></div></div>
+
+<script>
+const $ = (s) => document.querySelector(s)
+const ZOOM = 2
+const wacht = (ms) => new Promise((r) => setTimeout(r, ms))
+const gebeurd = [] // tijdstempels voor de geluiden
+const noteer = (soort) => gebeurd.push({ soort, t: Date.now() / 1000 })
+
+// Voorbeeldtekst in de stem van Marc. Marc kiest zelf zijn woorden; deze tekst heeft hij nog niet goedgekeurd.
+const MARC_TEKST = 'Vanavond weer mooie wijnen 🍷 Ik zet ze een voor een op tafel. Bestellen en betalen doe je hier:'
+const LINK = 'https://wijnclub.voorbeeld.nl'
+const klok = (min = 0) => { const d = new Date(Date.now() - min * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }
+// Verzonnen leden; nooit namen of nummers uit de echte groep.
+const LEDEN = 'Anouk, Bas, Femke, Joost, Lotte, Noor, Sanne, Tim, jij'
+
+const icoonVideo = '<svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="#1f7aec" stroke-width="1.8"><rect x="1" y="2" width="16" height="14" rx="3"/><path d="M17 7l7-4v12l-7-4z"/></svg>'
+const icoonBel = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f7aec" stroke-width="1.8"><path d="M5 3h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4a2 2 0 01-2 2A18 18 0 013 5a2 2 0 012-2z"/></svg>'
+const icoonStuur = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg>'
+const icoonCam = '<svg class="ic2" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f7aec" stroke-width="1.8" style="margin-bottom:6px"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>'
+const icoonMic = '<svg class="ic2" width="22" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f7aec" stroke-width="1.8" style="margin-bottom:6px"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'
+
+function voorbeeldKaart() {
+  return `<span class="voorbeeld"><span class="beeld" style="display:block"><span>Vanavond<br>bij Marc.</span></span><span class="ltk" style="display:block"><b>Marc Kookt · Wijnclub</b><small>Wijn van de lijst, alleen voor leden.</small><em>wijnclub.voorbeeld.nl</em></span></span>`
+}
+function marcBericht(uit, tijd) {
+  const wie = uit ? '' : '<span class="wie" style="color:#c35a2e">Marc</span>'
+  const vinkjes = uit ? '<span class="v">✓✓</span>' : ''
+  return `<div class="bel ${uit ? 'uit' : 'in'} nieuw" id="marc-bel">${wie}${voorbeeldKaart()}${MARC_TEKST}\n<a>${LINK}</a><span class="tijd">${tijd}${vinkjes}</span></div>`
+}
+
+function bouwWa() {
+  const wa = $('#wa')
+  wa.innerHTML = `
+    <div class="status"><span>${klok()}</span><span class="ic"><b style="width:17px;height:10px"></b><b style="width:24px;height:11px;border-radius:3px"></b></span></div>
+    <div class="kop"><span class="terug">‹</span><span class="av"></span><span class="nm"><b>Marc's hidden cellar</b><span>${LEDEN}</span></span>${icoonVideo}<span style="width:14px"></span>${icoonBel}</div>
+    <div class="chat">
+      <div class="chip">Gisteren</div>
+      <div class="bel in"><span class="wie" style="color:#1f8a70">Joost</span>Die Janasse van vorige week was echt top 👌<span class="tijd">21:48</span></div>
+      <div class="bel in"><span class="wie" style="color:#7b4fc2">Femke</span>Is er deze week weer iets?<span class="tijd">22:03</span></div>
+      <div class="chip">Vandaag</div>
+    </div>
+    <div class="invoer"><span class="plus">+</span><div class="veld leeg">Bericht</div>${icoonCam}${icoonMic}<span class="stuur">${icoonStuur}</span></div>`
+}
+const chat = () => $('#wa .chat')
+
+window.regie = {
+  gebeurd,
+  noteer,
+  async kop(k, t) {
+    const kop = $('#kop')
+    if (!kop.classList.contains('weg')) { kop.classList.add('weg'); await wacht(260) }
+    kop.querySelector('.k').textContent = k
+    kop.querySelector('.t').innerHTML = t
+    kop.classList.remove('weg')
+  },
+  kopWeg() { $('#kop').classList.add('weg') },
+  onder(t) { $('#onder').textContent = t || '' },
+  voortgang(p) { $('#balk i').style.width = (p * 100) + '%' },
+  telefoon(aan) { $('#telefoon').classList.toggle('weg', !aan) },
+  kaart({ k, regels, s, v, foto, midden }) {
+    const kaart = $('#kaart')
+    kaart.classList.toggle('midden', !!midden)
+    kaart.querySelector('.foto').style.backgroundImage = foto ? `url(img/${foto})` : 'none'
+    kaart.querySelector('.k').textContent = k || ''
+    kaart.querySelector('.t').innerHTML = regels.map((r, i) => `<span class="${r.g ? 'g' : ''}" style="transition-delay:${0.12 + i * 0.14}s">${r.t}</span>`).join('')
+    kaart.querySelector('.s').textContent = s || ''
+    kaart.querySelector('.v').textContent = v || ''
+    void kaart.offsetWidth
+    kaart.classList.add('aan')
+    noteer('kaart')
+  },
+  kaartWeg() { $('#kaart').classList.remove('aan') },
+  /** x en y zijn punten in het venster (1080 × 1920), zoals Playwright ze geeft. */
+  tik(x, y) {
+    const d = document.createElement('div')
+    d.className = 'tik'; d.style.left = (x / ZOOM) + 'px'; d.style.top = (y / ZOOM) + 'px'
+    document.body.appendChild(d)
+    setTimeout(() => d.remove(), 700)
+    noteer('tik')
+  },
+  appLaden(url) { $('#app').src = url },
+  // Marc zet de link in de groep
+  async waMarc() {
+    bouwWa()
+    $('#wa').classList.remove('weg')
+    noteer('wissel')
+    await wacht(1100)
+    const invoer = $('#wa .invoer'), veld = invoer.querySelector('.veld')
+    const r = veld.getBoundingClientRect(); this.tik(r.left + 120, r.top + r.height / 2)
+    await wacht(350)
+    veld.classList.remove('leeg'); invoer.classList.add('typt')
+    let tekst = ''
+    for (const c of [...MARC_TEKST]) {
+      tekst += c
+      veld.innerHTML = tekst + '<span class="cursor"></span>'
+      if (Math.random() < 0.35) noteer('toets')
+      await wacht(c === ' ' ? 34 : 24)
+    }
+    await wacht(250)
+    // de link wordt geplakt: er verschijnt meteen een voorbeeldkaart
+    tekst += '\n' + LINK
+    veld.innerHTML = tekst + '<span class="cursor"></span>'
+    noteer('plak')
+    const kaart = document.createElement('div')
+    kaart.className = 'linkkaart nieuw'
+    kaart.innerHTML = '<span class="beeld"></span><div><b>Marc Kookt · Wijnclub</b><span>wijnclub.voorbeeld.nl</span></div>'
+    invoer.parentNode.insertBefore(kaart, invoer)
+    kaart.style.margin = '0 10px 0'; kaart.style.position = 'relative'; kaart.style.top = '-4px'
+    await wacht(1100)
+    const s = invoer.querySelector('.stuur').getBoundingClientRect(); this.tik(s.left + s.width / 2, s.top + s.height / 2)
+    await wacht(200)
+    kaart.remove()
+    veld.textContent = 'Bericht'; veld.classList.add('leeg'); invoer.classList.remove('typt')
+    chat().insertAdjacentHTML('beforeend', marcBericht(true, klok()))
+    noteer('stuur')
+    await wacht(1500)
+  },
+  // Een lid ziet het bericht
+  async waLid() {
+    bouwWa()
+    chat().insertAdjacentHTML('beforeend', marcBericht(false, klok(1)).replace(' nieuw', ''))
+    noteer('wissel')
+    await wacht(900)
+    chat().insertAdjacentHTML('beforeend', '<div class="reactie nieuw">👍 4</div>'); noteer('plop')
+    await wacht(650)
+    chat().insertAdjacentHTML('beforeend', `<div class="bel in nieuw"><span class="wie" style="color:#1f8a70">Joost</span>Top, ik ben erbij!<span class="tijd">${klok()}</span></div>`); noteer('plop')
+    await wacht(900)
+  },
+  /** Waar het lid op de link tikt, in punten van het venster. */
+  linkPlek() {
+    const a = $('#marc-bel .voorbeeld').getBoundingClientRect()
+    return { x: a.left + a.width * 0.45, y: a.top + a.height * 0.4 }
+  },
+  async naarApp() {
+    const app = $('#app')
+    app.style.transition = 'none'; app.className = 'onder'; void app.offsetWidth
+    app.style.transition = ''; app.className = 'boven'
+    noteer('woesj')
+    await wacht(600)
+    $('#wa').classList.add('weg')
+  },
+  toonApp() { $('#wa').classList.add('weg'); $('#app').className = '' },
+}
+</script>
+</body>
+</html>
