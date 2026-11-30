@@ -4,7 +4,9 @@ import { Hoofdknop, Onderkant } from '../onderdelen/Knoppen'
 import { TerugLink } from '../onderdelen/Kop'
 import { adresRegel, kortDatum, nuUtc, tijd } from '../opmaak'
 import { terug, type Ga } from '../route'
-import { bonNummer, korteNaam, LID, levermoment, levermomenten, mandjeRegels, tekorten, useStaat } from '../staat'
+import { useRef, useState } from 'react'
+import { meldingVoor, nieuweSleutel } from '../bron'
+import { bonNummer, korteNaam, levermoment, levermomenten, mandjeRegels, useBron, useStaat } from '../staat'
 import type { LeverSoort } from '../types'
 import { voorbeeldLid } from '../voorbeeld'
 
@@ -23,6 +25,10 @@ export function leverZin(soort: LeverSoort, wanneer: string): string {
  */
 export function Bestelling({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
+  const [bezig, setBezig] = useState(false)
+  // Eén sleutel per bestelpoging: tikt het lid twee keer, dan blijft het één bestelling.
+  const sleutel = useRef(nieuweSleutel())
   const regels = mandjeRegels(staat)
   const { lijst } = staat
   const naarAanbod = () => terug(() => ga({ scherm: 'aanbod' }))
@@ -43,18 +49,25 @@ export function Bestelling({ ga }: { ga: Ga }) {
   // Brengen kan alleen naar een adres. Zonder adres vraagt de app er eerst om; dat scherm is nog niet getekend.
   const opties = levermomenten(staat).map((l) => ({ id: l.soort, woord: LEVER_WOORD[l.soort], zin: leverZin(l.soort, l.wanneer) }))
 
-  const betaal = () => {
-    if (!gekozen) return
-    if (tekorten(staat).length > 0) {
-      ga({ scherm: 'net-op' })
-      return
-    }
-    const bestellingId = `b-${bonNummer(staat.volgendeBon)}`
-    dispatch({
-      type: 'bestel', lidId: LID, levering: gekozen, door: 'lid', nu,
+  const betaal = async () => {
+    if (!gekozen || bezig) return
+    setBezig(true)
+    const uit = await bron.bestel({
+      sleutel: sleutel.current,
+      levering: gekozen,
       regels: regels.map((r) => ({ wijnId: r.wijn.wijnId, aantal: r.aantal })),
     })
-    ga({ scherm: 'bon', bestellingId })
+    setBezig(false)
+    if (uit.ok) {
+      sleutel.current = nieuweSleutel()
+      dispatch({ type: 'besteld', levering: gekozen })
+      ga({ scherm: 'bon', bestellingId: uit.waarde.bestellingId })
+    } else if (uit.fout.fout === 'uitverkocht') {
+      // Iemand was je net voor: het scherm "net op" zegt welke wijn, en wat er nog is.
+      ga({ scherm: 'net-op' })
+    } else {
+      dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+    }
   }
 
   return (
@@ -83,7 +96,7 @@ export function Bestelling({ ga }: { ga: Ga }) {
       </main>
       <Onderkant
         ga={ga}
-        knop={<Hoofdknop goud disabled={!gekozen} onClick={betaal}>{gekozen ? 'Betaal met iDEAL' : 'Kies breng of haal'}</Hoofdknop>}
+        knop={<Hoofdknop goud disabled={!gekozen || bezig} onClick={() => void betaal()}>{gekozen ? 'Betaal met iDEAL' : 'Kies breng of haal'}</Hoofdknop>}
       />
     </>
   )

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/gedeeld.schema.json",
+  "title": "Bouwstenen die meerdere antwoorden delen",
+  "$defs": {
+    "bedrag": {
+      "description": "Hele centen, nooit een kommagetal.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "tijdstip": {
+      "description": "UTC-tekst, zoals 2026-11-19T15:40:00Z.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "tekst": { "type": "string", "minLength": 1 },
+    "leverSoort": { "enum": ["brengen", "halen"] },
+    "levering": {
+      "description": "Wat Marc voor de avond aanbiedt. Wat hij niet aanbiedt, ontbreekt.",
+      "type": "object",
+      "properties": {
+        "brengen": {
+          "type": "object",
+          "properties": {
+            "van": { "$ref": "#/$defs/tijdstip" },
+            "tot": { "$ref": "#/$defs/tijdstip" }
+          },
+          "required": ["van", "tot"],
+          "additionalProperties": false
+        },
+        "halen": {
+          "type": "object",
+          "properties": {
+            "van": { "$ref": "#/$defs/tijdstip" },
+            "tot": { "$ref": "#/$defs/tijdstip" },
+            "waar": { "$ref": "#/$defs/tekst" }
+          },
+          "required": ["van", "tot", "waar"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

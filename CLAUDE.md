@@ -40,9 +40,10 @@ Dit project is van Aidan persoonlijk. Het heeft niets te maken met een werkgever
 | `wijnclub-prototype.html` | Het eerste klikbare prototype, achterhaald. Het klikbare prototype is nu de web-app in `app/` |
 | `functions/wijnclub/` | Lambda-functies in Python. `domein/` bevat de regels zonder AWS |
 | `infra/` | AWS CDK in Python, vier stacks per omgeving (`test`, `prod`), plus `Wijnclub-GitHub` voor de toegang van GitHub |
-| `app/` | De web-app: React met Vite. Bouwt naar `app/dist` |
-| `tests/` | pytest: de functies, de transacties tegen DynamoDB in het geheugen (`integratie/`), de stacks, de browsertests en de rooktest (`smoke/`). `gedeeld/regels.json` bevat gevallen die ook de web-app moet halen |
-| `app/src/*.test.ts` | vitest: de staat van het prototype, de hulpjes en de gedeelde regels |
+| `contract/` | De vorm van elke aanvraag en elk antwoord, als JSON Schema. Getoetst in `tests/contract` en `app/src/contract.test.ts` |
+| `app/` | De web-app: React met Vite. Bouwt naar `app/dist`. De schermen vragen gegevens aan `app/src/bron.ts`; daarachter zit nu de voorbeeldserver |
+| `tests/` | pytest: de functies, de transacties tegen DynamoDB in het geheugen (`integratie/`), de handlers tegen het contract (`contract/`), de stacks, de browsertests en de rooktest (`smoke/`). `gedeeld/regels.json` bevat gevallen die ook de web-app moet halen |
+| `app/src/*.test.ts` | vitest: de voorbeeldserver, de schermstaat, de voorbeeldbron tegen het contract, de hulpjes en de gedeelde regels |
 | `promo/` | Filmpjes voor de WhatsApp-groep, met de bron in `promo/bron/`. Geen deel van de app |
 
 Lees het plan en de bouwspecificatie voordat je iets ontwerpt. Wijkt een wijziging ervan af, pas dan het document aan in dezelfde wijziging.
@@ -89,3 +90,15 @@ cd infra && npx aws-cdk@2.1149.0 synth -c afzender_email=noreply@voorbeeld.nl
 - **Vaste versies** voor elke afhankelijkheid. Meld bekende kwetsbaarheden bij een nieuw pakket.
 - **Inloggen wordt niet zelf gebouwd.** Het loopt via Cognito, alleen op uitnodiging.
 - **Er wordt nooit echt betaald tijdens bouwen en testen.** Gebruik de testmodus van Mollie.
+
+### Een feature toevoegen
+
+Bij een feature horen, in dezelfde PR:
+
+- de regel in het document (het plan of de bouwspecificatie);
+- een domeintest in `tests/functions`;
+- een integratietest in `tests/integratie` als er een transactie bij komt;
+- het schema in `contract/` als er een aanroep bij komt, getoetst in `tests/contract` en, als de web-app hem naspeelt, in `app/src/contract.test.ts`;
+- een browsertest in `tests/web` voor wat een lid ziet.
+
+Raakt een feature bestellen, betalen of bieden, dan komt eerst de test van die stroom, dan de feature. Tabellen worden alleen uitgebreid, nooit van sleutel veranderd. Eén onderwerp per PR.

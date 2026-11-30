@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/mijn-bestellingen.schema.json",
+  "title": "Antwoord van GET /api/mijn/bestellingen",
+  "type": "object",
+  "properties": {
+    "bestellingen": {
+      "type": "array",
+      "items": {
+        "$ref": "bestelling.schema.json",
+        "not": { "required": ["betaalUrl"] }
+      }
+    }
+  },
+  "required": ["bestellingen"],
+  "additionalProperties": false
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/betaling.schema.json",
+  "title": "Antwoord van POST /api/mijn/betalingen",
+  "description": "Het adres van de betaalpagina. In de voorbeeldmodus een adres binnen de app.",
+  "type": "object",
+  "properties": {
+    "betaalUrl": { "$ref": "gedeeld.schema.json#/$defs/tekst" }
+  },
+  "required": ["betaalUrl"],
+  "additionalProperties": false
+}

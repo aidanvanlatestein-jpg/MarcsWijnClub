@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/fout.schema.json",
+  "title": "Een fout, altijd in dezelfde vorm en zonder interne details",
+  "type": "object",
+  "properties": {
+    "fout": {
+      "enum": [
+        "niet_ingelogd", "niet_bevestigd", "geen_toegang", "te_veel", "interne_fout", "niet_gevonden",
+        "geen_levering", "onbekende_levering", "levering_niet_aangeboden", "geen_adres", "ongeldige_regels",
+        "uitverkocht", "niet_op_tafel", "avond_dicht",
+        "niet_open", "niet_betaald", "al_afgeleverd",
+        "bod_te_laag", "bod_te_hoog", "al_hoogste", "bieding_gesloten",
+        "ongeldig_bericht", "ongeldige_notitie", "model_niet_beschikbaar",
+        "geen_levering_aangeboden", "ongeldige_levering", "ongeldig_moment", "geen_ophaalplek",
+        "veiling_loopt", "ongeldig_bestand"
+      ]
+    },
+    "bericht": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+    "wijnen": {
+      "description": "Bij uitverkocht: de wijnen die op zijn.",
+      "type": "array",
+      "items": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+      "minItems": 1
+    },
+    "minimaalVolgendBod": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },
+    "hoogstToegestaan": { "$ref": "gedeeld.schema.json#/$defs/bedrag" }
+  },
+  "required": ["fout", "bericht"],
+  "additionalProperties": false,
+  "dependentSchemas": {
+    "wijnen": { "properties": { "fout": { "const": "uitverkocht" } } },
+    "minimaalVolgendBod": { "properties": { "fout": { "enum": ["bod_te_laag", "bod_te_hoog", "al_hoogste"] } } },
+    "hoogstToegestaan": { "properties": { "fout": { "enum": ["bod_te_laag", "bod_te_hoog", "al_hoogste"] } } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "fout": { "const": "uitverkocht" } } },
+      "then": { "required": ["wijnen"] }
+    },
+    {
+      "if": { "properties": { "fout": { "enum": ["bod_te_laag", "bod_te_hoog", "al_hoogste"] } } },
+      "then": { "required": ["minimaalVolgendBod", "hoogstToegestaan"] }
+    }
+  ]
+}
