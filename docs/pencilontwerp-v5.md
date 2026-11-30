@@ -145,7 +145,7 @@ Teken geen scherm voor Face ID (een passkey) en geen scherm "Welkom terug". Een 
 | --- | --- | --- | --- |
 | 10 | **Nieuw in V4-stijl:** Niets open | Geen avond aangekondigd en geen terugblik: "NIETS OPEN." met een zin van Marc. Link onderaan naar Marc | – |
 | 11 | Aankondiging | Vóór de begintijd: datum, Marcs aankondiging, wat er op tafel komt (duim, naam, kleur, land), de veiling als laatste regel. Een wijn is te bekijken, niet te bestellen | HERINNER MIJ OM 19:30 (daarna: "Je krijgt een melding om 19:30") |
-| 12 | De avond (live) | Live-balk, feed met berichten van Marc, wijnen op tafel en gebeurtenissen. Onderaan wanneer de veiling begint. Keukenbon zodra er iets is aangetikt | BESTEL |
+| 12 | De avond (live) | Live-balk, feed met berichten van Marc, wijnen op tafel en gebeurtenissen. Boven de feed, bij de nieuwste wijn, wanneer de veiling begint. Keukenbon zodra er iets is aangetikt | BESTEL |
 | 12b | **Nieuw:** De avond, nog niets op tafel | Begintijd voorbij, Marc heeft nog niets neergezet: "Marc zet zo de eerste wijn op tafel" | – |
 | 12c | **Nieuw:** Verbinding herstellen | De avond met grijze stip en "VERBINDING HERSTELLEN…" | – |
 | 13 | **Nieuw als eigen scherm:** Terugblik | Na de avond: wat er verkocht is, de uitkomst van de veiling (als er een was), de weg naar Je bestellingen. Blijft tot de volgende aankondiging | NAAR JE BESTELLINGEN |

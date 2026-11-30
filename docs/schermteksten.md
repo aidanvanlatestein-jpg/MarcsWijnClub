@@ -99,7 +99,7 @@ Bron: `app/src/schermen/Aanbod.tsx` (`HetAanbod`, `FeedRegel`, `FeedWijn`), `app
 | Achter elke gebeurtenis | · `<tijd>` | Daarna |
 | Lege toestand | Marc begint zo. De eerste wijn verschijnt hier. | De feed is leeg |
 | Status | Marc typt… | Marc typt een bericht in beheer |
-| Knop | Nieuw van Marc | Er kwam iets bij in de feed terwijl het lid hoger op de pagina staat |
+| Knop | Nieuw van Marc | Er kwam bovenaan iets bij in de feed terwijl het lid omlaag gescrold is. De knop brengt het lid naar boven |
 | Wijn, regel boven de naam | `<KLEUR>` · `<LAND>` · `<VOLHEID>` · `<tijd>` | Alleen de delen die er zijn; de code zet kleur, land en volheid in hoofdletters. De tijd is het moment waarop de wijn op tafel kwam |
 | Wijn, op de grote foto | Net op tafel · `<KLEUR>` · `<LAND>` · `<VOLHEID>` · `<tijd>` | De nieuwste wijn, niet op, en de instelling Live-stip, Net op tafel en de klok staat aan |
 | Wijn, op de grote foto | `<KLEUR>` · `<LAND>` · `<VOLHEID>` · `<tijd>` | De nieuwste wijn, niet op, en die instelling staat uit |
@@ -110,8 +110,9 @@ Bron: `app/src/schermen/Aanbod.tsx` (`HetAanbod`, `FeedRegel`, `FeedWijn`), `app
 | Voorraad | OP · IN `<minuten>` MIN | De wijn is op en het tijdstip is bekend |
 | Voorraad | OP | De wijn is op en het tijdstip is niet bekend |
 | Flessenrij | Zie Gedeelde onderdelen | De wijn is niet op |
-| Band onderaan | `<tijd>`, daarna: De veiling van de `<naam> <’jj>` begint | Er is een open veiling en de zaal is nog niet open |
-| Band onderaan | De veiling is begonnen | De veiling is geopend en nog open |
+| Band boven de feed | `<tijd>`, daarna: De veiling van de `<naam> <’jj>` begint | Er is een open veiling en de zaal is nog niet open |
+| Band boven de feed | De veiling is begonnen | De veiling is geopend en nog open |
+| Tekstlink onderaan het aanbod | Over de club, voorwaarden en privacy → | In elke toestand van het aanbod: aankondiging, de avond en na afloop |
 | Keukenbon | Zie Gedeelde onderdelen | Er is een fles gekozen |
 
 ## Aanbod: terugblik
@@ -756,7 +757,7 @@ Bron: `app/src/onderdelen/Voorbeeldbalk.tsx`, `app/src/onderdelen/Pushmelding.ts
 | Proefactie | Sla inloggen over, met uitleg: Meteen naar de aankondiging | Niet ingelogd |
 | Proefactie | Log uit, met uitleg: Het inloggen begint opnieuw bij je e-mailadres | Ingelogd |
 | Proefactie | Spring naar de lopende avond, met uitleg: Marc is 22 minuten bezig: drie wijnen op tafel, de Chianti staat nog klaar | De avond is niet gesloten |
-| Proefactie | Marc zet de `<korte naam>` op tafel, met uitleg: De wijn verschijnt onderaan de feed als nieuwste | De avond is live en er staat een wijn klaar |
+| Proefactie | Marc zet de `<korte naam>` op tafel, met uitleg: De wijn verschijnt bovenaan de feed als nieuwste | De avond is live en er staat een wijn klaar |
 | Proefactie | Een ander lid koopt de `<korte naam>` op | De avond is live en er staat een wijn met voorraad op tafel |
 | Uitleg bij die proefactie | Tik daarna op Bestel en Betaal: zo zie je wat er gebeurt als een wijn net op is | Het lid heeft die wijn gekozen |
 | Uitleg bij die proefactie | In de feed verschijnt "is op" | Het lid heeft niets gekozen wat nog voorraad heeft |
@@ -854,6 +855,6 @@ Niets hiervan is aangepast; de teksten hierboven staan zoals in de code.
 - `app/src/schermen/Welkom.tsx:95-96`: Open mail vult in het prototype een code in; wat de link in de echte app doet, staat niet in de code.
 - `app/src/schermen/Welkom.tsx:47`: het aria-label van de voortgangsbalk is alleen het woord Stap.
 - `app/src/schermen/MijnBestelling.tsx:51`: een afgeleverde bon zonder keuze voor brengen of halen krijgt de status Gebracht.
-- `app/src/onderdelen/Voorbeeldbalk.tsx:44` en `:51`: de uitleg noemt de Chianti bij naam en zegt dat een wijn onderaan de feed verschijnt; het plan zegt bovenaan en noemt dat zelf een verschil met het prototype.
+- `app/src/onderdelen/Voorbeeldbalk.tsx:44` en `:51`: de uitleg noemt de Chianti bij naam.
 - `app/src/staat.tsx:456`: de melding De veiling is afgelopen gebruikt de volle naam van de fles, de andere meldingen het eerste woord.
 - Letterlijke teksten bevatten op vier plekken een lang streepje: voor MARC onder een citaat en onder een groot bericht, voor Marc achter de zin bij Niets open, en in de rand met de hamertijd.

@@ -48,7 +48,7 @@ export function Voorbeeldbalk({ ga }: { ga: Ga }) {
   if (lijst.fase === 'live' && volgende) {
     proeven.push({
       label: `Marc zet de ${korteNaam(volgende)} op tafel`,
-      uitleg: 'De wijn verschijnt onderaan de feed als nieuwste',
+      uitleg: 'De wijn verschijnt bovenaan de feed als nieuwste',
       doe: () => { dispatch({ type: 'zetOpTafel', wijnId: volgende.wijnId, nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
     })
   }

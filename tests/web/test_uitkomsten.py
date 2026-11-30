@@ -73,8 +73,8 @@ def test_de_bon_telt_goed_en_de_voorraad_daalt(telefoon):
     verwacht = sum(g["aantal"] * g["prijs"] for g in gekozen)
 
     regels = bon_regels(telefoon)
-    assert [r["aantal"] for r in regels] == [g["aantal"] for g in gekozen]
-    assert [r["som"] for r in regels] == [g["aantal"] * g["prijs"] for g in gekozen]
+    # De bon volgt de volgorde van de avond, de feed toont de nieuwste bovenaan: vergelijk zonder volgorde.
+    assert sorted((r["aantal"], r["som"]) for r in regels) == sorted((g["aantal"], g["aantal"] * g["prijs"]) for g in gekozen)
     assert centen(telefoon.locator(".bon-totaal-rij .getal").inner_text()) == verwacht
 
     telefoon.get_by_role("radiogroup", name="Brengen of halen").get_by_role("radio").first.click()
@@ -292,3 +292,48 @@ def test_stand_van_de_veiling_zonder_scrollen(gewone_telefoon):
     inloggen(gewone_telefoon)
     _fles(gewone_telefoon)
     assert buiten_beeld(gewone_telefoon, 'section[aria-label="Stand van de veiling"]') == []
+
+
+def test_nieuwste_wijn_staat_bovenaan(gewone_telefoon):
+    """Plan, stap 5 van de avond: een wijn op tafel komt bovenaan de feed."""
+    pagina = gewone_telefoon
+    inloggen(pagina)
+    naar_de_avond(pagina)
+    wijnen = pagina.locator("article.feed-wijn")
+    expect(wijnen.first).to_be_visible(timeout=15_000)
+    expect(wijnen.first).to_have_class(re.compile(r"\bnieuwste\b"))
+    aantal = wijnen.count()
+    # Marc zet de volgende wijn op tafel: die staat daarna bovenaan, boven wat er al stond.
+    pagina.locator(".voorbeeld").click()
+    pagina.get_by_role("dialog").get_by_role("button", name=re.compile(r"^Marc zet de .* op tafel", re.I)).click()
+    expect(wijnen).to_have_count(aantal + 1)
+    expect(wijnen.first).to_have_class(re.compile(r"\bnieuwste\b"))
+    expect(pagina.locator("article.feed-wijn.nieuwste")).to_have_count(1)
+    eerste = pagina.locator(".feed > .feed-item").first
+    expect(eerste.locator("article.feed-wijn.nieuwste")).to_have_count(1)
+
+
+def test_link_naar_marc_onderaan_het_aanbod(gewone_telefoon):
+    """Plan, scherm Marc: bereikbaar via een link onderaan het aanbod, vóór, tijdens en na de avond."""
+    pagina = gewone_telefoon
+    inloggen(pagina)
+    pagina.goto(pagina.adres + "/#/")
+    link = pagina.locator("main button.naar-marc")
+    expect(link).to_be_visible()
+    naar_de_avond(pagina)
+    expect(link).to_be_visible()
+    link.click()
+    expect(pagina).to_have_url(re.compile(r"#/marc$"))
+    pagina.go_back()
+    expect(pagina).to_have_url(re.compile(r"#/$"))
+
+
+def test_veilingband_staat_boven_de_feed(gewone_telefoon):
+    """Plan, scherm Aanbod: de avond. Met de nieuwste wijn bovenaan staat de veiling boven de feed, niet onder de oudste rij."""
+    pagina = gewone_telefoon
+    inloggen(pagina)
+    naar_de_avond(pagina)
+    band = pagina.locator("main button.straks")
+    expect(band).to_be_visible()
+    eerste = pagina.locator(".feed > .feed-item").first
+    assert band.bounding_box()["y"] < eerste.bounding_box()["y"]
