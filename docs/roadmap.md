@@ -16,7 +16,7 @@ Onderwerp 16 is een idee van Aidan van 21 november 2026, met Vivino als aanleidi
 
 Onderwerp 17 is een uitgestelde keuze van 21 november 2026: live bijwerken via een WebSocket in plaats van pollen.
 
-Onderwerp 18 is een idee van Aidan van 21 november 2026: elke flesfoto krijgt dezelfde professionele stijl, met een eigen model in AWS of met commerciële AI. Het is nog niet met Marc besproken en hoort niet in de pilot.
+Onderwerp 18 is een idee van Aidan van 21 november 2026: elke flesfoto krijgt dezelfde professionele stijl, met een eigen model in AWS of met commerciële AI. Het is nog niet met Marc besproken en hoort niet in de pilot. Onderwerp 24 neemt een kleiner deel ervan op.
 
 Onderwerp 19 is een idee van Aidan van 21 november 2026: zien wat er met een bestelling gebeurde en waar leden vastlopen, zodat Marc of Aidan kan ingrijpen. Het is nog niet met Marc besproken. Stap A, de tijdlijn per bestelling met de signalen, is dezelfde dag naar de pilot gehaald en staat in week 7 van het plan. Stap B en C blijven hier.
 
@@ -25,6 +25,8 @@ Onderwerp 20 is een verbeterpunt van 21 november 2026: het tabblad van de browse
 Onderwerp 21 is een idee van Aidan van 21 november 2026: de app ondersteunt naast de telefoon ook de browser op een pc, met een bredere indeling voor beheer. Leden gebruiken vooral hun telefoon; Marc doet zijn voorraad en planning naar verwachting ook achter de pc. Het is nog niet met Marc besproken en hoort niet in de pilot.
 
 Onderwerp 22 is een besluit van 21 november 2026: de passkey ("Face ID") die design-v4 tekende, gaat uit de pilot en wacht op het eigen domein van onderwerp 13.
+
+Onderwerp 24 is een idee van Aidan van 25 november 2026, met Vivino als aanleiding: de grote foto blijft zoals Marc hem maakt, met het natuurlijke van een foto in de groep, en op de kleine plekken in de app staat een icoon van de fles zelf. Het neemt van onderwerp 18 alleen het vrijmaken over, op een formaat waarop de bezwaren uit de proef wegvallen. Het is nog niet met Marc besproken, hoort niet in de pilot en heeft een eigen [bouwplan](bouwplannen/24-flesicoon.md). De eerste proef, een gewone uitsnede, was niet goed genoeg. Op 30 november 2026 legde Aidan na een derde proef de stijl vast: een rechte stripfles in de kleuren van de foto. Marc moet het nog zien.
 
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
@@ -45,11 +47,12 @@ Onderwerp 22 is een besluit van 21 november 2026: de passkey ("Face ID") die des
 | 15. Security: verbeterpunten uit de scan | De pipeline, het inloggen en de API zijn dicht voordat er echte leden en betalingen zijn | Nu. Groep A vóór de eerste release-tag, groep B en E vóór de eerste uitnodiging aan een lid |
 | 16. Mijn smaak: kenmerken, markeren en een melding op maat | Een lid ziet bij elke wijn hoe die is, ziet welke wijnen bij zijn smaak passen, en krijgt alleen een melding als er iets voor hem bij zit | Stap A: gebouwd, staat uit in productie tot Marc instemt. Stap B en C: de pilot geslaagd is, en leden zeggen dat ze lijsten of meldingen overslaan omdat er weinig voor hen bij zit |
 | 17. Live bijwerken via een WebSocket | De stand van de veiling binnen een seconde, zonder dat elke telefoon elke 3 seconden vraagt | Leden in de pilot een bod missen of zeggen dat de stand achterloopt |
-| 18. Flesfoto's in één stijl | Elke fles staat vrij, even groot en op dezelfde donkere achtergrond, zonder dat Marc er iets extra voor doet | Een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen |
+| 18. Flesfoto's in één stijl | Elke fles staat vrij, even groot en op dezelfde donkere achtergrond, zonder dat Marc er iets extra voor doet | Een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken: zie onderwerp 24 |
 | 19. Volgen wat er gebeurt, en ingrijpen als een bestelling misgaat | Marc en Aidan zien per bestelling wat er gebeurde en krijgen een signaal als een lid vastloopt, voordat het lid erover appt | Stap A zit in de pilot, week 7. Stap B: fouten in de pilot Aidan meer dan een uur per maand kosten om uit te zoeken. Stap C: de club groeit voorbij de pilot |
 | 20. Een logo op het tabblad van de browser | Wie de app in een browser opent, herkent het tabblad aan het logo van de club in plaats van aan een algemeen plaatje | Marc het logo heeft geleverd |
 | 21. Ook op de pc: de app in een brede browser | Marc doet voorraad en planning op een groot scherm met toetsenbord, in tabellen in plaats van in een smalle kolom. Leden houden dezelfde app, vooral op hun telefoon | De zes beheerschermen gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet |
 | 22. Inloggen met een passkey ("Face ID") | Een lid komt na het uitloggen of op een nieuw apparaat binnen met één blik, zonder code uit de mail. Marc en Aidan krijgen een sterkere login voor het beheer | Het eigen domein van onderwerp 13 in gebruik is |
+| 24. Het flesicoon | In lijsten, op de bon en bij de kavel herken je de fles in één oogopslag, als rechte stripfles in de kleuren van de echte fles. De grote foto blijft zoals Marc hem maakte. Gratis: alles gebeurt in de browser van Marc | Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Kan dan al in het prototype, met een [bouwplan](bouwplannen/24-flesicoon.md) |
 
 ## 1. Omschrijving via een taalmodel
 
@@ -463,7 +466,7 @@ Regels:
 - Op de foto hoort alleen de fles. Locatie en andere gegevens gaan eruit voordat hij wordt geüpload, zoals in de pilot.
 - Ontwerp V3 kent alleen een verloop van doorzichtig naar zwart over foto's. Een vaste achtergrond achter de fles is een aanvulling op het ontwerp.
 
-**Start als** een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen.
+**Start als** een proef op Marcs eigen foto's goed genoeg uitvalt, en de foto's in de pilot naast elkaar onrustig ogen. Voor de kleine plekken in de app is er een eenvoudiger weg: het icoon van onderwerp 24, dat de grote foto laat zoals hij is.
 
 ## 19. Volgen wat er gebeurt, en ingrijpen als een bestelling misgaat
 
@@ -640,6 +643,87 @@ Design-v4 bood na de eerste login "Voortaan met Face ID" aan, en wie dat koos, z
 - **Wat het niet doet.** Geen wachtwoorden, en geen passkey als enige manier om binnen te komen.
 
 **Start als** het eigen domein van onderwerp 13 in gebruik is. Omdat dat vóór de eerste uitnodiging af moet, kan de passkey er voor het beheer al in de pilot bij komen, als Aidan dat wil.
+
+## 24. Het flesicoon
+
+Bij Vivino staat elke fles vrijstaand op een rustige kaart, en dat oogt verzorgd. Toch moet de club niet gelikt worden: het natuurlijke van een foto in de WhatsApp-groep hoort erbij. Daarom blijft de grote foto zoals Marc hem maakt, en krijgen alleen de kleine plekken in de app een icoon van de fles zelf. Vastgesteld op 25 november 2026. Vivino publiceert niet hoe het zijn flesbeelden maakt; de vergelijking gaat alleen over het beeld.
+
+**Waarom dit anders is dan onderwerp 18.** De proef van 24 november maakte de flessen goed vrij, maar het resultaat was niet mooi door spiegelingen, licht van boven, een zwevende fles en ruis. Dat zie je op groot formaat. Op 26 bij 34 tot 86 bij 100 pixels valt het weg: wat overblijft is de vorm van de fles, de kleur van het glas en het etiket als vlek. Nu is de duim een uitsnede uit het midden van de foto, met `object-fit: cover`. Op die maat is dat vooral keuken en weinig fles. Daar zit de winst.
+
+- **Wat het is.** Bij het toevoegen van een fles maakt de web-app naast de foto een icoon: de fles vrijstaand, recht gezet en in een uitgesproken stripstijl, met een dikke inktlijn, acht vlakke kleuren uit de foto, een celschaduw en harde glansstrepen op het glas. Rechtop in een vak van 3:4, met de voet op een vaste lijn, op een doorzichtige achtergrond. 600 bij 800 pixels, zodat het ook op een groter vak scherp blijft, en ongeveer 20 kB. Marc ziet het bij het nakijken naast zijn foto. Besloten op 30 november 2026 na de derde proef.
+- **Waar het staat.** De duim in de lijst en de feed, de bon, de klaar-kaart in beheer en de kavel in de veiling. Niet op de wijnpagina, de grote foto in de feed en de poster van de veiling: daar blijft Marcs foto.
+- **Hoe.** In de browser van Marc, met een klein model voor het vrijmaken: u2netp, ongeveer 5 MB, Apache-2.0, in `onnxruntime-web`, MIT. Op icoonformaat is een groot model niet nodig. De stripstijl komt daarna uit vaste filters op een canvas, zonder model. Alles laadt alleen in beheer; leden laden het nooit. Valt u2netp tegen, dan is de lichte BiRefNet uit de proef van onderwerp 18 de terugval, ook in de browser.
+- **Wat het kost.** € 0 per maand, ook bij meer foto's: het rekenwerk gebeurt op de telefoon van Marc. Geen Lambda, geen verkeer naar S3 en geen nieuwe verwerker. Naar schatting twee tot drie dagen bouwen.
+
+**Proef van 25 november 2026.** Een script met u2netp (4,6 MB) in `onnxruntime`, met `numpy` en `Pillow`, op de elf foto's van Marc. Het script, het model en de uitkomst staan niet in de repository.
+
+- **Vijf iconen**, alle vijf met een schone rand en een herkenbaar etiket, ook op 26 bij 34 pixels. Elk icoon is 13 tot 20 kB als PNG, en de elf foto's samen kostten ongeveer 4 seconden op een Mac.
+- **Zes afgekeurd:**
+  - Drie keer stond er meer dan één fles op de foto. Marc fotografeert vaak twee of drie dezelfde flessen samen.
+  - Twee keer raakte de fles de rand. Bij één daarvan alleen met de capsule.
+  - Eén keer was de foto zelf een pakshot van 224 pixels, te klein voor de regel van 600 pixels.
+- **Een schroef naast de voet** bleef in één icoon zichtbaar. De regel "wat onder de voet uitsteekt" ving hem niet, omdat hij naast de voet ligt en niet eronder.
+- **Donker glas** valt op `--line` weg bij 26 bij 34 pixels. Een lichtere gloed achter de fles, van ongeveer `#1c1c1c` aan de rand naar `#5a5550` in het midden, houdt het zichtbaar.
+
+**Oordeel op 30 november 2026: niet goed genoeg.** Aidan vond de iconen niet goed genoeg om te bouwen. Daarmee is ook de grens uit het bouwplan niet gehaald: minstens acht van de elf beter dan de duim van nu. Er wordt niets gebouwd, en de iconen zijn niet aan Marc voorgelegd.
+
+**Tweede proef van 30 november 2026: stripstijl.** Aidan wil flessen in stripstijl, in hogere resolutie, met de kleuren van de foto. Dezelfde uitsnede als de eerste proef, met daarna alleen vaste filters in `Pillow`. Er tekent dus geen beeldmodel iets nieuws. De stappen:
+
+- gladmaken
+- donker glas lichter maken met behoud van de tint
+- kleuren iets voller, terug naar twaalf kleuren uit de foto
+- een inktlijn om de fles en tussen vlakken
+- een witte glans links op het glas
+
+**Uitkomst:**
+- Vijf iconen van 600 bij 800 pixels, 29 tot 43 kB als PNG. Dezelfde zes foto's zijn afgekeurd als in de eerste proef.
+- De kleuren blijven herkenbaar, zoals het groene etiket, de rode druif en de amberkleurige wijn.
+- Tekst op het etiket wordt vlekken.
+- Donker glas wordt door het lichter maken blauwgrijs.
+
+**Oordeel op 30 november 2026: deze kant op.** Aidan vindt de stripstijl de goede richting. Nog open:
+
+- het oordeel van Marc
+- de foto's met twee of drie flessen, nu de helft van de afgekeurde. Bijvoorbeeld door de middelste fles uit te snijden.
+- ruimte aan de bovenrand voor een capsule die net de rand raakt
+
+**Derde proef van 30 november 2026: extremer en recht.** Aidan wilde de stijl extremer en de flessen recht uitgelijnd. Wat erbij kwam:
+
+- **Recht:** draaien naar de as van de romp (0,2 tot 2,1 graden), elke rij op de middenlijn, en de romp overal even breed, zodat een foto van bovenaf niet taps loopt. De breedte loopt glad over 25 rijen, zodat de schouder vloeiend blijft.
+- **Extremer:** acht kleuren in plaats van twaalf, verzadiging × 1,7, een celschaduw over het rechterderde van de fles, dikkere inktlijnen (rond de fles ongeveer tien pixels), en twee harde witte glansstrepen over bijna de hele hoogte.
+
+**Uitkomst:** vijf iconen van 17 tot 23 kB. De rode druif op één etiket wordt oranje en kleiner. Met zes kleuren verdween hij helemaal; daarom zijn het er acht. De hals van één fles krijgt een golvende rand.
+
+**Oordeel op 30 november 2026: vastgelegd.** Aidan kiest de stijl van de derde proef. Het bouwplan gebruikt die waarden.
+
+### Regels
+
+- De foto van Marc wordt nooit vervangen of bewerkt. Het icoon is een extra bestand.
+- Het icoon is de echte fles, uitgeknipt en bewerkt met vaste filters. De vorm, de kleuren en de indeling van het etiket blijven die van de foto. Geen beeldmodel dat iets nieuws tekent, zie onderwerp 18.
+- Lukt het vrijmaken niet, dan komt er geen icoon en blijft de duim zoals nu. Marc ziet de reden, zoals "meer dan één fles" of "de fles raakt de rand". Dezelfde drie regels als in de proef: flessen tellen bij de hals, wat onder de voet uitsteekt weglaten, en weigeren als de fles lager is dan 600 pixels.
+- Locatie en andere gegevens gaan uit de foto voordat er een icoon van wordt gemaakt, zoals in de pilot.
+
+### Wat het niet doet
+
+- Geen pakshot, geen schaduw of studiolicht, geen gegenereerd icoon en geen tekening door een illustrator.
+- Het etiket blijft niet leesbaar: tekst wordt vlekken. Wie de naam wil lezen, ziet die naast het icoon of op de grote foto.
+- Geen betaalde dienst zoals Photoroom en geen Lambda: die kosten geld of brengen een nieuwe verwerker, en voor een icoon is dat niet nodig.
+- Geen `@imgly/background-removal`: AGPL, en een model vanaf 40 MB.
+- Onderwerp 18 blijft apart stilstaan.
+
+### Risico's
+
+- Het kleine model knipt donker glas tegen een donkere keuken soms slordig. In beide proeven gaven de vijf goedgekeurde foto's een schone rand.
+- De stripfilters moeten in de browser hetzelfde doen als in de proef in Python. Vergelijk de eerste versie naast `photos/proef-strip-2/`.
+- Kleine felle details op een etiket, zoals een rode druif, worden met acht kleuren kleiner of verkleuren.
+- De kaart achter het icoon, nu `--line`, moet donker glas zichtbaar houden.
+- Een nieuw pakket in `app/`, met WASM-bestanden die de app zelf serveert. Bekende kwetsbaarheden en de licentie gaan mee in de PR.
+
+### Vraag voor Marc
+
+Herkent hij zijn flessen in de stripflessen, en vindt hij het bij de club passen?
+
+**Start als** Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Het script en de uitkomst blijven buiten de repository, net als de foto's. Daarna kan het in het prototype, volgens het [bouwplan](bouwplannen/24-flesicoon.md).
 
 ## Bewust niet
 
