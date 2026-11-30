@@ -249,6 +249,12 @@ def _acties(regel):
 
 
 PROFIEL = "eu.anthropic.claude-haiku-5-5"
+PROFIEL_TEKSTEN = "eu.anthropic.claude-sonnet-5-5"
+# Herkennen gebruikt Haiku, teksten Sonnet; elke functie mag alleen bij zijn eigen model.
+PROFIEL_VAN = {
+    "wijnclub.handlers.herken.handler": PROFIEL,
+    "wijnclub.handlers.teksten.handler": PROFIEL_TEKSTEN,
+}
 
 
 def _bedrock(regels):
@@ -285,11 +291,12 @@ def test_modelfunctie_mag_alleen_het_eu_profiel_en_schrijft_alleen_in_tellers(na
         assert all("*" not in bron for bron in _bronnen(regel))
 
     profiel, modellen = sorted(bedrock, key=lambda regel: "Condition" in regel)
+    eigen = PROFIEL_VAN[handler]
     assert _bronnen(profiel) == [
-        "arn:aws:bedrock:eu-west-1:<AWS::AccountId>:inference-profile/" + PROFIEL
+        "arn:aws:bedrock:eu-west-1:<AWS::AccountId>:inference-profile/" + eigen
     ]
     assert _bronnen(modellen) == [
-        "arn:aws:bedrock:{}::foundation-model/anthropic.claude-haiku-5-5".format(regio)
+        "arn:aws:bedrock:{}::foundation-model/{}".format(regio, config.basis(eigen))
         for regio in config.TAALMODEL_REGIOS
     ]
     voorwaarde = modellen["Condition"]["StringEquals"]["bedrock:InferenceProfileArn"]
@@ -335,7 +342,7 @@ def test_modelfunctie_heeft_30_seconden_en_het_profiel_uit_het_recht(test, handl
     assert "Layers" not in eigenschappen
     variabelen = eigenschappen["Environment"]["Variables"]
     assert set(variabelen) == {"TAALMODEL", "TABEL_TELLERS"}
-    assert variabelen["TAALMODEL"] == PROFIEL
+    assert variabelen["TAALMODEL"] == PROFIEL_VAN[handler]
     assert variabelen["TAALMODEL"].startswith("eu.")
     profiel = sorted(_bedrock(_beleid_van(test["api"], handler)), key=lambda regel: "Condition" in regel)[0]
     assert _bronnen(profiel)[0].endswith(":inference-profile/" + variabelen["TAALMODEL"])
@@ -360,15 +367,32 @@ def test_tellers_vervallen_vanzelf(test, prod):
 
 
 def test_taalmodel_komt_uit_de_context():
-    app = cdk.App(context={"afzender_email": "a@b.nl", "taalmodel": "eu.anthropic.claude-sonnet-5-5"})
+    app = cdk.App(
+        context={
+            "afzender_email": "a@b.nl",
+            "taalmodel": "eu.anthropic.claude-sonnet-5-5",
+            "taalmodel_teksten": "eu.anthropic.claude-opus-5-5",
+        }
+    )
     omgeving = config.laad(app)
     assert omgeving.taalmodel == "eu.anthropic.claude-sonnet-5-5"
-    assert omgeving.taalmodel_basis == "anthropic.claude-sonnet-5-5"
-    assert config.laad(cdk.App(context={"afzender_email": "a@b.nl"})).taalmodel == PROFIEL
+    assert omgeving.taalmodel_teksten == "eu.anthropic.claude-opus-5-5"
+    assert config.basis(omgeving.taalmodel) == "anthropic.claude-sonnet-5-5"
+    standaard = config.laad(cdk.App(context={"afzender_email": "a@b.nl"}))
+    assert (standaard.taalmodel, standaard.taalmodel_teksten) == (PROFIEL, PROFIEL_TEKSTEN)
 
 
+def test_herkennen_mag_niet_bij_het_model_van_teksten(test):
+    """Het recht van Herken noemt alleen Haiku, dat van Teksten alleen Sonnet."""
+    herken = json.dumps(_bedrock(_beleid_van(test["api"], "wijnclub.handlers.herken.handler")))
+    teksten = json.dumps(_bedrock(_beleid_van(test["api"], "wijnclub.handlers.teksten.handler")))
+    assert "sonnet" not in herken and "haiku" in herken
+    assert "haiku" not in teksten and "sonnet" in teksten
+
+
+@pytest.mark.parametrize("sleutel", ["taalmodel", "taalmodel_teksten"])
 @pytest.mark.parametrize("taalmodel", ["anthropic.claude-haiku-5-5", "us.anthropic.claude-haiku-5-5", "global.anthropic.claude-haiku-5-5"])
-def test_een_profiel_buiten_de_eu_wordt_geweigerd(taalmodel):
-    app = cdk.App(context={"afzender_email": "a@b.nl", "taalmodel": taalmodel})
+def test_een_profiel_buiten_de_eu_wordt_geweigerd(sleutel, taalmodel):
+    app = cdk.App(context={"afzender_email": "a@b.nl", sleutel: taalmodel})
     with pytest.raises(ValueError, match="EU"):
         config.laad(app)

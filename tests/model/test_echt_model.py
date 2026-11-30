@@ -77,6 +77,9 @@ VERZONNEN = (
 
 # Aroma's, gerechten en feiten uit de voorbeelden in de instructie. Komt er een in een voorstel terwijl
 # hij niet in de steekwoorden of velden staat, dan nam het model hem over uit een voorbeeld.
+# Marcs voorbeelden zoals ze in tekst.py staan; de test haalt er per set één uit, steeds uit deze volledige lijst.
+ALLE_VOORBEELDEN = tekst.VOORBEELDEN
+
 UIT_VOORBEELDEN = (
     "kers", "roos", "rozen", "leer", "risotto", "paddenstoel", "stoof", "wangetje", "pruim", "honing", "abrikoos",
     "gekonfijt", "exotisch", "mango", "ananas", "citrus", "botrytis", "edele rotting", "vanille", "tabak",
@@ -86,7 +89,7 @@ UIT_VOORBEELDEN = (
 
 def _sets():
     for index, (wijn, notitie) in enumerate(UIT_MARCS_TEKSTEN):
-        opbouw, eigen = tekst.VOORBEELDEN[index]
+        opbouw, eigen = ALLE_VOORBEELDEN[index]
         yield "marc-{}".format(index + 1), wijn, notitie, index, "{} ({})".format(eigen, opbouw)
     for index, (wijn, notitie) in enumerate(VERZONNEN):
         yield "verzonnen-{}".format(index + 1), wijn, notitie, None, None
@@ -128,7 +131,7 @@ def test_tien_sets_op_het_echte_model(naam, monkeypatch):
     uitkomst = []
     for set_, wijn, notitie, zonder, eigen in _sets():
         # Het voorbeeld waar de steekwoorden uit komen, gaat even uit de instructie.
-        voorbeelden = tuple(v for i, v in enumerate(tekst.VOORBEELDEN) if i != zonder)
+        voorbeelden = tuple(v for i, v in enumerate(ALLE_VOORBEELDEN) if i != zonder)
         monkeypatch.setattr(tekst, "VOORBEELDEN", voorbeelden)
         monkeypatch.setattr(tekst, "INSTRUCTIE", tekst._maak_instructie())
 
