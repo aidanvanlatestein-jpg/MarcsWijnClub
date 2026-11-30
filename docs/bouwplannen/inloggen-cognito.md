@@ -82,7 +82,7 @@ Alle omgang met Cognito en tokens op één plek, met een client die de tests kun
 ## 5. De API met het token: `app/src/api.ts`
 
 - **`vraag(pad, opties)`:** een `fetch` naar `config.api` met `Authorization: Bearer <access-token>`. Bij `401` één keer verversen en opnieuw proberen; daarna uitloggen. Een fout van de API komt terug in de vorm uit het contract (`fout`, `bericht`).
-- **`apiBron`** in `bron.ts` gebruikt `vraag()`. In deze sessie werkt `aanbod()` (`GET /api/aanbod` bestaat al). De andere methoden geven een duidelijke fout "nog niet gekoppeld" tot hun route er is. De keuze tussen voorbeeldbron en API-bron blijft op één plek, met de vlag.
+- **De API-bron bestaat al** (`maakApiBron` in `bron.ts`, sinds 30 november 2026) met `herken`, een vervangbare `fetch` en een optie `token`. Geef hem in `staat.tsx` het access-token uit `inloggen.ts` mee, en laat `post()` voortaan `vraag()` gebruiken voor het verversen bij `401`. In deze sessie komt `aanbod()` erbij (`GET /api/aanbod` bestaat al). De andere methoden geven al een fout uit het contract tot hun route er is. De keuze tussen voorbeeldbron en API-bron blijft op één plek, met de vlag.
 - **Het etiket:** is het [etiket](etiket-lezen.md) al gebouwd, dan krijgt `apiBron.leesEtiket()` hier zijn drie stappen: link vragen, uploaden en lezen. Anders volgt dat in dat plan.
 
 ## 6. Tests

@@ -21,7 +21,7 @@ import {
   SERVER_VELDEN, UUR, VEILING_DUUR, VEILING_NA_BEGIN, zoekBieding, zoekWijn,
   type BiedingStaat, type Melding, type ServerStaat, type Uitvoer,
 } from './voorbeeldserver'
-import { bronNaConfig, laadConfig, maakVoorbeeldBron, nietGekoppeldeBron, type Bron } from './bron'
+import { bronNaConfig, laadConfig, maakApiBron, maakVoorbeeldBron, type Bron } from './bron'
 
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
@@ -505,9 +505,9 @@ export function StaatProvider({ children }: { children: ReactNode }) {
   // Eén plek kiest de gegevensbron: standaard de voorbeeldbron, de API alleen als config.json dat zegt.
   const bron = useMemo(
     () =>
-      bronNaConfig(laadConfig, (soort) =>
+      bronNaConfig(laadConfig, (soort, config) =>
         soort === 'api'
-          ? nietGekoppeldeBron()
+          ? maakApiBron({ api: config.api ?? '' })
           : maakVoorbeeldBron({
               lees: () => serverDeel(laatste.current),
               schrijf: (staat, melding) => dispatch({ type: 'server', staat, melding }),
