@@ -1,8 +1,8 @@
 # Pilotplan: Marcs wijnclub
 
-19 november 2026, herzien op 21 november 2026 · Aidan van Latestein
+19 november 2026, herzien op 21 november 2026, bijgewerkt op 30 november 2026 · Aidan van Latestein
 
-Opgeslagen uit het document op 19 november 2026: https://claude.ai/artifact/D2djDwZgkEWgahsqJxwJrT. Daarna is alleen dit bestand bijgewerkt. Op 20 november 2026 koos Aidan voor ontwerp V4 (`design-v4/`): betalen bij het bestellen, brengen of halen in plaats van afhaalpunten, en geen letters meer voor leden. Op 21 november 2026 is het plan herzien, zodat het op zichzelf klopt en genoeg is om de web-app en de back-end opnieuw te bouwen. Marktonderzoek, roadmap en de beveiligingsscan staan sindsdien in eigen bestanden.
+Opgeslagen uit het document op 19 november 2026: https://claude.ai/artifact/D2djDwZgkEWgahsqJxwJrT. Daarna is alleen dit bestand bijgewerkt. Op 20 november 2026 koos Aidan voor ontwerp V4 (`design-v4/`): betalen bij het bestellen, brengen of halen in plaats van afhaalpunten, en geen letters meer voor leden. Op 21 november 2026 is het plan herzien, zodat het op zichzelf klopt en genoeg is om de web-app en de back-end opnieuw te bouwen. Marktonderzoek, roadmap en de beveiligingsscan staan sindsdien in eigen bestanden. Op 30 november 2026 is de route naar het taalmodel gewisseld naar Claude via Bedrock, en is V5 gekozen als het volgende ontwerp.
 
 ## Herbouwen: lees dit eerst
 
@@ -21,6 +21,8 @@ Daarnaast, niet nodig voor de bouw van de pilot:
 - [docs/roadmap.md](docs/roadmap.md): wat er na de pilot kan komen, onderwerp 1 tot en met 26. Alleen onderwerp 13 (eigen domein) en 15 (beveiliging) moeten vóór de eerste uitnodiging af; ze staan in week 8. Stap A van onderwerp 19, de tijdlijn per bestelling, zit sinds 21 november 2026 in de pilot en staat in week 7.
 - [docs/beveiliging.md](docs/beveiliging.md): de verbeterpunten uit de beveiligingsscan van 20 november 2026, A1 tot en met E10.
 - [docs/marktonderzoek.md](docs/marktonderzoek.md): wie hetzelfde doet en wat dat betekent, van 19 november 2026.
+- [docs/bouwplannen/](docs/bouwplannen/): één plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie.
+- [docs/pencilontwerp-v5.md](docs/pencilontwerp-v5.md): de opdracht voor ontwerp V5, het volgende ontwerp. V5 heeft eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie.
 
 **Bouwvolgorde.** Volg de planning: omgeving en inloggen, beheer en de wijn, de avond met bestellen en betalen, de veiling, meldingen en afleveren, en dan wat nodig is voor echte leden. Elke week komen de tests voor wat in die week gebouwd is erbij. De tabel Dekking onderaan dit plan koppelt elk onderdeel aan scherm, aanroep, tabel, week en test.
 
@@ -312,7 +314,7 @@ flowchart LR
 | Web-app | S3 + CloudFront | Statische bestanden, gebouwd met React en Vite in TypeScript. Eén pagina met adressen achter een hekje, zoals `#/wijn/…`. Installeerbaar op het beginscherm met een manifest |
 | Inloggen | Cognito | Code per e-mail, geen wachtwoorden. Alleen op uitnodiging. Eén groep `beheer` voor Marc en de bouwer; elk ander is lid |
 | Toegang tot gegevens | API Gateway (HTTP API) + Lambda in Python | Onder `/api/*` op hetzelfde adres als de web-app, via CloudFront. Eén functie per taak. Lambda-runtime `python3.14` |
-| Opslag | DynamoDB | Elf tabellen met betalen naar gebruik, zie Gegevensmodel |
+| Opslag | DynamoDB | Twaalf tabellen met betalen naar gebruik, zie Gegevensmodel |
 | Foto's en spraakberichten | S3 achter CloudFront | Niet publiek toegankelijk buiten CloudFront om. Uploaden via een tijdelijke uploadlink |
 | Geplande taken | EventBridge Scheduler | Eenmalige taken op de begintijd van een avond, het begin van de veiling, de hamer en de eindtijd van de avond. Een taak die elke minuut draait, laat onbetaalde bonnen vervallen, geeft de voorraad terug en stuurt de betaalherinnering |
 | Live bijwerken | Pollen op de HTTP API | Elke 3 seconden zolang het scherm zichtbaar is, voor de avond en de zaal. Bij 30 leden is dat ongeveer 10 aanroepen per seconde; de begrenzing van de API moet daarop zijn ingesteld. Een WebSocket is roadmap onderwerp 17 |
@@ -349,8 +351,8 @@ flowchart TB
 
     subgraph controles["Controles, gelijk bij elke trigger"]
         direction LR
-        py["Python: ruff, pip-audit,<br/>pytest met dekking ≥ 95%"]
-        wa["Web-app: npm ci, npm audit, build"]
+        py["Python: ruff, pip-audit, mypy,<br/>pytest met dekking ≥ 95%"]
+        wa["Web-app: npm ci, npm audit,<br/>vitest, build met tsc"]
         tf["Browsertests op telefoonformaat<br/>Chromium en WebKit"]
         cd["cdk synth voor test en prod"]
     end
@@ -381,7 +383,7 @@ Faalt een stap, dan stopt de pipeline en gaat er niets door naar de volgende sta
 1. **Bij elke pull request:** de controles, en `cdk diff` tegen productie in de samenvatting van de controle. Een pull request uit een fork krijgt nooit toegang tot AWS. De pipeline heeft hier alleen leesrechten. Doel: klaar binnen vijf minuten.
 2. **Bij elke merge naar main:** de controles, de uitrol naar de teststack en daarna de rooktest. De integratietests en de end-to-end-tests tegen die stack komen erbij zodra de API ze kan bedienen.
 3. **Bij een release-tag, zoals `v2026.12.1`:** de controles, dan wacht de pipeline op Aidans goedkeuring in de GitHub-omgeving `productie`, rolt dezelfde commit uit naar productie en draait de rooktest. Faalt de uitrol of de rooktest, dan rolt de pipeline de vorige release-tag opnieuw uit en faalt de run, zodat Aidan een melding krijgt.
-4. **Elke maandag:** de controles opnieuw, zodat een nieuw bekende kwetsbaarheid in een vastgezette versie opvalt. De wekelijkse test met het echte taalmodel komt hier later bij.
+4. **Elke maandag:** de controles opnieuw, zodat een nieuw bekende kwetsbaarheid in een vastgezette versie opvalt. De test met het echte taalmodel draait nooit in de pipeline: Aidan draait hem met de hand, met zijn eigen inlog via SSO op het testaccount, nooit tegen `prod`.
 
 De repository is openbaar. Daardoor kan productie een echte goedkeuringsstap krijgen: de uitrol draait in de GitHub-omgeving `productie`, die alleen tags met `v` toelaat en op goedkeuring wacht. Alleen vanuit die omgeving mag GitHub de productierol in AWS aannemen. De logs van een openbare repository zijn ook openbaar; het accountnummer en het afzenderadres staan daarom als geheim in GitHub, en GitHub maskeert ze in de logs.
 
@@ -404,7 +406,7 @@ De tests draaien in pytest, ook de browsertests via Playwright voor Python. Zo h
 | End-to-end-tests | Dezelfde stromen als de browsertests, maar tegen de echte API: een avond die begint, van de lijst bestellen en meteen betalen, een bon die vervalt, bieden en winnen, en Marc die een wijn op tafel zet. Volgt | Elke merge | Teststack, via de browser |
 | Handtest op telefoons | Dezelfde stromen op een echte iPhone (in Safari en vanaf het beginscherm) en een echte Android-telefoon (in Chrome), één keer met de schermlezer aan | Elke release | Teststack |
 | Rooktest | De site laadt, de configuratie van de web-app is er, en het aanbod weigert een aanroep zonder token met `401`. Het aanbod opvragen met een testlid en inloggen volgen. Er worden geen bestellingen geplaatst | Elke merge en elke release | Test en productie |
-| Herkennen en voorstellen | Twintig echte aanbiedingen van Marc met de juiste naam, jaargang, aantal en prijs als antwoord, en twintig foto's van etiketten met de juiste naam, producent, jaargang en streek. Minstens 95% van de velden moet kloppen. Tien sets steekwoorden: bij elk voorstel is met de hand nagekeken dat er geen smaak, score of prijs bij verzonnen is. Volgt | Bij een wijziging van prompt of model, en wekelijks | Teststack, met het echte taalmodel |
+| Herkennen en voorstellen | Twintig echte aanbiedingen van Marc met de juiste naam, jaargang, aantal en prijs als antwoord, en twintig foto's van etiketten met de juiste naam, producent, jaargang en streek. Minstens 95% van de velden moet kloppen. Tien sets steekwoorden: bij elk voorstel is met de hand nagekeken dat er geen smaak, score of prijs bij verzonnen is. Volgt | Bij een wijziging van prompt of model, met de hand en niet in de pipeline | Testaccount, met het echte taalmodel en Aidans inlog via SSO |
 | Beveiliging | pip-audit en npm audit op bekende kwetsbaarheden, secret scanning op de repository. cdk-nag op de infrastructuur volgt | Elke pull request, en wekelijks | De code |
 | Typen | TypeScript in de web-app (`tsc` op strict) en mypy op de functies | Elke pull request | De code |
 
@@ -428,7 +430,7 @@ Komen er meer leden, andere verkopers of een tweede ontwikkelaar bij, dan is een
 
 ## Gegevensmodel
 
-Elf tabellen in DynamoDB, met betalen naar gebruik. Je bestellingen en de terugblik hebben geen eigen tabel: ze lezen de bestellingen, de avond en de feed. De velden, sleutels en indexen staan in de bouwspecificatie, hoofdstuk 2; de namen hieronder zijn dezelfde.
+Twaalf tabellen in DynamoDB, met betalen naar gebruik. Je bestellingen en de terugblik hebben geen eigen tabel: ze lezen de bestellingen, de avond en de feed. De velden, sleutels en indexen staan in de bouwspecificatie, hoofdstuk 2; de namen hieronder zijn dezelfde.
 
 | Tabel | Sleutel | Belangrijkste velden |
 | --- | --- | --- |
@@ -446,7 +448,7 @@ Elf tabellen in DynamoDB, met betalen naar gebruik. Je bestellingen en de terugb
 
 Drie regels houden de gegevens kloppend:
 
-- **Een bod** wordt alleen opgeslagen als het minstens het hoogste bod plus de minimale verhoging is, de eindtijd niet voorbij is en de veiling open staat. DynamoDB controleert dat in dezelfde schrijfactie, zodat twee gelijktijdige biedingen elkaar niet overschrijven.
+- **Een bod** wordt alleen opgeslagen als het minstens het startbod is (bij het eerste bod) of het hoogste bod plus de minimale verhoging, de eindtijd niet voorbij is en de veiling open staat. DynamoDB controleert dat in dezelfde schrijfactie, zodat twee gelijktijdige biedingen elkaar niet overschrijven.
 - **Voorraad** gaat omlaag op het moment van bestellen, voor alle wijnen in de bon tegelijk. Is één wijn net op, dan gaat de hele bon niet door en ziet het lid welke wijn het is. Is een bon van de lijst 15 minuten na het bestellen niet betaald, of een bon namens een lid na 48 uur, dan komt de voorraad terug.
 - **Eén betaling per bon.** Elke bon wordt apart betaald, ook wat het lid bijbestelde en wat Marc namens hem invoerde. Er is geen gezamenlijke betaling per lid per avond.
 
@@ -545,7 +547,7 @@ De lopende kosten blijven naar verwachting onder €10 per maand; de echte inves
 | Juridische check | Eenmalig, bedrag onbekend | Offerte vragen |
 | Bouw en beheer | Eigen uren | Geen licentiekosten |
 | GitHub Actions | Gratis | De repository is openbaar; voor openbare repositories zijn de standaardrunners van GitHub gratis |
-| Teststack | Enkele euro's per maand | Dezelfde diensten als productie, met weinig gebruik. De wekelijkse test van het taalmodel kost enkele centen |
+| Teststack | Enkele euro's per maand | Dezelfde diensten als productie, met weinig gebruik. De test met het echte taalmodel kost enkele centen per keer |
 
 Zet in het AWS-account een budgetalarm op €20 per maand, zodat een fout in de opzet niet ongemerkt geld kost.
 
@@ -561,7 +563,7 @@ Het taalmodel kost per token, via Bedrock. Opzoeken op het web (stap B van onder
 | Samen | | ongeveer $0,002 | ongeveer $0,03 |
 
 - **Pilot:** tien wijnen per week, waarvan Marc een deel twee of drie keer opnieuw laat voorstellen, is ruim honderd aanroepen per maand. Dat is minder dan $1 per maand met het kleine model en $2 tot $3 met het middelgrote.
-- **Teststack:** de wekelijkse test met het echte model is vijftig aanroepen: een paar cent met het kleine model, ongeveer $0,50 per keer met het middelgrote. Bij het bouwen in week 4 komt daar enkele euro's aan proberen bij.
+- **Teststack:** de test met het echte model is vijftig aanroepen: een paar cent met het kleine model, ongeveer $0,50 per keer met het middelgrote. Bij het bouwen in week 4 komt daar enkele euro's aan proberen bij.
 - **Overig in AWS:** de foto's in S3 (een paar honderd kB per wijn), de uploads en de extra Lambda-functies vallen bij dit gebruik in centen of binnen het gratis gebruik.
 - **Welk model:** begin met het kleine model en stap alleen over als de test met twintig etiketten en tien sets steekwoorden niet goed genoeg is. Het verschil is in deze pilot een paar euro per maand; de kwaliteit van de voorstellen weegt zwaarder.
 - **Onverwachte kosten:** alleen de groep `beheer` kan het model aanroepen, met een limiet van 100 aanroepen per dag in de app. Het budgetalarm hierboven vangt de rest op. Omdat het account gedeeld is, krijgen alle onderdelen van de wijnclub de tag `project=wijnclub`, zodat de kosten van de wijnclub apart te zien zijn.

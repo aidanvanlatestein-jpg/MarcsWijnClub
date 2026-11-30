@@ -70,7 +70,7 @@ export function Fles({ wijnId, ga }: { wijnId: string; ga: Ga }) {
           <ZwevendeNav titel="Bijzondere fles" onTerug={() => terug(() => ga({ scherm: 'aanbod' }))} vraag={`Hoi Marc, een vraag over de ${naamMetJaar(b)}: `} />
           <span className="sluit-rand" aria-hidden>{hamer} — {hamer}</span>
           <div className="poster-titel">
-            <p className="label goud">BIEDING · 1 FLES</p>
+            <p className="label goud">VEILING · 1 FLES</p>
             <h1>{titelWoorden(b).map((w, i) => <span key={i} style={{ display: 'block' }}>{w}</span>)}</h1>
             <p className="herkomst-regel">{herkomst}</p>
           </div>

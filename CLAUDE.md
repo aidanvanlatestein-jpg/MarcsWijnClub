@@ -36,13 +36,15 @@ Dit project is van Aidan persoonlijk. Het heeft niets te maken met een werkgever
 | `docs/marktonderzoek.md` | Wie hetzelfde doet en wat dat betekent |
 | `docs/bouwplannen/` | Eén plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie |
 | `design-v4/` | Het ontwerp sinds 20 november 2026: `DESIGN.md` en de schermen. De specificatie van de schermen; wat V4 niet tekent, staat in `design-v3/` |
+| `docs/pencilontwerp-v5.md` | De opdracht voor ontwerp V5, het volgende ontwerp, met eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie |
 | `wijnclub-prototype.html` | Het eerste klikbare prototype, achterhaald. Het klikbare prototype is nu de web-app in `app/` |
 | `functions/wijnclub/` | Lambda-functies in Python. `domein/` bevat de regels zonder AWS |
-| `infra/` | AWS CDK in Python, vier stacks per omgeving (`test`, `prod`) |
+| `infra/` | AWS CDK in Python, vier stacks per omgeving (`test`, `prod`), plus `Wijnclub-GitHub` voor de toegang van GitHub |
 | `contract/` | De vorm van elke aanvraag en elk antwoord, als JSON Schema. Getoetst in `tests/contract` en `app/src/contract.test.ts` |
 | `app/` | De web-app: React met Vite. Bouwt naar `app/dist`. De schermen vragen gegevens aan `app/src/bron.ts`; daarachter zit nu de voorbeeldserver |
-| `tests/` | pytest: de functies, de transacties tegen DynamoDB in het geheugen (`integratie/`), de handlers tegen het contract (`contract/`), de stacks en de browsertests. `gedeeld/regels.json` bevat gevallen die ook de web-app moet halen |
+| `tests/` | pytest: de functies, de transacties tegen DynamoDB in het geheugen (`integratie/`), de handlers tegen het contract (`contract/`), de stacks, de browsertests en de rooktest (`smoke/`). `gedeeld/regels.json` bevat gevallen die ook de web-app moet halen |
 | `app/src/*.test.ts` | vitest: de voorbeeldserver, de schermstaat, de voorbeeldbron tegen het contract, de hulpjes en de gedeelde regels |
+| `promo/` | Filmpjes voor de WhatsApp-groep, met de bron in `promo/bron/`. Geen deel van de app |
 
 Lees het plan en de bouwspecificatie voordat je iets ontwerpt. Wijkt een wijziging ervan af, pas dan het document aan in dezelfde wijziging.
 
