@@ -147,3 +147,27 @@ def test_een_veiling_met_hoogste_bieder_past_niet(fouten):
     zichtbaar = body(antwoord.json_antwoord(200, bieding.openbaar(_veiling(), "lid-1")))
     assert fouten("aanbod.schema.json#/$defs/veiling", {**zichtbaar, "hoogsteBieder": "lid-7"})
 
+
+
+# ---- Herkennen ----
+
+def _beheer(inhoud):
+    claims = {"sub": "lid-1", "cognito:groups": "[beheer]"}
+    return {"requestContext": {"authorizer": {"jwt": {"claims": claims}}}, "body": json.dumps(inhoud)}
+
+
+@pytest.mark.parametrize("antwoord_model", [
+    {"naam": "Soave Classico", "producent": None, "jaargang": 2023, "aantal": 18, "prijs": "10,5", "tekst": None},
+    {"naam": None, "producent": None, "jaargang": None, "aantal": None, "prijs": None, "tekst": None},
+])
+def test_herken_past_bij_het_contract(past, monkeypatch, antwoord_model):
+    from wijnclub import model
+    from wijnclub.handlers import herken
+
+    bericht = "*Wijn J Soave Classico 2023*\n18 flessen, € 10,50"
+    past("herken-aanvraag.schema.json", {"bericht": bericht})
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(model, "vraag_model", lambda schema: lambda instructie, vraag: json.dumps(antwoord_model))
+    uit = herken.handler(_beheer({"bericht": bericht}), None)
+    assert uit["statusCode"] == 200
+    past("herkend.schema.json", body(uit))

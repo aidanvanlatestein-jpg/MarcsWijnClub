@@ -70,9 +70,13 @@ export const FOUTCODES = [
   'uitverkocht', 'niet_op_tafel', 'avond_dicht',
   'niet_open', 'niet_betaald', 'al_afgeleverd',
   'bod_te_laag', 'bod_te_hoog', 'al_hoogste', 'bieding_gesloten',
+  'ongeldig_bericht',
 ] as const
 
-export type FoutCode = (typeof FOUTCODES)[number]
+/** De foutcodes die alleen de echte API geeft: inloggen, toegang en het taalmodel. Ook die staan in het contract. */
+export const API_FOUTCODES = ['niet_ingelogd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar'] as const
+
+export type FoutCode = (typeof FOUTCODES)[number] | (typeof API_FOUTCODES)[number]
 
 /** Een fout in de vorm van contract/fout.schema.json. */
 export interface Fout {

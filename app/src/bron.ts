@@ -3,9 +3,10 @@
 // antwoorden van de voorbeeldbron daaraan (contract.test.ts), pytest de handlers (tests/contract).
 //
 // Een Promise, ook in de voorbeeldbron: de schermen wachten nu al en tonen een fout, net als straks met de API.
-// Een API-bron is er nog niet; die komt met de koppeling (bouwplan inloggen-cognito).
+// De API-bron kent nu alleen herken; de andere methoden volgen per route. Het token komt met het inloggen
+// (bouwplan inloggen-cognito); tot dan geeft de API 401.
 import type { Bestelling as AppBestelling, LeverSoort, Levering } from './types'
-import { hoogsteToegestaneBod } from './regels'
+import { herkenBericht, hoogsteToegestaneBod } from './regels'
 import * as server from './voorbeeldserver'
 import { iso, LID, type BiedingStaat, type Fout, type Melding, type ServerStaat } from './voorbeeldserver'
 
@@ -91,6 +92,21 @@ export interface Aanbod {
   feed?: { tijdstipId: string; tijdstip: string; soort: 'wijn' | 'bericht' | 'gebeurtenis'; wijnId?: string; tekst?: string }[]
 }
 
+/** contract/herkend.schema.json: de velden uit Marcs bericht. Wat er niet in stond, is null en staat in ontbreekt. */
+export interface HerkendBericht {
+  naam: string | null
+  producent: string | null
+  jaargang: number | null
+  aantal: number | null
+  /** Hele centen. */
+  prijs: number | null
+  tekst: string | null
+  ontbreekt: ('naam' | 'producent' | 'jaargang' | 'aantal' | 'prijs' | 'tekst')[]
+}
+
+/** Zo lang mag een bericht zijn (domein/herkennen.py: MAX_BERICHT). */
+export const MAX_BERICHT = 2000
+
 export type Uitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: Fout }
 
 export interface Bron {
@@ -106,6 +122,8 @@ export interface Bron {
   kiesLevering(bestellingId: string, levering: LeverSoort): Promise<Uitkomst<Bestelling>>
   /** GET /api/mijn/bestellingen */
   mijnBestellingen(): Promise<Bestelling[]>
+  /** POST /api/beheer/herken: de velden uit Marcs WhatsApp-bericht. Alleen voor de groep beheer. */
+  herken(bericht: string): Promise<Uitkomst<HerkendBericht>>
 }
 
 // ---- Van de voorbeeldserver naar het contract ----
@@ -270,7 +288,29 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc): B
         .filter((b) => b.lidId === LID && (b.lijstId === s.lijst.lijstId || (b.soort === 'bieding' && !b.afgeleverdOp)))
         .map(naarBestelling)
     },
+    async herken(bericht) {
+      return herkenMetRegel(bericht)
+    },
   }
+}
+
+/**
+ * Het voorbeeld van herkennen: een eenvoudige regel in plaats van het taalmodel, in de vorm van het contract.
+ * Zelfde grenzen als de handler: een leeg of te lang bericht is ongeldig.
+ */
+export function herkenMetRegel(bericht: string): Uitkomst<HerkendBericht> {
+  if (!bericht.trim() || bericht.length > MAX_BERICHT) return { ok: false, fout: { fout: 'ongeldig_bericht', bericht: 'De invoer klopt niet.' } }
+  const h = herkenBericht(bericht)
+  const waarde: Omit<HerkendBericht, 'ontbreekt'> = {
+    naam: h.naam || null,
+    producent: null,
+    jaargang: h.jaargang ?? null,
+    aantal: h.aantal ?? null,
+    prijs: h.prijs || null,
+    tekst: h.tekst || null,
+  }
+  const ontbreekt = (Object.keys(waarde) as (keyof typeof waarde)[]).filter((veld) => waarde[veld] === null)
+  return { ok: true, waarde: { ...waarde, ontbreekt } }
 }
 
 /** Zolang de koppeling er niet is: een duidelijke fout in plaats van voorbeeldgegevens die echt lijken. */
@@ -284,6 +324,58 @@ export function nietGekoppeldeBron(): Bron {
     bied: nee,
     kiesLevering: nee,
     mijnBestellingen: () => Promise.reject(new Error(fout.bericht)),
+    herken: nee,
+  }
+}
+
+// ---- De API-bron ----
+
+/** Wat de API-bron nodig heeft. Het token en fetch zijn te vervangen, voor de tests en straks voor het inloggen. */
+export interface ApiOpties {
+  /** Het begin van elk pad, uit config.json: "/api". */
+  api: string
+  /** Het access-token van Cognito. Tot het inloggen er is: undefined, en dan geeft de API 401. */
+  token?: () => Promise<string | undefined>
+  doeFetch?: typeof fetch
+}
+
+const ALGEMEEN: Fout = { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' }
+const NIET_INGELOGD: Fout = { fout: 'niet_ingelogd', bericht: 'Log opnieuw in.' }
+
+/** Een fout van de API in de vorm van het contract. Iets anders, zoals de 401 van API Gateway zelf, wordt algemeen. */
+function leesFout(status: number, inhoud: unknown): Fout {
+  if (inhoud && typeof inhoud === 'object') {
+    const { fout, bericht } = inhoud as Record<string, unknown>
+    if (typeof fout === 'string' && typeof bericht === 'string' && bericht) return { fout: fout as Fout['fout'], bericht }
+  }
+  return status === 401 ? NIET_INGELOGD : ALGEMEEN
+}
+
+/**
+ * De bron die met de API praat. Nu alleen herken; de andere methoden geven "nog niet gekoppeld" tot hun route
+ * aangesloten is. Een fout gaat nooit als uitzondering naar het scherm, en nooit met details van het netwerk.
+ */
+export function maakApiBron({ api, token = async () => undefined, doeFetch = (...a) => fetch(...a) }: ApiOpties): Bron {
+  const basis = api.replace(/\/+$/, '')
+  async function post<T>(pad: string, inhoud: unknown): Promise<Uitkomst<T>> {
+    try {
+      const sleutel = await token()
+      const antwoord = await doeFetch(basis + pad, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(sleutel ? { Authorization: `Bearer ${sleutel}` } : {}) },
+        body: JSON.stringify(inhoud),
+      })
+      const gelezen: unknown = await antwoord.json().catch(() => null)
+      if (!antwoord.ok) return { ok: false, fout: leesFout(antwoord.status, gelezen) }
+      if (!gelezen || typeof gelezen !== 'object') return { ok: false, fout: ALGEMEEN }
+      return { ok: true, waarde: gelezen as T }
+    } catch {
+      return { ok: false, fout: ALGEMEEN }
+    }
+  }
+  return {
+    ...nietGekoppeldeBron(),
+    herken: (bericht) => post<HerkendBericht>('/beheer/herken', { bericht }),
   }
 }
 
@@ -305,8 +397,8 @@ export function kiesBron(config: Config | null | undefined): 'voorbeeld' | 'api'
  * De bron die kiest zodra config.json gelezen is. Het lezen begint meteen; een vraag die eerder komt, wacht
  * erop. Zo kiest één plek, en hoeft een scherm niet te weten welke bron antwoordt.
  */
-export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbeeld' | 'api') => Bron): Bron {
-  const gekozen = laad().then((config) => maak(kiesBron(config)))
+export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbeeld' | 'api', config: Config) => Bron): Bron {
+  const gekozen = laad().then((config) => maak(kiesBron(config), config))
   return {
     aanbod: async () => (await gekozen).aanbod(),
     bestel: async (aanvraag) => (await gekozen).bestel(aanvraag),
@@ -314,6 +406,7 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     bied: async (wijnId, bedrag) => (await gekozen).bied(wijnId, bedrag),
     kiesLevering: async (bestellingId, levering) => (await gekozen).kiesLevering(bestellingId, levering),
     mijnBestellingen: async () => (await gekozen).mijnBestellingen(),
+    herken: async (bericht) => (await gekozen).herken(bericht),
   }
 }
 
@@ -361,6 +454,8 @@ const KOP: Partial<Record<Fout['fout'], string>> = {
   al_hoogste: 'Je bent al de hoogste',
   bieding_gesloten: 'Bieden kan niet',
   niet_gevonden: 'Niet gevonden',
+  niet_ingelogd: 'Log opnieuw in',
+  geen_toegang: 'Geen toegang',
 }
 
 /** De melding bij een fout van de bron, in de je-vorm. */

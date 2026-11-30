@@ -1,8 +1,8 @@
 // Regels die in de web-app zelf draaien: een WhatsApp-bericht van Marc lezen en
 // "G2 H1" omzetten in regels. Zie docs/bouwspecificatie.md, hoofdstuk 5.
 //
-// Het herkennen van een bericht gebeurt in de echte app door een taalmodel via
-// POST /api/beheer/herken. Hier staat een eenvoudige regel, alleen voor het prototype.
+// Het herkennen van een bericht doet met de API het taalmodel via POST /api/beheer/herken
+// (bron.ts, maakApiBron). Hier staat een eenvoudige regel voor de voorbeeldbron en de letter.
 
 export interface Herkend {
   letter?: string
