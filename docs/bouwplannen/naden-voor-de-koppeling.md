@@ -199,7 +199,7 @@ Dit plan raakt:
 Het raakt geen bestanden in `infra/`.
 
 - **Niet tegelijk met:**
-  - [16A, kenmerken per wijn](16a-kenmerken-per-wijn.md) (`types.ts`, `voorbeeld.ts`);
+  - ander werk aan `types.ts` en `voorbeeld.ts` (16A, kenmerken per wijn, is al gebouwd);
   - ander werk aan bestellen, betalen of bieden in de app;
   - het begin van de koppeling in week 4 en 5. Dit plan gaat daaraan vooraf.
 - **Wel tegelijk met:**

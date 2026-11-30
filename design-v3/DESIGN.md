@@ -118,7 +118,7 @@ Eén familie: **Barlow Condensed** (Google Fonts), met de gewichten 300, 400, 50
   - Toegankelijk als `radiogroup` of slider, met tikvlakken van minstens 44 px.
 - **Keukenbon:** een gekartelde witte balk onderaan met "BON · n FLESSEN", het totaal en BESTEL →. Hij verschijnt zodra er iets gekozen is.
 - **Bon:** het bestelscherm als wit papier, 1,2° gedraaid. Niet draaien bij `prefers-reduced-motion`.
-- **Split-keuze:** BRENG / HAAL, of LIJST / BIEDING. De gekozen helft is wit.
+- **Split-keuze:** BRENG / HAAL, of LIJST / VEILING. De gekozen helft is wit.
 - **Ladder:** het bod kiezen en bevestigen (scherm 08).
 - **Poster, spraakbericht, tellers en stempel:** zoals op de schermen 06, 12 en 16.
 

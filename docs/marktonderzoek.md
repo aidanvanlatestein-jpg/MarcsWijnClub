@@ -2,7 +2,7 @@
 
 Verhuisd uit het [pilotplan](../pilotplan-marcs-wijnclub.md) op 21 november 2026; de tekst is van 19 november 2026. Sinds ontwerp V4 (20 november 2026) zijn drie zinnen bijgewerkt: de pilot kent geen afhaalpunten en geen betaling na het sluiten meer, maar brengen of halen en betalen bij het bestellen. Op 21 november 2026 is de zin over het opgeld bijgewerkt.
 
-Er is geen app gevonden die doet wat de wijnclub doet, maar het model zelf is niet nieuw: minstens drie Nederlandse wijnverkopers verkopen op dezelfde manier via een WhatsApp-groep, zonder app. De echte concurrent van de app is daarmee WhatsApp zelf. Voor de bieding bestaan grote veilinghuizen, die de koper ongeveer een kwart bovenop het bod rekenen.
+Er is geen app gevonden die doet wat de wijnclub doet, maar het model zelf is niet nieuw: minstens drie Nederlandse wijnverkopers verkopen op dezelfde manier via een WhatsApp-groep, zonder app. De echte concurrent van de app is daarmee WhatsApp zelf. Voor de veiling bestaan grote veilinghuizen, die de koper ongeveer een kwart bovenop het bod rekenen.
 
 Nagezocht op 19 november 2026, op openbare websites. Drie beperkingen:
 
@@ -19,7 +19,7 @@ Nagezocht op 19 november 2026, op openbare websites. Drie beperkingen:
 | [Wine Drops](https://wijntripje.nl/wine-drops/) van Wijntripje | WhatsApp-community, open via een link | Antwoord in de groep of privébericht | Betaalgegevens na bevestiging | Verzenden €9,95 tot zes flessen, ophalen gratis | Werft met "geen webshop, geen account". Enkele berichten per maand, geen vast ritme |
 | [Slimmer Wijn Kopen](https://slimmerwijnkopen.nl/hoewerkthet) | Website en nieuwsbrief, ongeveer 30 deals per jaar | Op de website | Bij het bestellen | Gratis thuisbezorgd binnen twee weken na de deal | Een deal gaat alleen door als de minimale afname gehaald is, anders volgt terugbetaling. Punten: 3% per bestelling, 10% van de eerste bestelling van een vriend |
 
-Geen van de vier heeft een bieding, en geen van de vier heeft een app.
+Geen van de vier heeft een veiling, en geen van de vier heeft een app.
 
 ## Veilingen
 
@@ -34,16 +34,16 @@ Geen van de vier heeft een bieding, en geen van de vier heeft een app.
 
 | Aanbieder | Wat het is | Dekt van de pilot | Dekt niet |
 | --- | --- | --- | --- |
-| [Table22](https://www.table22.com/), Verenigde Staten | Platform waarmee restaurants en winkels een club, abonnement of losse actie aanbieden. Meer dan 1.000 aangesloten zaken volgens eigen opgave | Leden, betalen, ophalen of bezorgen, herinneringen | Niet in Nederland gevonden. Geen bieding |
-| [Commerce7](https://documentation.commerce7.com/allocations), Noord-Amerika | Verkoopsoftware voor ruim 3.000 wijnhuizen volgens eigen opgave | Toewijzingen met begin- en einddatum, een maximum per klant, wensen die na afloop worden toegekend | Gericht op wijnhuizen met verzending. Geen brengen of halen per avond, geen bieding |
-| [Take App](https://www.take.app/features/whatsapp) | Winkel met bestellen via WhatsApp. Gratis tot 50 bestellingen per maand volgens een eigen pagina; betaald rond 40 tot 50 dollar per maand, de pagina's spreken elkaar tegen | Catalogus, bestelling, betaallink | Brengen of halen per avond met een afleverlijst, bieding, toegang op uitnodiging. Of iDEAL werkt, is niet nagezocht |
+| [Table22](https://www.table22.com/), Verenigde Staten | Platform waarmee restaurants en winkels een club, abonnement of losse actie aanbieden. Meer dan 1.000 aangesloten zaken volgens eigen opgave | Leden, betalen, ophalen of bezorgen, herinneringen | Niet in Nederland gevonden. Geen veiling |
+| [Commerce7](https://documentation.commerce7.com/allocations), Noord-Amerika | Verkoopsoftware voor ruim 3.000 wijnhuizen volgens eigen opgave | Toewijzingen met begin- en einddatum, een maximum per klant, wensen die na afloop worden toegekend | Gericht op wijnhuizen met verzending. Geen brengen of halen per avond, geen veiling |
+| [Take App](https://www.take.app/features/whatsapp) | Winkel met bestellen via WhatsApp. Gratis tot 50 bestellingen per maand volgens een eigen pagina; betaald rond 40 tot 50 dollar per maand, de pagina's spreken elkaar tegen | Catalogus, bestelling, betaallink | Brengen of halen per avond met een afleverlijst, veiling, toegang op uitnodiging. Of iDEAL werkt, is niet nagezocht |
 | [Reorder](https://bird.com/en/blog/reorder-using-whatsapp-to-power-a-more-profitable-and-efficient-food-ordering-experience) | Bestellen in een privégesprek in WhatsApp, met betaallink en bevestiging | Laat zien dat het handwerk van een groep, zoals bestellingen ordenen en betalingen bevestigen, een erkend probleem is | Loopt via de zakelijke WhatsApp-koppeling. Die mag voor wijn in Nederland niet, zie onderwerp 3 op de [roadmap](roadmap.md) |
 
 ## Wat dit betekent
 
 - **Het model is bewezen, de app niet.** Drie verkopers draaien dit in WhatsApp en één werft uitdrukkelijk met "geen webshop, geen account". De pilot moet dus aantonen dat een app sneller is dan een antwoord in de groep. Het succescriterium van een halve minuut en het invoeren namens een lid zijn daarvoor de juiste keuzes.
-- **Niemand combineert een lijst met een bieding.** De verkopers in WhatsApp bieden niet, de veilinghuizen hebben geen lijst van één verkoper die je kent.
-- **De bieding kost het lid geen opgeld.** Bij de veilinghuizen komt er ongeveer een kwart bovenop het bod. In de club is het bod de prijs. Dat stond op 19 november 2026 nergens in de app; sindsdien staat het in het plan als regel voor de veiling en op het scherm van de bijzondere fles.
+- **Niemand combineert een lijst met een veiling.** De verkopers in WhatsApp bieden niet, de veilinghuizen hebben geen lijst van één verkoper die je kent.
+- **De veiling kost het lid geen opgeld.** Bij de veilinghuizen komt er ongeveer een kwart bovenop het bod. In de club is het bod de prijs. Dat stond op 19 november 2026 nergens in de app; sindsdien staat het in het plan als regel voor de veiling en op het scherm van de bijzondere fles.
 - **Marc is het onderscheid.** Geen van de gevonden aanbieders kookt. Het advies wat je erbij eet, de fles die aan tafel opengaat en brengen of halen in de eigen regio kan een landelijke verkoper niet namaken.
 - **Wat anderen hebben en de pilot niet:** een wachtlijst, een vast ritme, flessen laten staan tot er een doos is, een lid dat een nieuw lid voorstelt, proeverijen, en bij veilingen een maximaal bod, een richtprijs en volgen. Die staan nu als onderwerp 4 tot en met 12 op de [roadmap](roadmap.md).
 - **Terugkomen is de zwakke plek van online wijnverkoop.** Volgens [gegevens van Commerce7](https://wineindustryadvisor.com/2026/10/07/more-than-8-in-10-first-time-winery-web-buyers-dont-order-again-within-a-year-new-commerce7-data-shows/) bestelt meer dan acht op de tien nieuwe webklanten van wijnhuizen in de Verenigde Staten en Canada binnen een jaar niet opnieuw; wie terugkomt, doet dat meestal binnen twee maanden. Dat zijn webwinkels, geen besloten groep, dus het is een vraag en geen maatstaf. De pilot volgt daarom welk deel van de leden op een tweede en derde lijst bestelt; dat staat bij de succescriteria, zonder streefwaarde.
