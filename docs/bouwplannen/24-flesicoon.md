@@ -128,6 +128,6 @@ Daarna in de browser, op telefoonbreedte:
 
 Dit plan raakt `types.ts`, `Foto.tsx`, `app.css`, `Aanbod.tsx`, `Bon.tsx`, `MijnBestelling.tsx`, `Bieding.tsx`, `Beheer.tsx`, `staat.tsx`, `app/package.json`, `handlers/aanbod.py`, `domein/bieding.py` en de bouwspecificatie. Het raakt geen bestanden in `infra/`.
 
-- **Niet tegelijk met** ander werk aan het nakijkscherm (`NieuweFles` in `Beheer.tsx`): bouwplan 16A, het etiket en de tekstvoorstellen van week 4, en onderwerp 18.
+- **Niet tegelijk met** ander werk aan het nakijkscherm (`NieuweFles` in `Beheer.tsx`): onderwerp 16 van de [roadmap](../roadmap.md), stap A (kenmerken per wijn; gebouwd, het bouwplan 16A is daarmee verdwenen), het etiket en de tekstvoorstellen van week 4, en onderwerp 18.
 - **Liefst niet tegelijk met** werk aan het aanbod: de nieuwe vorm van `GET /api/aanbod` in week 5, en onderwerp 17.
 - **Wel tegelijk met** onderwerp 20, stap A van onderwerp 19, en alles in `domein/` met een eigen bestand.
