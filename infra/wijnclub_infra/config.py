@@ -28,6 +28,9 @@ class Omgeving:
     afzender_email: str
     taalmodel: str = TAALMODEL_STANDAARD
     taalmodel_regios: Tuple[str, ...] = TAALMODEL_REGIOS
+    # De vlag apiAan in config.json van de web-app: echt inloggen via Cognito en de API. Standaard uit, zodat de
+    # uitgerolde site het prototype met voorbeeldgegevens blijft tonen. Aan met: -c api_aan=true
+    api_aan: bool = False
 
     @property
     def is_prod(self) -> bool:
@@ -52,6 +55,7 @@ def laad(app) -> Omgeving:
     regio = app.node.try_get_context("regio") or "eu-west-1"
     afzender = app.node.try_get_context("afzender_email") or ""
     taalmodel = app.node.try_get_context("taalmodel") or TAALMODEL_STANDAARD
+    api_aan = str(app.node.try_get_context("api_aan") or "").lower() == "true"
     if naam not in OMGEVINGEN:
         raise ValueError("omgeving moet test of prod zijn, niet '{}'".format(naam))
     if "@" not in afzender:
@@ -64,4 +68,4 @@ def laad(app) -> Omgeving:
         raise ValueError(
             "taalmodel moet een inference-profiel binnen de EU zijn (begint met 'eu.'), niet '{}'".format(taalmodel)
         )
-    return Omgeving(naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel)
+    return Omgeving(naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel, api_aan=api_aan)

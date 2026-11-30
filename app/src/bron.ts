@@ -3,10 +3,11 @@
 // antwoorden van de voorbeeldbron daaraan (contract.test.ts), pytest de handlers (tests/contract).
 //
 // Een Promise, ook in de voorbeeldbron: de schermen wachten nu al en tonen een fout, net als straks met de API.
-// De API-bron kent nu alleen herken; de andere methoden volgen per route. Het token komt met het inloggen
-// (bouwplan inloggen-cognito); tot dan geeft de API 401.
+// De API-bron kent nu aanbod en herken; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
+// api.ts, met het access-token uit inloggen.ts.
 import type { Bestelling as AppBestelling, LeverSoort, Levering } from './types'
 import { herkenBericht, hoogsteToegestaneBod } from './regels'
+import { maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
 import * as server from './voorbeeldserver'
 import { iso, LID, type BiedingStaat, type Fout, type Melding, type ServerStaat } from './voorbeeldserver'
 
@@ -107,7 +108,7 @@ export interface HerkendBericht {
 /** Zo lang mag een bericht zijn (domein/herkennen.py: MAX_BERICHT). */
 export const MAX_BERICHT = 2000
 
-export type Uitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: Fout }
+export type { Uitkomst } from './api'
 
 export interface Bron {
   /** GET /api/aanbod */
@@ -330,52 +331,32 @@ export function nietGekoppeldeBron(): Bron {
 
 // ---- De API-bron ----
 
-/** Wat de API-bron nodig heeft. Het token en fetch zijn te vervangen, voor de tests en straks voor het inloggen. */
+/** Wat de API-bron nodig heeft. De sessie en fetch zijn te vervangen, voor de tests. */
 export interface ApiOpties {
   /** Het begin van elk pad, uit config.json: "/api". */
   api: string
-  /** Het access-token van Cognito. Tot het inloggen er is: undefined, en dan geeft de API 401. */
+  /** Het inloggen (inloggen.ts): het access-token, verversen bij een 401, uitloggen. */
+  sessie?: Sessie
+  /** Alleen een token, zonder verversen. Voor de tests. */
   token?: () => Promise<string | undefined>
   doeFetch?: typeof fetch
 }
 
-const ALGEMEEN: Fout = { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' }
-const NIET_INGELOGD: Fout = { fout: 'niet_ingelogd', bericht: 'Log opnieuw in.' }
-
-/** Een fout van de API in de vorm van het contract. Iets anders, zoals de 401 van API Gateway zelf, wordt algemeen. */
-function leesFout(status: number, inhoud: unknown): Fout {
-  if (inhoud && typeof inhoud === 'object') {
-    const { fout, bericht } = inhoud as Record<string, unknown>
-    if (typeof fout === 'string' && typeof bericht === 'string' && bericht) return { fout: fout as Fout['fout'], bericht }
-  }
-  return status === 401 ? NIET_INGELOGD : ALGEMEEN
-}
-
 /**
- * De bron die met de API praat. Nu alleen herken; de andere methoden geven "nog niet gekoppeld" tot hun route
+ * De bron die met de API praat. Nu aanbod en herken; de andere methoden geven "nog niet gekoppeld" tot hun route
  * aangesloten is. Een fout gaat nooit als uitzondering naar het scherm, en nooit met details van het netwerk.
+ * Alleen aanbod() en mijnBestellingen() weigeren hun Promise, zoals de voorbeeldbron.
  */
-export function maakApiBron({ api, token = async () => undefined, doeFetch = (...a) => fetch(...a) }: ApiOpties): Bron {
-  const basis = api.replace(/\/+$/, '')
-  async function post<T>(pad: string, inhoud: unknown): Promise<Uitkomst<T>> {
-    try {
-      const sleutel = await token()
-      const antwoord = await doeFetch(basis + pad, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(sleutel ? { Authorization: `Bearer ${sleutel}` } : {}) },
-        body: JSON.stringify(inhoud),
-      })
-      const gelezen: unknown = await antwoord.json().catch(() => null)
-      if (!antwoord.ok) return { ok: false, fout: leesFout(antwoord.status, gelezen) }
-      if (!gelezen || typeof gelezen !== 'object') return { ok: false, fout: ALGEMEEN }
-      return { ok: true, waarde: gelezen as T }
-    } catch {
-      return { ok: false, fout: ALGEMEEN }
-    }
-  }
+export function maakApiBron({ api, sessie, token, doeFetch }: ApiOpties): Bron {
+  const vraag = maakVraag({ api, sessie: sessie ?? (token ? { ...ZONDER_SESSIE, token } : ZONDER_SESSIE), doeFetch })
   return {
     ...nietGekoppeldeBron(),
-    herken: (bericht) => post<HerkendBericht>('/beheer/herken', { bericht }),
+    async aanbod() {
+      const uit = await vraag<Aanbod>('/aanbod')
+      if (!uit.ok) throw new Error(uit.fout.bericht)
+      return uit.waarde
+    },
+    herken: (bericht) => vraag<HerkendBericht>('/beheer/herken', { method: 'POST', inhoud: { bericht } }),
   }
 }
 
@@ -384,6 +365,10 @@ export function maakApiBron({ api, token = async () => undefined, doeFetch = (..
 /** Wat de web-app uit config.json leest. De web-stack schrijft het bestand bij de uitrol. */
 export interface Config {
   api?: string
+  /** Voor het inloggen via Cognito. De web-stack schrijft ze bij de uitrol. */
+  regio?: string
+  userPoolId?: string
+  clientId?: string
   /** De vlag die de API aanzet. Zonder vlag blijft de app op de voorbeeldbron, ook als er een api is. */
   apiAan?: boolean
 }

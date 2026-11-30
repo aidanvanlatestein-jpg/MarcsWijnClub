@@ -12,10 +12,11 @@ import { MijnBestelling } from './schermen/MijnBestelling'
 import { BonStatus, NetOp } from './schermen/Toestanden'
 import { Welkom } from './schermen/Welkom'
 import { WijnVanDeLijst } from './schermen/WijnVanDeLijst'
-import { StaatProvider, useStaat } from './staat'
+import { heeftOpgeslagenSessie, isBinnen, StaatProvider, useKoppeling, useStaat } from './staat'
 
-// Het klikbare prototype. Alles is voorbeeldinhoud uit src/voorbeeld.ts en staat alleen in de browser;
-// er gaat niets naar de API. Inloggen, bestellen en betalen komen later via Cognito, de API en Mollie.
+// Het klikbare prototype. Alles is voorbeeldinhoud uit src/voorbeeld.ts en staat alleen in de browser.
+// Met de vlag apiAan in config.json logt het lid echt in via Cognito; bestellen en betalen komen later via de
+// API en Mollie.
 export function App() {
   return (
     <StaatProvider>
@@ -26,18 +27,29 @@ export function App() {
   )
 }
 
-/** Beheer is in de echte app alleen voor de groep beheer. In het prototype kan iedereen erheen. */
-const ZONDER_INLOGGEN: Route['scherm'][] = ['welkom', 'beheer', 'namens']
+/** Het beheer. Met de vlag aan alleen voor de groep beheer; in het nagebootste prototype kan iedereen erheen. */
+const BEHEER: Route['scherm'][] = ['beheer', 'namens']
 
 function Prototype() {
   const [staat] = useStaat()
+  const koppeling = useKoppeling()
   const [route, ga] = useRoute()
-  const naarWelkom = !staat.ingelogd && !ZONDER_INLOGGEN.includes(route.scherm)
+  // Met een refresh-token in deze browser wacht het scherm op het verversen, in plaats van even het inloggen te tonen.
+  if (koppeling.soort === 'laden' && heeftOpgeslagenSessie()) {
+    return <div className="app" data-kenmerken={KENMERKEN ? 'aan' : 'uit'} aria-busy="true" />
+  }
+  const api = koppeling.soort === 'api'
+  const binnen = isBinnen(koppeling, staat)
+  const zonderInloggen = route.scherm === 'welkom' || (!api && BEHEER.includes(route.scherm))
+  // Een diepe link, zoals #/wijn/… uit een melding, blijft staan: na het inloggen opent hij alsnog.
+  const naarWelkom = !binnen && !zonderInloggen
+  // Beheer alleen voor de groep beheer. De API controleert de groep zelf; dit verbergt alleen het scherm.
+  const geenBeheer = api && BEHEER.includes(route.scherm) && !koppeling.beheer
   return (
     <div className="app" data-kenmerken={KENMERKEN ? 'aan' : 'uit'}>
       <Voorbeeldbalk ga={ga} />
       <Pushmelding />
-      {naarWelkom ? <Welkom ga={ga} /> : <Scherm route={route} ga={ga} />}
+      {naarWelkom ? <Welkom ga={ga} blijfHier /> : geenBeheer ? <Aanbod ga={ga} /> : <Scherm route={route} ga={ga} />}
     </div>
   )
 }

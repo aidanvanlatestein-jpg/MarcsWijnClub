@@ -133,7 +133,7 @@ Bouwplan 16A wil in dezelfde aanroep een kenmerk voorstellen. Wie als tweede bou
 
 ## Niet in deze sessie
 
-- De API-bron in de web-app en het inloggen via Cognito: zie het [bouwplan voor inloggen](inloggen-cognito.md). Tot dan leest het prototype het etiket niet echt.
+- De API-bron in de web-app en het inloggen via Cognito zijn gebouwd (hoofdstuk 6 van de [bouwspecificatie](../bouwspecificatie.md)). Bouw `apiBron.leesEtiket()` met zijn drie stappen hier, met `vraag()` uit `app/src/api.ts`, en zet de bucket voor uploads in `connect-src` van de CSP (`infra/wijnclub_infra/headers.py`).
 - De foto bij een wijn bewaren en aan leden tonen. Dat hoort bij `POST /api/beheer/wijnen`, dat de foto uit `uploads/` overneemt en via CloudFront serveert met `nosniff`.
 - Uploads van een spraakbericht.
 - Kenmerken uit het etiket (bouwplan 16A), het flesicoon (bouwplan 24) en de fles herkennen (onderwerp 26).

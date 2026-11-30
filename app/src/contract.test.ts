@@ -396,7 +396,42 @@ describe('herkennen via de API-bron', () => {
     const uit = await bron.bied('bieding-1', 25000)
     expect(uit.ok).toBe(false)
     if (!uit.ok) past('fout.schema.json', uit.fout)
-    await expect(bron.aanbod()).rejects.toThrow()
+    await expect(bron.mijnBestellingen()).rejects.toThrow()
     expect(doeFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('het aanbod via de API-bron', () => {
+  const antwoord = (status: number, inhoud: unknown) => new Response(JSON.stringify(inhoud), { status })
+
+  it('vraagt GET /api/aanbod met het token en geeft de vorm uit het contract', async () => {
+    const aanbod = naarAanbod(avond())
+    past('aanbod.schema.json', aanbod)
+    const doeFetch = vi.fn(async () => antwoord(200, aanbod))
+    const bron = maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch })
+    expect(await bron.aanbod()).toEqual(aanbod)
+    const [pad, opties] = doeFetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(pad).toBe('/api/aanbod')
+    expect(opties.method).toBe('GET')
+    expect(opties.body).toBeUndefined()
+    expect(opties.headers).toEqual({ Authorization: 'Bearer token-1' })
+  })
+
+  it('ververst bij een 401 één keer het token en probeert opnieuw', async () => {
+    const aanbod = naarAanbod(avond())
+    let token = 'oud'
+    const sessie = { token: async () => token, ververs: vi.fn(async () => { token = 'nieuw'; return true }), uitloggen: vi.fn(async () => undefined) }
+    const doeFetch = vi.fn(async (_: unknown, opties?: RequestInit) =>
+      (opties?.headers as Record<string, string>).Authorization === 'Bearer nieuw' ? antwoord(200, aanbod) : antwoord(401, { message: 'Unauthorized' }),
+    )
+    expect(await maakApiBron({ api: '/api', sessie, doeFetch: doeFetch as typeof fetch }).aanbod()).toEqual(aanbod)
+    expect(sessie.ververs).toHaveBeenCalledTimes(1)
+    expect(sessie.uitloggen).not.toHaveBeenCalled()
+    expect(doeFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('weigert zonder token, met een fout zonder details', async () => {
+    const bron = maakApiBron({ api: '/api', doeFetch: async () => antwoord(401, { message: 'Unauthorized' }) })
+    await expect(bron.aanbod()).rejects.toThrow('Log opnieuw in.')
   })
 })

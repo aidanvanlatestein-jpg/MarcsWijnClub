@@ -1,9 +1,9 @@
 import { ArrowUpRight, CircleCheck } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Woordmerk } from '../onderdelen/Kop'
 import type { Ga } from '../route'
-import { useStaat } from '../staat'
+import { onthoudAchttien, useKoppeling, useStaat, weetAchttien } from '../staat'
 import { voorbeeldLid } from '../voorbeeld'
 import { Avatar } from '../onderdelen/Avond'
 import { ClubBlad, type Pagina } from './Marc'
@@ -16,28 +16,88 @@ type Stap = 'email' | 'code' | 'achttien'
 
 /**
  * Inloggen (design-v4, schermen 01 tot en met 03): e-mailadres, de code uit de mail, 18 of ouder.
- * In de echte app doet Cognito dit met een eenmalige code per e-mail; inloggen wordt niet zelf
- * gebouwd. Een passkey ("Face ID") valt buiten de pilot: zie onderwerp 22 in docs/roadmap.md.
+ * Met de vlag apiAan doet Cognito dit met een eenmalige code per e-mail (inloggen.ts); inloggen wordt
+ * niet zelf gebouwd. Zonder de vlag is het nagebootst: elke code van zes cijfers werkt.
+ * Een passkey ("Face ID") valt buiten de pilot: zie onderwerp 22 in docs/roadmap.md.
+ *
+ * blijfHier: het scherm staat in plaats van een ander scherm, zoals een diepe link uit een melding. Na het
+ * inloggen opent dat scherm alsnog.
  */
-export function Welkom({ ga }: { ga: Ga }) {
+export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean }) {
   const [, dispatch] = useStaat()
-  const [stap, setStap] = useState<Stap>('email')
-  const [email, setEmail] = useState(voorbeeldLid.email ?? '')
+  const koppeling = useKoppeling()
+  const inloggen = koppeling.soort === 'api' ? koppeling.inloggen : null
+  const echt = koppeling.soort === 'api'
+  // Ingelogd bij Cognito maar de stap 18 of ouder nog niet gedaan op dit toestel: meteen naar die stap.
+  const [stap, setStap] = useState<Stap>(inloggen?.isIngelogd() ? 'achttien' : 'email')
+  const [email, setEmail] = useState(echt ? '' : (voorbeeldLid.email ?? ''))
   const [code, setCode] = useState('')
   const [nee, setNee] = useState(false)
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState<string | null>(null)
+  const [opnieuw, setOpnieuw] = useState(false)
   const [pagina, setPagina] = useState<Pagina | null>(null)
   const invoer = useRef<HTMLInputElement>(null)
+  // config.json is pas na het eerste tekenen gelezen. Blijkt de vlag aan, dan geen voorbeeldadres in het veld.
+  useEffect(() => {
+    if (echt) setEmail((nu) => (nu === voorbeeldLid.email ? '' : nu))
+  }, [echt])
   const binnen = () => {
+    if (echt) onthoudAchttien()
     dispatch({ type: 'inloggen' })
-    ga({ scherm: 'aanbod' })
+    if (!blijfHier) ga({ scherm: 'aanbod' })
   }
 
   const voortgang = stap === 'email' ? 1 : stap === 'code' ? 2 : 3
+
+  const stuurCode = async (nogmaals = false) => {
+    if (bezig) return
+    setFout(null)
+    if (!echt) {
+      setStap('code')
+      return
+    }
+    if (!inloggen) {
+      setFout('Er ging iets mis. Probeer het opnieuw.')
+      return
+    }
+    setBezig(true)
+    const uit = await inloggen.vraagCode(email.trim())
+    setBezig(false)
+    if (!uit.ok) {
+      setFout(uit.melding)
+      return
+    }
+    setCode('')
+    setOpnieuw(nogmaals)
+    setStap('code')
+  }
+
+  const bevestig = async (waarde: string) => {
+    if (!inloggen) return
+    setBezig(true)
+    setFout(null)
+    const uit = await inloggen.bevestigCode(waarde)
+    setBezig(false)
+    if (!uit.ok) {
+      setFout(uit.melding)
+      setCode('')
+      invoer.current?.focus()
+      return
+    }
+    // Cognito zei ja. Wie de stap 18 of ouder op dit toestel al deed, is meteen binnen.
+    if (weetAchttien()) binnen()
+    else setStap('achttien')
+  }
+
   const zetCode = (waarde: string) => {
+    if (bezig) return
     const schoon = waarde.replace(/\D/g, '').slice(0, LENGTE)
     setCode(schoon)
+    if (schoon.length < LENGTE) return
     // Je gaat automatisch verder zodra de code klopt. In het voorbeeld klopt elke code van zes cijfers.
-    if (schoon.length === LENGTE) window.setTimeout(() => setStap('achttien'), 350)
+    if (echt) void bevestig(schoon)
+    else window.setTimeout(() => setStap('achttien'), 350)
   }
 
   return (
@@ -50,7 +110,7 @@ export function Welkom({ ga }: { ga: Ga }) {
       </div>
 
       {stap === 'email' && (
-        <form className="login-stap" onSubmit={(e) => { e.preventDefault(); if (email.includes('@')) setStap('code') }}>
+        <form className="login-stap" onSubmit={(e) => { e.preventDefault(); if (email.includes('@')) void stuurCode() }}>
           <div className="marc-bericht">
             <Avatar maat={40} />
             <p className="tekst">Marc heeft je uitgenodigd voor zijn wijnclub.</p>
@@ -63,9 +123,14 @@ export function Welkom({ ga }: { ga: Ga }) {
             autoComplete="email"
             inputMode="email"
             value={email}
+            aria-invalid={fout ? true : undefined}
+            aria-describedby={fout ? 'login-fout' : undefined}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Hoofdknop type="submit" disabled={!email.includes('@')}>Stuur mij een code</Hoofdknop>
+          {fout && <p id="login-fout" className="fout" role="alert">{fout}</p>}
+          <Hoofdknop type="submit" disabled={!email.includes('@') || bezig} aria-busy={bezig || undefined}>
+            {bezig ? 'Even geduld…' : 'Stuur mij een code'}
+          </Hoofdknop>
           <p className="tekst klein gedempt">Geen wachtwoord nodig. Je krijgt een code van 6 cijfers in je mail.</p>
         </form>
       )}
@@ -73,7 +138,9 @@ export function Welkom({ ga }: { ga: Ga }) {
       {stap === 'code' && (
         <div className="login-stap">
           <h1 className="login-vraag">De code staat in je mail</h1>
-          <p className="tekst gedempt">Gestuurd naar {email}. Tik hieronder op de code, dan vult je telefoon hem in.</p>
+          <p className="tekst gedempt">
+            {opnieuw ? 'Opnieuw gestuurd' : 'Gestuurd'} naar {email}. Tik hieronder op de code, dan vult je telefoon hem in.
+          </p>
           <div className="login-code" onClick={() => invoer.current?.focus()}>
             <label className="sr" htmlFor="code">Code uit de e-mail, zes cijfers</label>
             <input
@@ -84,29 +151,44 @@ export function Welkom({ ga }: { ga: Ga }) {
               autoComplete="one-time-code"
               maxLength={LENGTE}
               autoFocus
+              readOnly={bezig}
+              aria-invalid={fout ? true : undefined}
+              aria-describedby={fout ? 'login-fout' : undefined}
               onChange={(e) => zetCode(e.target.value)}
             />
             <span className={code ? 'login-cijfers' : 'login-cijfers leeg'} aria-hidden>
               {(code.padEnd(LENGTE, '·')).replace(/^(.{3})/, '$1 ')}
             </span>
-            {code.length === LENGTE && <span className="login-ingevuld"><CircleCheck size={18} aria-hidden /> Ingevuld</span>}
+            {code.length === LENGTE && (
+              <span className="login-ingevuld" aria-live="polite">
+                <CircleCheck size={18} aria-hidden /> {bezig ? 'Controleren…' : 'Ingevuld'}
+              </span>
+            )}
           </div>
+          {fout && <p id="login-fout" className="fout" role="alert">{fout}</p>}
           <div className="login-links">
-            <button type="button" className="tekstlink zonder-lijn" onClick={() => zetCode(VOORBEELDCODE)}>
-              Open mail <ArrowUpRight size={16} aria-hidden />
-            </button>
-            <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => { setCode(''); setStap('email') }}>
-              Ander adres / opnieuw
+            {echt ? (
+              <button type="button" className="tekstlink zonder-lijn" disabled={bezig} onClick={() => void stuurCode(true)}>
+                Opnieuw sturen
+              </button>
+            ) : (
+              <button type="button" className="tekstlink zonder-lijn" onClick={() => zetCode(VOORBEELDCODE)}>
+                Open mail <ArrowUpRight size={16} aria-hidden />
+              </button>
+            )}
+            <button type="button" className="tekstlink zonder-lijn gedempt" disabled={bezig} onClick={() => { setCode(''); setFout(null); setStap('email') }}>
+              {echt ? 'Ander adres' : 'Ander adres / opnieuw'}
             </button>
           </div>
           <p className="tekst klein gedempt">Je gaat automatisch verder zodra de code klopt.</p>
-          <p className="uitleg-voorbeeld">Voorbeeld: er gaat geen mail weg. Elke code van zes cijfers werkt; Open mail vult er een in.</p>
+          {!echt && <p className="uitleg-voorbeeld">Voorbeeld: er gaat geen mail weg. Elke code van zes cijfers werkt; Open mail vult er een in.</p>}
         </div>
       )}
 
       {stap === 'achttien' && (
         <div className="login-stap vol">
-          <h1 className="login-groot">Welkom, {voorbeeldLid.naam}.</h1>
+          {/* Met de vlag aan is de naam er pas met het profiel (bouwplan leden-en-profiel). */}
+          <h1 className="login-groot">{echt ? 'Welkom.' : `Welkom, ${voorbeeldLid.naam}.`}</h1>
           <p className="tekst">Ik verkoop wijn, dus ik moet het even vragen:</p>
           <p className="login-vraag">Ben je 18 of ouder?</p>
           {nee && <p className="tekst goud" role="alert">Dan kan ik je helaas geen wijn verkopen. Tot over een paar jaar!</p>}
