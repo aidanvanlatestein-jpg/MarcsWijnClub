@@ -11,12 +11,13 @@ OMGEVINGEN = ("test", "prod")
 TAALMODEL_STANDAARD = "eu.anthropic.claude-haiku-5-5"
 
 # De regio's waar het EU-profiel de vraag heen kan sturen. Het recht op het model achter het profiel
-# geldt in elk ervan, alleen via het profiel. Opgesteld op 30 november 2026 uit de geo-regio's van de
-# EU in de documentatie van Bedrock; nog na te kijken met
+# geldt in elk ervan, alleen via het profiel. Nagekeken op 30 november 2026 in het account met
 #   aws bedrock get-inference-profile --inference-profile-identifier eu.anthropic.claude-haiku-5-5
-# Een profiel is onveranderlijk, dus de lijst verandert niet zolang het model hetzelfde blijft.
+# en hetzelfde voor claude-sonnet-5-5 en claude-opus-5-5: alle drie deze zes regio's. Een profiel is
+# onveranderlijk, dus de lijst verandert niet zolang het model hetzelfde blijft. Kijk hem opnieuw na
+# bij een ander model.
 TAALMODEL_REGIOS: Tuple[str, ...] = (
-    "eu-central-1", "eu-central-2", "eu-north-1", "eu-south-1", "eu-south-2", "eu-west-1", "eu-west-2", "eu-west-3",
+    "eu-central-1", "eu-north-1", "eu-south-1", "eu-south-2", "eu-west-1", "eu-west-3",
 )
 
 
