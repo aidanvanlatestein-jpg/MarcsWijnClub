@@ -67,6 +67,12 @@ cd infra && npx aws-cdk@2.1149.0 synth -c afzender_email=noreply@voorbeeld.nl
 - Commit en push alleen als erom gevraagd wordt.
 - **Auto-fix staat altijd aan.** Zet na elke push naar een branch met een PR, en na het openen van een PR, meteen Auto-fix aan voor die PR. Zo worden falende CI, conflicten en reviewcommentaar vanzelf opgepakt. Vraag hier niet eerst om toestemming.
 
+### AWS via MCP
+
+- De MCP-server `aws-docs` in `.mcp.json` doorzoekt alleen de documentatie van AWS. Hij heeft geen inloggegevens en geen toegang tot het account.
+- Voeg geen MCP-server met AWS-inloggegevens toe zonder een uitdrukkelijk ja van Aidan. Een MCP-server met toegang tot `prod` komt er nooit.
+- Zoekvragen gaan naar een dienst buiten het project. Zet er geen persoonsgegevens, geheimen of gegevens van leden in.
+
 ## Afspraken in de code
 
 - **Taal:** documenten, schermteksten en namen in het domein zijn Nederlands (`lid`, `lijst`, `wijn`, `bod`, `bestelling`), in de je-vorm voor leden.
