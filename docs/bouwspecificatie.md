@@ -352,12 +352,12 @@ Alle paden beginnen met `/api`. Elke aanroep vraagt een geldig token van Cognito
 | `GET /api/aanbod` | De avond die aangekondigd of open is, of anders de laatst gesloten avond: `status`, `openVan`, `openTot`, de inleiding, de `levering` die Marc aanbiedt (`brengen` met `van` en `tot`, `halen` met `van`, `tot` en `waar`; wat hij niet aanbiedt ontbreekt), de wijnen (bij `aangekondigd` alle wijnen die klaarstaan, daarna alleen wat op tafel staat of stond), de veiling van de avond met stand en biedlog, en de feed. Met `?sinds=<tijdstip>` alleen de rijen uit de feed na dat tijdstip, met de actuele voorraad en stand. Zie Pollen in hoofdstuk 3 | `200` |
 | `GET /api/wijnen/{wijnId}` | Eén wijn. Legt vast dat het lid een bieding opende, zie Tellingen voor de roadmap | `200`, `404` |
 | `POST /api/bestellingen` | Bestellen van de lijst: `regels`, `levering` (`brengen` of `halen`), `sleutel` (per bestelpoging), `bestelduur`. Houdt de voorraad 15 minuten vast en start meteen de betaling. Dezelfde sleutel nog eens geeft dezelfde bestelling terug, zonder nieuwe betaling | `201` met de bestelling en `betaalUrl`, `400` met `geen_levering`, `onbekende_levering`, `levering_niet_aangeboden` of `geen_adres`, `400` met `ongeldige_regels`, `403` met `niet_bevestigd`, `409` met `uitverkocht` en de wijnen die op zijn, `niet_op_tafel` of `avond_dicht`, of `503` bij aanhoudende drukte |
-| `GET /api/bestellingen/{id}` | Status, na terugkomst van de betaalpagina | `200`, `404` |
+| `GET /api/bestellingen/{id}` | Status, na terugkomst van de betaalpagina | `200`, `404` met `niet_gevonden` |
 | `POST /api/bestellingen/{id}/terug` | Het lid kwam terug van de betaalpagina. Zonder velden. Schrijft `terug-van-betalen` in de tijdlijn, zie Tijdlijn en signalen | altijd `200` voor een eigen bestelling, `404` voor een andere |
-| `POST /api/mijn/betalingen` | Een betaling starten voor één open bestelling: `bestellingId`. Voor elke soort, ook als de lijst nog open staat | `201` met `betaalUrl`, `409` als de bestelling niet open is of `betaalVoor` voorbij is |
-| `PUT /api/bestellingen/{id}/levering` | `brengen` of `halen`, voor een gewonnen fles na het betalen | `200`, `400` met `geen_levering`, `onbekende_levering`, `levering_niet_aangeboden` of `geen_adres`, `409` als de bestelling nog niet betaald of al afgeleverd is |
+| `POST /api/mijn/betalingen` | Een betaling starten voor één open bestelling: `bestellingId`. Voor elke soort, ook als de lijst nog open staat | `201` met `betaalUrl`, `404` met `niet_gevonden`, `409` met `niet_open` als de bestelling niet open is of `betaalVoor` voorbij is |
+| `PUT /api/bestellingen/{id}/levering` | `brengen` of `halen`, voor een gewonnen fles na het betalen | `200`, `400` met `geen_levering`, `onbekende_levering`, `levering_niet_aangeboden` of `geen_adres`, `409` met `niet_betaald` of `al_afgeleverd` |
 | `POST /api/wijnen/{wijnId}/biedingen` | Een bod: `bedrag` | `201`, of `409` met `minimaalVolgendBod` en het hoogste toegestane bod. De fout zegt waarom: `bod_te_laag`, `bod_te_hoog`, `al_hoogste` of `bieding_gesloten` |
-| `GET /api/mijn/bestellingen` | Alle bestellingen van het lid op de laatste avond (aangekondigd, open of de laatst gesloten), ook afgeleverde en vervallen, plus gewonnen flessen die nog niet zijn afgeleverd. Met bedrag, levering, status, `betaalVoor` en `afgeleverdOp` | `200` |
+| `GET /api/mijn/bestellingen` | Alle bestellingen van het lid op de laatste avond (aangekondigd, open of de laatst gesloten), ook afgeleverde en vervallen, plus gewonnen flessen die nog niet zijn afgeleverd. Met bedrag, levering, status, `betaalVoor` en `afgeleverdOp`, als `{ "bestellingen": […] }` | `200` |
 | `GET` en `PUT /api/mijn/profiel` | Naam, telefoon, levering van voorkeur, bevestiging 18 jaar met de versie van de voorwaarden (`voorwaardenVersie`), en het eigen afleveradres (`adres`). De eerste aanroep zet `eersteLoginOp`. Een lid ziet en wijzigt alleen zijn eigen adres | `200` |
 | `POST` en `DELETE /api/mijn/meldingen` | Abonnement op meldingen | `200` |
 | `POST /api/mijn/herinneringen` | "Herinner mij": `lijstId` van een aangekondigde avond. Zet hem in `herinneren` op het lid | `200`, `409` als de avond niet aangekondigd is |
@@ -391,15 +391,37 @@ Alle paden beginnen met `/api`. Elke aanroep vraagt een geldig token van Cognito
 
 Een lid ziet alleen zijn eigen bestellingen en biedingen. De app neemt het `lidId` altijd uit het token en nooit uit de aanvraag.
 
+**Het contract.** De precieze vorm van elke aanvraag en elk antwoord staat in `contract/`, als JSON Schema (draft 2020-12); deze tabel is de uitleg. Bedragen zijn er `integer` met minimum 0, tijden tekst met het patroon van UTC, en elk object heeft `additionalProperties: false`, zodat een veld dat er niet hoort (zoals `hoogsteBieder`) een test laat falen. `gedeeld.schema.json` bevat wat meerdere schema's delen. Er zijn schema's voor de aanroepen die de web-app nu naspeelt:
+
+| Schema | Aanroep |
+| --- | --- |
+| `fout.schema.json` | Elke fout, met de foutcodes als `enum` |
+| `aanbod.schema.json` | Antwoord van `GET /api/aanbod`, in de vorm hieronder |
+| `bestelling-aanvraag.schema.json` en `bestelling.schema.json` | `POST /api/bestellingen` (met `betaalUrl`), `GET /api/bestellingen/{id}` en het antwoord van `PUT /api/bestellingen/{id}/levering`. Zonder `lidId` |
+| `betaling-aanvraag.schema.json` en `betaling.schema.json` | `POST /api/mijn/betalingen` |
+| `levering-aanvraag.schema.json` | `PUT /api/bestellingen/{id}/levering` |
+| `bod-aanvraag.schema.json` | `POST /api/wijnen/{wijnId}/biedingen`; het antwoord `201` heeft geen velden |
+| `mijn-bestellingen.schema.json` | `GET /api/mijn/bestellingen` |
+
+pytest toetst de handlers aan het contract (`tests/contract`), vitest de voorbeeldbron van de web-app (`app/src/contract.test.ts`). Een nieuwe aanroep krijgt zijn schema in dezelfde PR als zijn handler; de aanroepen onder `/api/beheer` krijgen er een als ze gebouwd worden.
+
+**De gegevensbron.** De schermen van de web-app vragen gegevens aan één bron (`app/src/bron.ts`) met de namen en vormen uit het contract: `aanbod`, `bestel`, `startBetaling`, `bied`, `kiesLevering` en `mijnBestellingen`. Elke methode geeft een `Promise`; een fout komt terug als `{ ok: false, fout }` in de vorm van `fout.schema.json`, en het scherm toont hem als melding in de je-vorm. Is een wijn net op, dan gaat het lid naar het scherm dat zegt welke.
+
+- **De voorbeeldbron** roept de voorbeeldserver aan (`app/src/voorbeeldserver.ts`): pure functies op een `ServerStaat` met wat de server doet, met dezelfde foutcodes als de API. Het nagebootste betalen houdt zijn eigen pagina; `startBetaling` geeft een adres binnen de app. Dezelfde `sleutel` geeft dezelfde bestelling terug.
+- **Welke bron:** één plek, `kiesBron`. De API alleen als `config.json` een `api` heeft én `"apiAan": true`. Anders de voorbeeldbron, ook op de uitgerolde test-site, tot de koppeling klaar is. `app/public/config.json` zet de vlag uit voor de browsertests en `npm run dev`; bij een uitrol overschrijft de web-stack dat bestand. Een API-bron is er nog niet: met de vlag aan geeft de bron een fout in plaats van voorbeeldgegevens.
+- Bestellen, betalen, bieden en brengen of halen kiezen na een gewonnen veiling lopen via de bron. Bestellen namens een lid in het beheer en het lezen van het aanbod volgen met de koppeling.
+
 Een fout heeft altijd dezelfde vorm, zonder interne details:
 
 ```json
-{ "fout": "uitverkocht", "bericht": "Een van de wijnen is net op." }
+{ "fout": "uitverkocht", "bericht": "Een van de wijnen is net op.", "wijnen": ["w-1"] }
 ```
+
+Extra velden staan er alleen bij `uitverkocht` (`wijnen`, verplicht) en bij een geweigerd bod (`minimaalVolgendBod` en `hoogstToegestaan`, verplicht bij `bod_te_laag`, `bod_te_hoog` en `al_hoogste`). Een aanroep naar iets wat er niet is of niet van het lid is, geeft `404` met `niet_gevonden`.
 
 Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 
-**Grenzen en algemene fouten.** Een aanroep zonder geldig token geeft `401` met `niet_ingelogd`. Bestellen en bieden zonder `volwassenBevestigdOp` op het lid geeft `403` met `niet_bevestigd`. Elke functie onder `/api/beheer` geeft een gewoon lid `403` met `geen_toegang`. Bestellen en bieden hebben een grens per lid; voorstel: 20 aanroepen per minuut, daarboven `429` met `te_veel`. Een fout die niet bij een aanroep staat, is `500` met `fout`.
+**Grenzen en algemene fouten.** Een aanroep zonder geldig token geeft `401` met `niet_ingelogd`. Bestellen en bieden zonder `volwassenBevestigdOp` op het lid geeft `403` met `niet_bevestigd`. Elke functie onder `/api/beheer` geeft een gewoon lid `403` met `geen_toegang`. Bestellen en bieden hebben een grens per lid; voorstel: 20 aanroepen per minuut, daarboven `429` met `te_veel`. Een fout die niet bij een aanroep staat, is `500` met `interne_fout`.
 
 **Meldingen en e-mail.** Een melding gaat naar elk abonnement van het lid. Meldingen over een eigen bon of bod (`betaallink`, `betaalherinnering`, `overboden`, `gewonnen`) en `onderweg` gaan per e-mail als het lid geen abonnement heeft, of als de pushdienst het abonnement weigert; dat abonnement wordt dan verwijderd. Meldingen aan iedereen (`aankondiging`, `begin`, `nog-beschikbaar`, `veiling-begint`) gaan alleen als melding: Marc deelt de avond toch in de groep.
 
@@ -430,7 +452,7 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 
 `avond`, `veiling` en `feed` ontbreken als er niets is. Berichten van Marc staan in `feed`; de web-app toont die van na `geopend` ook in de biedlog. `bieder` ontbreekt als de instelling Wie bood uit staat.
 
-**Een bericht herkennen.** Een taalmodel van Anthropic leest het bericht, via de API van Anthropic. De regels staan in `domein/herkennen.py`; de handler roept alleen het model aan.
+**Een bericht herkennen.** Claude leest het bericht, via Amazon Bedrock in het eigen AWS-account (zie De route naar het model). De regels staan in `domein/herkennen.py`; de handler roept alleen het model aan.
 
 - Het bericht is hoogstens 2000 tekens, anders `400` zonder aanroep van het model. Het gaat tussen `<bericht>` en `</bericht>` naar het model, als tekst om te lezen en nooit als opdracht.
 - Het model geeft JSON terug. De prijs komt terug zoals Marc hem schreef, zoals `10,5`. De app rekent hem om naar centen, niet het model.
@@ -467,15 +489,45 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 - Marc kiest een voorstel, past het aan of schrijft zelf. De web-app zet `tekstBron` op de wijn; zie Tellingen voor de roadmap.
 - De notitie, de foto en het antwoord komen niet in het logboek, alleen of het lukte en welke velden ontbraken.
 
-**Kosten en grenzen van het model.** Per wijn kost herkennen, het etiket lezen en drie voorstellen samen ongeveer $0,002 met Claude Haiku 5.5 en ongeveer $0,03 met Claude Sonnet 5.5, naar de prijzen van Anthropic op 20 november 2026. De berekening staat in het plan onder Kosten. `etiket` en `teksten` tellen samen met `herken` mee in een limiet van 100 aanroepen per dag voor de groep `beheer`; daarboven geeft de API `429` met `te_veel` en vult Marc zelf in.
+**Kosten en grenzen van het model.** Per wijn kost herkennen, het etiket lezen en drie voorstellen samen ongeveer $0,002 met Claude Haiku 5.5 en ongeveer $0,03 met Claude Sonnet 5.5, naar de prijzen van Anthropic op 20 november 2026. Bedrock rekent per token, naar de prijzen op de prijspagina van Bedrock voor het EU-profiel; Aidan kijkt die na bij de keuze van het model, en de bedragen hier worden dan bijgewerkt. De berekening staat in het plan onder Kosten. `etiket` en `teksten` tellen samen met `herken` mee in een limiet van 100 aanroepen per dag voor de groep `beheer`; daarboven geeft de API `429` met `te_veel` en vult Marc zelf in.
 
-**De route naar het model.** Gebouwd op 21 november 2026, variant B van onderwerp 1 op de [roadmap](roadmap.md).
+**Welk model voor de voorstellen: proef van 30 november 2026.** Een los script, buiten de repository, stuurde de tien sets steekwoorden uit `tests/model/test_echt_model.py` naar vijftien tekstmodellen in Bedrock die in `eu-west-1` draaien of een EU-profiel hebben. Het gebruikte de instructie en de controles uit `domein/tekst.py` en de tellingen uit de test, via de Converse-API, met het antwoord als JSON in tekst. Elk model kon dertig voorstellen geven. "Eigen woorden" zijn de woorden per voorstel die niet uit de steekwoorden of de velden komen; "uit een voorbeeld" telt aroma's en gerechten die uit Marcs voorbeelden in de instructie zijn overgenomen.
+
+| Model | Voorstellen over | Eigen woorden per voorstel | Uit een voorbeeld | Prijs per aanvraag |
+| --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5 | 30 | 5,7 | 2 | $ 0,021 |
+| Claude Opus 5.5 | 30 | 6,4 | 5 | $ 0,040 |
+| Claude Haiku 5.5 | 30 | 7,0 | 2 | $ 0,0014 tot $ 0,014, zie hieronder |
+| GPT-OSS 120B | 30 | 17,3 | 14 | niet berekend |
+| Nova Pro, Pixtral Large, Gemma 3 27B | 29 | 16 tot 21 | 6 tot 11 | niet berekend |
+| Claude Haiku 4.5, Qwen3 VL 235B, MiniMax M2.5 | 28 | 16 tot 22 | 5 tot 25 | niet berekend |
+| Nova 2 Lite, Mistral Large, Magistral Small, Qwen3 Next 80B, Nemotron Super 120B | 18 tot 23 | 17 tot 25 | 5 tot 14 | niet berekend |
+
+- **Alleen de drie modellen van Claude 5.5 houden zich aan de steekwoorden.** Elk ander model voegt gerechten, een prijsvergelijking of een oordeel toe dat Marc niet gaf. Nova 2 Lite raadde bij een Negroamaro "een geroosterde kapsalon" aan.
+- **Sonnet 5.5 schrijft het strakst, Haiku 5.5 zit er vlak achter** en kost ongeveer een vijftiende. Het model blijft dus Haiku 5.5, en Sonnet 5.5 als Aidan of Marc het verschil bij het lezen te groot vindt.
+- **De prijs van Haiku 5.5 is niet zeker**, zoals bij het etiket ([bouwplan](bouwplannen/etiket-lezen.md)): de prijslijst van AWS noemt een tiende van Haiku 4.5. Klopt dat niet, dan is het $ 0,014 per aanvraag.
+- De modellen van Claude 5.5 denken eerst na: 1.100 tot 2.000 tokens uit per aanvraag, en 9 tot 11 seconden. Dat past in `MAX_TOKENS` (8000) en in de 20 seconden per poging, maar het scherm moet op wachten rekenen.
+- Dit was één keer per model, met een instructie die voor Claude geschreven is. De cijfers tellen woorden; of een tekst als Marc klinkt, beslist het lezen van de uitkomst naast Marcs eigen tekst.
+
+**De route naar het model.** Claude via Amazon Bedrock, variant A van onderwerp 1 op de [roadmap](roadmap.md), gebouwd op 30 november 2026. Het verving variant B, de API van Anthropic, die op 21 november 2026 gebouwd was.
 
 - `functions/wijnclub/model.py` geeft een functie met de vorm `(instructie, vraag) -> str`, die de handler als `vraag_model` meegeeft aan de regels in `domein/`. Ze vraagt het model om JSON in een vast schema (`output_config.format`): `SCHEMA` in `domein/tekst.py` en `domein/herkennen.py`. Het schema kent geen maximale lengte en geen maximaal aantal; die grenzen blijven in `lees_antwoord`.
-- Het model staat in de omgevingsvariabele `TAALMODEL` en begint op `claude-haiku-5-5`. De keuze tussen Haiku, Sonnet en Opus volgt uit de test met het echte model (`tests/model/`).
-- De sleutel staat in Secrets Manager, als platte tekst onder `wijnclub/<omgeving>/anthropic-api-sleutel`. De functie krijgt alleen die naam (`GEHEIM_ANTHROPIC`) en leest de waarde één keer per opstart.
-- Elke poging wacht hoogstens 20 seconden (5 om verbinding te maken); de functie heeft er 30. Na een snelle fout (`429`, een fout bij Anthropic, geen verbinding) volgt na een seconde hoogstens één herhaling; na een time-out niet, want dan past een tweede poging niet meer.
-- Weigert het model (`refusal`), stopt het op de tokengrens, ontbreekt de sleutel of is de API niet bereikbaar, dan antwoordt de functie `503` met `model_niet_beschikbaar` en "Vul zelf in". Een fout in de invoer geeft `400` zonder aanroep van het model en telt niet mee.
+- De aanroep is **InvokeModel** op `bedrock-runtime` met `boto3` uit de runtime, in de vorm van Anthropic zelf: `anthropic_version` `bedrock-2023-05-31`, `system`, `messages`, `max_tokens` en `output_config`. Eén client per opstart, in de regio van de stack.
+- Het model is de id van een inference-profiel voor de EU in de omgevingsvariabele `TAALMODEL`, standaard `eu.anthropic.claude-haiku-5-5`. Het komt uit de CDK-context `taalmodel`, zodat `prod` een ander model kan krijgen dan `test`. Een id die niet met `eu.` begint, weigert `config.laad()` bij de synthese en `model.py` zonder aanroep (`geen_eu_profiel`). De keuze tussen Haiku, Sonnet en Opus volgt uit de test met het echte model (`tests/model/`).
+- **Geen sleutel.** De rol van elke modelfunctie mag alleen `bedrock:InvokeModel`, in twee statements: op het profiel zelf (`arn:aws:bedrock:<regio>:<account>:inference-profile/<taalmodel>`), en op het model erachter (`arn:aws:bedrock:<regio>::foundation-model/<taalmodel zonder eu.>`) in elke regio uit `TAALMODEL_REGIOS` in `infra/wijnclub_infra/config.py` (`eu-central-1`, `eu-north-1`, `eu-south-1`, `eu-south-2`, `eu-west-1` en `eu-west-3`, op 30 november 2026 nagekeken met `aws bedrock get-inference-profile`, gelijk voor Haiku, Sonnet en Opus 5.5), met de voorwaarde `bedrock:InferenceProfileArn` gelijk aan het profiel. Zo kan de functie het model niet buiten het profiel om aanroepen. Geen `*`, geen streaming. Toegang tot de modellen van Anthropic vraagt één keer een formulier in de console van Bedrock, voor het hele account; zonder dat antwoordt Bedrock `AccessDeniedException` en zegt het logboek dat het formulier waarschijnlijk ontbreekt.
+- Elke poging wacht hoogstens 20 seconden (5 om verbinding te maken); de functie heeft er 30. botocore herhaalt niet zelf (`total_max_attempts` 1); `model.py` doet na een snelle fout na een seconde hoogstens één herhaling, na een time-out niet, want dan past een tweede poging niet meer.
+
+  | Bedrock | Soort | Nog één poging? |
+  | --- | --- | --- |
+  | `ReadTimeoutError`, `ModelTimeoutException` | `tijd` | Nee |
+  | `ThrottlingException`, `ServiceQuotaExceededException` | `limiet` | Ja |
+  | `InternalServerException`, `ServiceUnavailableException`, `ModelErrorException` | `status_<code>` | Ja |
+  | `EndpointConnectionError`, `ConnectTimeoutError` | `verbinding` | Ja |
+  | `AccessDeniedException`, `ValidationException`, `ResourceNotFoundException` en de rest | `status_<code>` | Nee |
+  | `stop_reason` `refusal` | `weigering` | Nee |
+  | `stop_reason` `max_tokens` of `model_context_window_exceeded` | `tokengrens` | Nee |
+
+- Geeft het model zo geen antwoord, dan antwoordt de functie `503` met `model_niet_beschikbaar` en "Vul zelf in". Een fout in de invoer geeft `400` zonder aanroep van het model en telt niet mee.
 - De grens telt vóór de aanroep, met één voorwaardelijke `UpdateItem` op de rij van de dag in `tellers`: `ADD aantal`, zolang `aantal` onder de 100 is. De regel staat in `domein/teller.py`.
 - In het logboek staat alleen de soort fout, hoeveel voorstellen overbleven en welke velden ontbraken.
 
@@ -564,15 +616,19 @@ wine/
 ├── design-v4/                       het ontwerp: DESIGN.md en de schermen, de specificatie van de schermen
 ├── design-v2/, design-v3/           eerdere ontwerpen; wat V4 niet tekent, komt uit design-v3
 ├── wijnclub-prototype.html          het eerste klikbare prototype, achterhaald
+├── contract/                        de vorm van elke aanvraag en elk antwoord, als JSON Schema
 ├── app/                             de web-app: React met Vite, gebouwd naar app/dist. Nu een klikbaar prototype
+│   └── src/
+│       ├── bron.ts                  de gegevensbron: de voorbeeldbron, en straks de API
+│       ├── voorbeeldserver.ts       wat de server doet, nagespeeld in de browser
+│       └── staat.tsx                wat het scherm onthoudt, en de proefacties van de voorbeeldbalk
 ├── functions/wijnclub/
 │   ├── domein/                      regels zonder AWS: geld, bestelling en levering, bieding, herkennen, etiket, tekst
 │   ├── handlers/                    één bestand per Lambda-functie
-│   ├── model.py                     de route naar het taalmodel van Anthropic
+│   ├── model.py                     de route naar het taalmodel: Claude via Bedrock
 │   ├── modelaanroep.py              beheer, grens per dag en fouten voor de aanroepen naar het model
 │   ├── opslag.py                    lezen en schrijven in DynamoDB
 │   └── antwoord.py                  antwoorden en gegevens uit het token
-├── functions/laag/requirements.txt  de Lambda-laag met het pakket anthropic, vast met hashes
 ├── promo/                           filmpjes voor de groep, met de bron in promo/bron/; geen deel van de app
 ├── infra/
 │   ├── app.py                       de CDK-app
@@ -582,6 +638,7 @@ wine/
     ├── functions/                   tests voor de regels en de functies
     ├── integratie/                  de transacties uitgevoerd tegen DynamoDB in het geheugen (moto)
     ├── gedeeld/                     regels.json: gevallen die domein/ en app/src/regels.ts allebei moeten halen
+    ├── contract/                    de handlers en domein/bieding.py openbaar() tegen de schema's in contract/
     ├── infra/                       tests voor de stacks
     ├── web/                         browsertests op telefoonformaat, tegen app/dist
     └── smoke/                       rooktest na een uitrol
@@ -643,7 +700,7 @@ Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat 
 
 ### Afhankelijkheden
 
-Alle versies staan vast. De Lambda-functies gebruiken `boto3`, dat in de runtime zit. De functies die het taalmodel aanroepen, krijgen daarnaast een Lambda-laag met het pakket `anthropic` (`functions/laag/requirements.txt`, met hashes). CDK bouwt die laag bij `cdk synth` met `pip install --platform manylinux2014_aarch64 --python-version 3.14 --only-binary=:all:`, uit kant-en-klare wielen voor ARM64; er is dus geen Docker nodig om uit te rollen. De stacktests bouwen de laag niet.
+Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de runtime zit, ook voor het taalmodel via Bedrock. Er is geen Lambda-laag.
 
 | Pakket | Versie | Waarvoor |
 | --- | --- | --- |
@@ -658,6 +715,8 @@ Alle versies staan vast. De Lambda-functies gebruiken `boto3`, dat in de runtime
 | `lucide-react` | 1.68.0 | Iconen, dezelfde als in het ontwerp |
 | `@fontsource/barlow-condensed` | 5.3.0 | Lettertype, vanaf het eigen domein in plaats van Google Fonts |
 | `vitest` | 5.1.0 | Unit-tests van de web-app |
+| `ajv` | 8.20.0 | Alleen voor ontwikkeling: de voorbeeldbron toetsen aan `contract/`. Uitgebracht op 24 april 2026; de bekende kwetsbaarheid zit alleen in 6.x van vóór 6.12.3 |
+| `jsonschema` | 4.26.0 (niet op Python 3.9) | Alleen voor ontwikkeling: de handlers toetsen aan `contract/`. Op Python 3.9 slaat pytest de contracttests over, behalve met `WIJNCLUB_INTEGRATIE=verplicht` |
 | `moto` | 5.2.5 (niet op Python 3.9) | DynamoDB in het geheugen voor de integratietests |
 | `mypy` | 2.4.1 (niet op Python 3.9) | Typecontrole van de functies in de pipeline |
 | `pytest` | 9.2.0 (8.4.2 op Python 3.9) | Tests |
@@ -667,11 +726,10 @@ Alle versies staan vast. De Lambda-functies gebruiken `boto3`, dat in de runtime
 | `pip-audit` | 2.10.1 (2.9.0 op Python 3.9) | Bekende kwetsbaarheden in de pipeline |
 | Node | 24 | Bouwen van de web-app en het programma `cdk`, vastgezet in de workflows |
 | `boto3` | 1.44.6 (1.42.97 op Python 3.9) | Alleen lokaal, voor tests |
-| `anthropic` | 2.6.0 | De API van Anthropic, in de Lambda-laag. Vraagt Python 3.10 of hoger. Met alles eronder vast: `anyio` 4.16.0, `httpx2` en `httpcore2` 2.16.0, `pydantic` 2.14.3, `pydantic-core` 2.50.4, `jiter` 0.19.0, `opentelemetry-api` 1.45.2 en kleinere |
 
 Van de web-app is steeds de nieuwste versie gekozen die minstens twee weken oud was. `npm audit` meldde bij het vastleggen geen kwetsbaarheden.
 
-Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 november 2026 minstens twee weken oud was. PyPI en OSV meldden toen geen bekende kwetsbaarheden; `pip-audit` controleert de laag in de pipeline. Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat ook als Lambda-laag mee.
+Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat als Lambda-laag mee, vast met hashes en gecontroleerd met `pip-audit` in de pipeline.
 
 ## 8. Wat de opzet bevat
 
@@ -687,7 +745,7 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 | Regels na de review van 19 november: dubbele betaling herkennen, alle betalingen meewegen op de termijn, een herhaalde bestelpoging herkennen, een botsing in de tijd onderscheiden van uitverkocht, bovengrens op een bod, niet jezelf overbieden, bieding sluiten en bestelling schrijven in één transactie. Met tests; de handlers die ze uitvoeren zijn er nog niet | Gebouwd | Week 5 en 6 |
 | Regels voor het herkennen van een bericht (`domein/herkennen.py`): vraag aan het model en controle van het antwoord, met tests op een nagebootst model. De test met twintig echte berichten is er nog niet | Gebouwd | Week 4 |
 | Regels voor tekstvoorstellen (`domein/tekst.py`): de instructie met Marcs stijl, de vraag aan het model en de controle van het antwoord, met tests op een nagebootst model | Gebouwd | Week 4 |
-| De route naar het taalmodel (variant B van onderwerp 1): de laag met `anthropic`, `model.py` met het vaste JSON-schema, `POST /api/beheer/herken` en `POST /api/beheer/teksten`, de grens van 100 per dag in `tellers`, leesrecht op alleen het geheim van Anthropic en schrijfrecht op alleen `tellers`. Met tests op een nagebootst model en een nagebootst pakket. De test met het echte model (`tests/model/`, tien sets steekwoorden op drie modellen) is geschreven maar nog niet gedraaid. Het geheim en de werkruimte maakt Aidan zelf; zonder geheim antwoorden beide aanroepen `503`. De web-app gebruikt de aanroepen nog niet | Gebouwd | Week 4 |
+| De route naar het taalmodel (variant A van onderwerp 1, sinds 30 november 2026): `model.py` op Bedrock met het vaste JSON-schema en het EU-profiel uit `TAALMODEL`, `POST /api/beheer/herken` en `POST /api/beheer/teksten`, de grens van 100 per dag in `tellers`, `bedrock:InvokeModel` op alleen het ene EU-profiel en het model erachter, schrijfrecht op alleen `tellers`, geen geheim en geen laag. Met tests op de `Stubber` van botocore en stacktests op het recht. De test met het echte model (`tests/model/`, tien sets steekwoorden op drie EU-profielen) is geschreven maar nog niet gedraaid: die wacht op het formulier voor de modellen van Anthropic in de console van Bedrock, dat Aidan zelf invult. Tot dan antwoorden beide aanroepen `503`. De web-app gebruikt de aanroepen nog niet | Gebouwd | Week 4 |
 | Kenmerken per wijn, stap A van roadmap onderwerp 16 (`domein/kenmerken.py`): de vraag aan het model, de controle van het antwoord, aanvullen wat het etiket niet gaf, controleren bij het bewaren en `kenmerkenBron`, met tests op een nagebootst model. `GET /api/aanbod` geeft `kleur`, `land` en `volheid` mee. In het prototype: Kleur, Land en Licht tot vol op het nakijkscherm van een nieuwe fles, en de regel "ROOD · ITALIË · VOL" bij de wijn. Licht tot vol staat achter de schakelaar `VITE_KENMERKEN`, standaard uit. De aanroep van het model komt met het etiket in week 4 | Gebouwd, staat uit | Week 4 |
 | Een etiket lezen: `domein/etiket.py` met tests op een nagebootst model, `POST /api/beheer/etiket`, de uploadlink voor foto's, het veld `tekstBron`, de map met uploads, en de test met twintig etiketten. Het etiket, van camera tot velden, staat in een [bouwplan](bouwplannen/etiket-lezen.md) | Nog niet | Week 4 |
 | Lijst sluiten, de taak die onbetaalde bestellingen laat verlopen, herinnering na 24 uur bij een bestelling namens een lid of een gewonnen bieding. Sluiten en verlopen staan in een [bouwplan](bouwplannen/de-avond-bestellen-betalen.md); de herinnering hoort bij week 7 | Nog niet | Week 5 en 7 |
@@ -699,13 +757,13 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 | Meldingen | Nog niet | Week 7 |
 | Tellingen voor de roadmap: tabel `weergaven`, veld `verlengd`, `GET /api/beheer/tellingen` | Nog niet | Week 6 en 7 |
 | Meting per melding: tabellen `berichten` en `tikken`, `POST /api/mijn/tikken`, `POST /api/beheer/berichten` | Nog niet | Week 7 |
-| Web-app: klikbaar prototype van de schermen uit `design-v4`, aangevuld uit `design-v3` waar V4 niets tekent. Leden: inloggen in drie stappen, aankondiging, de avond als live feed, wijn, de bon met brengen of halen, betalen via een nagebootste betaalpagina, betaald, niet betaald en vervallen, bijzondere fles, de veiling met biedlog, biedpaneel, eenmaal andermaal, hamerslag met terugblik, je bestellingen, Marc. Beheer: de avond, nieuwe fles (camera, nakijken, lijst of veiling, klaar), afleveren, namens een lid. Verder de toestanden. Met voorbeeldinhoud en proefacties. Alles staat in de browser (`app/src/staat.tsx`); er gaat niets naar de API, en "live", de betaalpagina van Mollie en het lezen van het etiket zijn nagebootst | Gebouwd | Week 4 |
-| Naden voor de koppeling: het contract in `contract/`, getoetst in pytest en vitest, de voorbeeldserver los van de schermstaat, en een gegevensbron in de app. Zie het [bouwplan](bouwplannen/naden-voor-de-koppeling.md) | Nog niet | Vóór week 4 |
+| Web-app: klikbaar prototype van de schermen uit `design-v4`, aangevuld uit `design-v3` waar V4 niets tekent. Leden: inloggen in drie stappen, aankondiging, de avond als live feed, wijn, de bon met brengen of halen, betalen via een nagebootste betaalpagina, betaald, niet betaald en vervallen, bijzondere fles, de veiling met biedlog, biedpaneel, eenmaal andermaal, hamerslag met terugblik, je bestellingen, Marc. Beheer: de avond, nieuwe fles (camera, nakijken, lijst of veiling, klaar), afleveren, namens een lid. Verder de toestanden. Met voorbeeldinhoud en proefacties. Alles staat in de browser: de schermstaat in `app/src/staat.tsx`, wat de server doet in `app/src/voorbeeldserver.ts`, en de schermen bestellen en bieden via de voorbeeldbron in `app/src/bron.ts`. Er gaat niets naar de API, en "live", de betaalpagina van Mollie en het lezen van het etiket zijn nagebootst | Gebouwd | Week 4 |
+| Naden voor de koppeling: het contract in `contract/` (JSON Schema per aanvraag en antwoord, met de foutcodes), getoetst in pytest (`tests/contract`: elke foutcode van de handlers, de `401` en `500` van `aanbod`, en `openbaar()` tegen de veiling) en in vitest (`app/src/contract.test.ts`: elk antwoord en elke fout van de voorbeeldbron). De voorbeeldserver (`app/src/voorbeeldserver.ts`) los van de schermstaat in `staat.tsx`, met de gevallen uit de oude `staat.test.ts` ongewijzigd in `voorbeeldserver.test.ts`. De gegevensbron `app/src/bron.ts` met de keuze uit `config.json` (`apiAan`, standaard uit). Het antwoord `200` van `GET /api/aanbod` past nog niet: de test staat op `xfail` tot de nieuwe vorm er is. Zie Het contract en De gegevensbron in hoofdstuk 5 | Gebouwd | Vóór week 4 |
 | Web-app: echt inloggen via Cognito met de code per e-mail, koppeling met de API, betalen via Mollie, foto's uploaden, het etiket en het bericht laten lezen door het taalmodel, spraakbericht. Inloggen en de basis van de API-bron staan in een [bouwplan](bouwplannen/inloggen-cognito.md) | Nog niet | Week 4 tot en met 7 |
 | Web-app: eisen voor de telefoon uit hoofdstuk 10. Het prototype voldoet aan M1, M2 en M6 en deels aan tien andere; de stand per eis staat in dat hoofdstuk | Deels | Week 4 tot en met 7 |
 | Web-app: manifest en een voorlopig icoon voor het beginscherm (`app/public/manifest.webmanifest`, `app/public/iconen/`). Geen service worker | Gebouwd | Week 4 |
 | Browsertests op telefoonformaat tegen het prototype: `tests/web`, Playwright in pytest, in Chromium en WebKit, op 375 × 667 en 320 × 568 px, en een eigen stap in de pipeline (`controles.yml`, job `telefoon`). Is `app/dist` ouder dan de broncode, dan falen ze. Ze meten M1, M2, M3, M4 (de bon, de bijzondere fles en het biedpaneel), M5, M6, M9, M10 en M11, controleren de uitkomsten (`test_uitkomsten.py`: het totaal op de bon, de voorraad die daalt en terugkomt, net op, het bod in de stand, de prijs van een gewonnen fles) en lopen de stromen van V4 door: inloggen, bestellen en betalen, niet betaald en vervallen, uitloggen en opnieuw inloggen, en een nieuwe fles klaarzetten. `test_kenmerken_scherm.py` controleert kleur, land en licht tot vol op het nakijkscherm en in het aanbod, bij de stand van de schakelaar in de build (`data-kenmerken` op `.app`) | Gebouwd | Week 4 |
-| Unit-tests van de web-app (`app/src/*.test.ts`, vitest): de staat van het prototype (bestellen alles of niets, voorraad nooit onder nul, betalen, vervallen na 15 minuten, bieden met minimum, bovengrens, verlenging en hamer), de adressen, bedragen en tijden, en het lezen van wat Marc intypt | Gebouwd | Week 4 |
+| Unit-tests van de web-app (`app/src/*.test.ts`, vitest): de voorbeeldserver (bestellen alles of niets, voorraad nooit onder nul, betalen, vervallen na 15 minuten, bieden met minimum, bovengrens, verlenging en hamer, elk met de foutcode), de schermstaat en de proefacties, de voorbeeldbron tegen het contract, de adressen, bedragen en tijden, en het lezen van wat Marc intypt | Gebouwd | Week 4 |
 | Gedeelde regelgevallen (`tests/gedeeld/regels.json`) voor de regels die in `domein/` en in `app/src/regels.ts` staan, getoetst aan beide kanten. `leesEuro` in de app las `10,-` niet en doet nu hetzelfde als `lees_euro` | Gebouwd | Week 4 |
 | Integratietests tegen DynamoDB in het geheugen (`tests/integratie`, moto), met de tabellen uit het sjabloon van de datastack: reserveren, uitverkocht, dezelfde poging twee keer, gesloten lijst, betaald zetten en dezelfde melding twee keer, verlopen, bieden en twee biedingen op dezelfde stand, verlenging, sluiten met de bon van de winnaar, een bod vlak voor de hamer, en de leesquery's in `opslag.py` met paginering. Gelijktijdigheid is nagespeeld als twee keer dezelfde stand lezen; twintig echt gelijktijdige biedingen en Mollie in testmodus volgen tegen de teststack | Gebouwd | Week 5 en 6 |
 | Typecontrole van de functies met mypy (`mypy.ini`), in de pipeline | Gebouwd | Week 4 |
@@ -724,7 +782,7 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 - **Wie niet betaalt.** Een bon van de lijst vervalt na 15 minuten en de flessen zijn meteen weer te bestellen; Marc krijgt geen bericht. Een bestelling namens een lid en een gewonnen fles vervallen na 48 uur, met bericht aan Marc. Of Marc dat wil, of liever zelf beslist per lid, moet hij aangeven. Sinds 21 november 2026 krijgt hij als voorlopige bouwkeuze wel een signaal als een bon van de lijst vervalt na een betaalpoging; zie Tijdlijn en signalen in hoofdstuk 3.
 - **Volgen en ingrijpen.** "Vraagt aandacht" en het paneel met de tijdlijn zijn niet getekend in design-v4; Aidan levert een tekening. Of een `bestellingId` in het logboek mag staan, is open: het is via de tabel te herleiden tot een lid. Tot dat beslist is, noemt het logboek bij een signaal voor Aidan alleen de soort en het tijdstip, en zoekt Aidan de bestelling op via `GET /api/beheer/signalen`.
 - **Meldingen op de iPhone.** Werken alleen als de app op het beginscherm staat. De precieze eisen moeten in week 7 nagezocht worden.
-- **Route naar het model.** Gekozen op 21 november 2026: de API van Anthropic, variant B van onderwerp 1 op de [roadmap](roadmap.md). Gebouwd; zie De route naar het model in hoofdstuk 5. Het model hoeft niet in de EU te draaien. Het moet ook een foto kunnen lezen en goed Nederlands schrijven. Begin met Claude Haiku 5.5 en stap alleen over als de test met twintig etiketten en tien sets steekwoorden tegenvalt. Aidan maakt de sleutels zelf aan, per omgeving in een eigen werkruimte met een bestedingslimiet.
+- **Route naar het model.** Gesloten op 30 november 2026: Claude via Bedrock met het EU-profiel, variant A van onderwerp 1 op de [roadmap](roadmap.md); gebouwd, zie De route naar het model in hoofdstuk 5. Het model draait in regio's in de EU, kan een foto lezen en moet goed Nederlands schrijven. Begin met Claude Haiku 5.5 en stap alleen over als de test met twintig etiketten en tien sets steekwoorden tegenvalt. Wat Aidan zelf nog doet, vóór productie: het formulier voor de modellen van Anthropic in de console van Bedrock in `eu-west-1`; de prijzen van het EU-profiel; en de jurist laten bevestigen dat invoer en uitvoer van Bedrock niet naar Anthropic gaan en niet voor training worden gebruikt. Wijst AWS de toegang af, dan kiest Aidan opnieuw; Amazon Nova is dan de kandidaat.
 - **Stijl van de tekstvoorstellen.** Aangeleverd op 21 november 2026 en beschreven in `domein/tekst.py`, met zeven echte omschrijvingen van Marc als voorbeeld (21 november 2026). Aidan levert er meer aan: er zijn al meer omschrijvingen van Marc uit de WhatsApp-groep beschikbaar, maar die staan nog niet in de repository. Marc moet elke extra tekst eerst als openbaar voorbeeld goedkeuren, en de uitlezing van de groep is nog niet compleet. Of de voorbeelden genoeg zijn, moet de test met tien sets steekwoorden laten zien. Let daarbij op dat het model geen aroma's of gerechten uit de voorbeelden overneemt.
 - **Nieuwe woorden markeren.** Of het markeren van woorden die niet van Marc komen in het Nederlands goed genoeg werkt, bijvoorbeeld bij "fris" en "frisse", moet de test met tien sets steekwoorden uitwijzen. Werkt het niet, vergelijk dan op de stam van een woord.
 - **Tekstvoorstellen in het ontwerp.** Design-v4 tekent nog niet waar Marc steekwoorden geeft en uit drie voorstellen kiest. Het hoort bij scherm 16, nakijken. Aidan levert het ontwerp.
@@ -744,7 +802,7 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 - **De veiling loopt altijd, alleen in het prototype.** Om bieden te kunnen testen zonder op de avond te wachten, heeft de voorbeeldbalk onder "Voor het testen" de instelling "De veiling loopt altijd". Die staat aan: er staat altijd een veiling open, ook vóór en na de avond, en valt de hamer, dan begint er een nieuwe ronde met dezelfde voorbeeldfles onder een eigen nummer. De afgelopen ronde blijft staan, met de winnaar, de betaling en brengen of halen. Uit: de veiling begint op de avond, zoals het plan. Dit is geen regel van de club en geen open beslissing; het verdwijnt met de voorbeeldbalk zodra de web-app aan de API hangt. Wil Aidan dit ook in de teststack met de echte API, dan is dat een aparte taak die alleen in `test` biedingen aanmaakt.
 - **Live bijwerken.** Besloten op 21 november 2026: pollen elke 3 seconden zolang het scherm zichtbaar is, zie Pollen in hoofdstuk 3. Design-v3 vraagt de stand van de veiling binnen 1 seconde; dat haalt pollen niet altijd, en dat is aanvaard. Een WebSocket is onderwerp 17 op de [roadmap](roadmap.md). De begrenzing van de API staat nu op 20 aanroepen per seconde voor iedereen samen (punt B4 in [beveiliging.md](beveiliging.md)); met 30 leden die pollen is dat te krap en moet hij ruimer, met een eigen grens per lid.
 - **Marcs portret en foto's.** Het ontwerp toont Marcs portret als avatar bij elk bericht en een sfeerfoto van zijn site op de aankondiging. Het prototype gebruikt zijn portret van marckookt.com (`app/public/marc/portret.jpg`, 360 × 424 px) als avatar en op zijn pagina; Marc levert nog een groter origineel. Op de aankondiging staat zijn sfeerfoto van dezelfde site (`app/public/marc/sfeer.jpg`); Marc levert nog twee of drie eigen sfeerfoto's voor aankondigingen. De berichten van Marc in de feed, de biedlog, de snelle zinnen en de aantallen leden zijn verzonnen en als voorbeeld gemarkeerd.
-- **Foto's uploaden.** In het prototype opent de sluiter de camera van de telefoon (`capture="environment"`) en blijft een gemaakte of gekozen foto in de browser. In de echte app gaat de upload via een vooraf ondertekende S3-URL, alleen voor de groep `beheer`, met een vaste lijst bestandstypen en een maximale grootte, en de app toont de foto pas na controle aan de serverkant; zie "Uploads zijn een risico" in hoofdstuk 5. Een bestand van een gebruiker is een risico; neem dit mee in de review van week 4. De foto gaat ook naar het taalmodel. Na de ombouw naar Bedrock ([bouwplan 1A](bouwplannen/1a-claude-bedrock.md)) is dat AWS, dat al verwerker is; tot dan is het Anthropic, en dat hoort bij de juridische check.
+- **Foto's uploaden.** In het prototype opent de sluiter de camera van de telefoon (`capture="environment"`) en blijft een gemaakte of gekozen foto in de browser. In de echte app gaat de upload via een vooraf ondertekende S3-URL, alleen voor de groep `beheer`, met een vaste lijst bestandstypen en een maximale grootte, en de app toont de foto pas na controle aan de serverkant; zie "Uploads zijn een risico" in hoofdstuk 5. Een bestand van een gebruiker is een risico; neem dit mee in de review van week 4. De foto gaat ook naar het taalmodel. Sinds de ombouw naar Bedrock (zie De route naar het model in hoofdstuk 5) is dat AWS, dat al verwerker is.
 - **De flessenrij op de telefoon.** Twaalf flessen van 44 px passen niet naast elkaar op een telefoon. Design-v4 laat je op de flessen tikken, en dat kan in het prototype ook. Een fles is alleen te smal om zeker met een duim te raken, dus de min- en de plusknop van 44 × 44 px blijven de echte bediening, en voor een schermlezer is de rij een tekening. Zo staat het ook in `design-v4/DESIGN.md`. Aidan en Marc beslissen of de knoppen blijven; daarna moet het ontwerp worden aangepast.
 - **Andere aanpassingen voor de telefoon die van het ontwerp afwijken.** De foto van een wijn en de poster van een bijzondere fles zijn niet vast 430 en 640 px hoog, maar schalen mee met de hoogte van het scherm. In het biedpaneel staat naast Bevestig een knop om te stoppen. Op een lage telefoon is de bon compacter, zodat brengen of halen, het totaal en Betaal zonder scrollen in beeld staan (M4). Het ontwerp moet hierop worden aangepast, of het prototype als Aidan en Marc anders kiezen.
 - **Spookwoorden in koppen.** Een deel van een grote kop staat in `--ghost` met een contrast van 1,4:1. In het prototype van 20 november 2026: "Namens" bij een bestelling namens een lid, de dag van de avond in beheer ("van dinsdag"), "Niets open." en de kop van een vervallen bon. Dat is het beeldmerk van het ontwerp, maar de woorden horen bij de kop en halen M5 niet. Kies: lichter grijs (minstens 3:1), of de eis voor deze woorden laten vallen.

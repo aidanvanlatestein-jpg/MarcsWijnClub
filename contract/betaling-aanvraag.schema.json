@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/betaling-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/mijn/betalingen",
+  "type": "object",
+  "properties": {
+    "bestellingId": { "$ref": "gedeeld.schema.json#/$defs/tekst" }
+  },
+  "required": ["bestellingId"],
+  "additionalProperties": false
+}

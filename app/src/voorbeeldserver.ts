@@ -1,0 +1,564 @@
+// De voorbeeldserver: wat de server zou doen, los van wat het scherm onthoudt. Pure functies op een
+// ServerStaat, zonder React en zonder de browser. Elke functie geeft { staat, antwoord } of { staat, fout }
+// terug, met de foutcodes uit hoofdstuk 5 van docs/bouwspecificatie.md en contract/fout.schema.json.
+// Een fout laat de staat precies zoals hij was: alles of niets, zoals de transactie in DynamoDB.
+//
+// Daarnaast kan een functie een melding geven: wat de server het ingelogde lid als pushmelding zou sturen
+// ("Je bent overboden", "Je hebt gewonnen"). Het scherm toont die; de voorbeeldserver onthoudt hem niet.
+//
+// De regels die ook in functions/wijnclub/domein staan, komen uit regels.ts, zodat de gedeelde gevallen in
+// tests/gedeeld/regels.json blijven gelden. De vorm naar buiten (het contract) maakt bron.ts.
+import type { Bestelling, Bieding, Fase, FeedItem, LeverSoort, Lijst, LogItem, Regel, Wijn } from './types'
+import { euro, tijd, tijdvak } from './opmaak'
+import { betaalVoor, hoogsteToegestaneBod, nieuweEindtijd, plus, totaal } from './regels'
+import { voorbeeldBiedingen, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
+
+/** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
+export const LID = voorbeeldLid.lidId
+
+export const MINUUT = 60_000
+export const UUR = 60 * MINUUT
+/** De veiling begint een half uur na het begin van de avond, de hamer valt een uur later. */
+export const VEILING_NA_BEGIN = 30 * MINUUT
+export const VEILING_DUUR = 60 * MINUUT
+
+export interface LijstStaat extends Lijst {
+  /** Open: er kan besteld worden zodra een wijn op tafel staat. */
+  status: 'open' | 'gesloten'
+  geslotenOp?: string
+  fase: Fase
+  /** Begin van de avond, zoals 19:30. */
+  begin: string
+  /** Wanneer de veiling begint als Marc niet eerder op NU STARTEN tikt. */
+  veilingBegin: string
+  aankondigingOp: string
+}
+
+export interface BiedingStaat extends Bieding {
+  /** Het laatste bod van het ingelogde lid. */
+  mijnBod?: number
+  /** Wanneer de zaal openging. Leeg: de veiling is nog niet begonnen. */
+  geopend?: string
+  /** Biedingen en berichten van Marc, oudste eerst. */
+  biedlog: LogItem[]
+}
+
+/** Een pushmelding aan het ingelogde lid. */
+export interface Melding {
+  kop: string
+  tekst: string
+}
+
+/** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
+export interface ServerStaat {
+  lijst: LijstStaat
+  biedingen: BiedingStaat[]
+  bestellingen: Bestelling[]
+  feed: FeedItem[]
+  volgendeBon: number
+  volgendId: number
+  /** Het lid koos "herinner mij" voor de aangekondigde avond. */
+  herinnering: boolean
+}
+
+export const SERVER_VELDEN = ['lijst', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering'] as const
+
+/** De foutcodes die de voorbeeldserver geeft; contract.test.ts toetst dat ze in contract/fout.schema.json staan. */
+export const FOUTCODES = [
+  'niet_gevonden', 'interne_fout',
+  'ongeldige_regels', 'onbekende_levering', 'levering_niet_aangeboden',
+  'uitverkocht', 'niet_op_tafel', 'avond_dicht',
+  'niet_open', 'niet_betaald', 'al_afgeleverd',
+  'bod_te_laag', 'bod_te_hoog', 'al_hoogste', 'bieding_gesloten',
+] as const
+
+export type FoutCode = (typeof FOUTCODES)[number]
+
+/** Een fout in de vorm van contract/fout.schema.json. */
+export interface Fout {
+  fout: FoutCode
+  bericht: string
+  /** Bij uitverkocht: de wijnen die op zijn. */
+  wijnen?: string[]
+  /** Bij een geweigerd bod. */
+  minimaalVolgendBod?: number
+  hoogstToegestaan?: number
+}
+
+export type Uitvoer<T = undefined, S extends ServerStaat = ServerStaat> =
+  | { staat: S; antwoord: T; fout?: undefined; melding?: Melding }
+  | { staat: S; fout: Fout; antwoord?: undefined; melding?: undefined }
+
+function gelukt<T, S extends ServerStaat>(staat: S, antwoord: T, melding?: Melding): Uitvoer<T, S> {
+  return melding ? { staat, antwoord, melding } : { staat, antwoord }
+}
+
+function mislukt<T, S extends ServerStaat>(staat: S, fout: FoutCode, bericht: string, extra: Partial<Fout> = {}): Uitvoer<T, S> {
+  return { staat, fout: { fout, bericht, ...extra } }
+}
+
+// ---- Tijd ----
+
+export function iso(moment: Date): string {
+  return moment.toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
+/** Het eerstvolgende hele of halve uur dat minstens een kwartier weg is. Zo blijft het voorbeeld actueel. */
+function volgendHalfUur(nu: Date): string {
+  const d = new Date(nu.getTime() + 15 * MINUUT)
+  d.setUTCSeconds(0, 0)
+  const m = d.getUTCMinutes()
+  if (m > 30) d.setUTCHours(d.getUTCHours() + 1, 0)
+  else if (m > 0) d.setUTCMinutes(30)
+  return iso(d)
+}
+
+export function heleMinuut(utc: string): string {
+  const d = new Date(utc)
+  d.setUTCSeconds(0, 0)
+  return iso(d)
+}
+
+/** Brengen twee dagen na de avond, ophalen vier dagen erna. Zo blijft het voorbeeld actueel. */
+function leveringNa(begin: string): Lijst['levering'] {
+  const dag = (n: number, uur: number) => {
+    const d = new Date(plus(begin, n * 24 * UUR))
+    d.setUTCHours(uur, 0, 0, 0)
+    return iso(d)
+  }
+  const halen = voorbeeldLijst.levering.halen
+  return {
+    brengen: { van: dag(2, 17), tot: dag(2, 19) },
+    ...(halen && { halen: { ...halen, van: dag(4, 9), tot: dag(4, 11) } }),
+  }
+}
+
+/** Een aangekondigde avond die om het volgende halve uur begint, met de voorbeeldwijnen en de veiling. */
+export function beginServer(): ServerStaat {
+  const nu = iso(new Date())
+  const begin = volgendHalfUur(new Date())
+  return {
+    lijst: {
+      ...voorbeeldLijst,
+      levering: leveringNa(begin),
+      wijnen: voorbeeldLijst.wijnen.map((w) => ({ ...w })),
+      openVan: begin,
+      openTot: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR + 30 * MINUUT),
+      status: 'open',
+      fase: 'aangekondigd',
+      begin,
+      veilingBegin: plus(begin, VEILING_NA_BEGIN),
+      aankondigingOp: heleMinuut(plus(nu, -5 * UUR)),
+    },
+    biedingen: voorbeeldBiedingen.map((b) => ({ ...b, eindtijd: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR), biedlog: [] })),
+    bestellingen: [],
+    feed: [],
+    volgendeBon: 144,
+    volgendId: 1,
+    herinnering: false,
+  }
+}
+
+// ---- Opzoeken ----
+
+export function bonNummer(n: number): string {
+  return String(n).padStart(4, '0')
+}
+
+export function zoekWijn(s: ServerStaat, wijnId: string): Wijn | undefined {
+  return s.lijst.wijnen.find((w) => w.wijnId === wijnId)
+}
+
+export function zoekBieding(s: ServerStaat, wijnId: string): BiedingStaat | undefined {
+  return s.biedingen.find((b) => b.wijnId === wijnId)
+}
+
+export function zoekBestelling(s: ServerStaat, bestellingId: string): Bestelling | undefined {
+  return s.bestellingen.find((b) => b.bestellingId === bestellingId)
+}
+
+/** De veiling die nu loopt: open en de zaal is open. */
+export function lopendeVeiling(s: ServerStaat): BiedingStaat | undefined {
+  return s.biedingen.find((b) => b.biedingStatus === 'open' && b.geopend)
+}
+
+/** De veiling van deze avond: de eerste bieding die nog open is, anders de laatste. */
+export function veilingVanAvond(s: ServerStaat): BiedingStaat | undefined {
+  return s.biedingen.find((b) => b.biedingStatus === 'open') ?? s.biedingen.at(-1)
+}
+
+export interface Levermoment {
+  soort: LeverSoort
+  /** "Donderdag tussen 18:00 en 20:00" */
+  wanneer: string
+  waar?: string
+}
+
+/** Wat Marc deze avond aanbiedt, in zijn volgorde: brengen, dan halen. */
+export function levermomenten(s: ServerStaat): Levermoment[] {
+  const { brengen, halen } = s.lijst.levering
+  const uit: Levermoment[] = []
+  if (brengen) uit.push({ soort: 'brengen', wanneer: tijdvak(brengen.van, brengen.tot) })
+  if (halen) uit.push({ soort: 'halen', wanneer: tijdvak(halen.van, halen.tot), waar: halen.waar })
+  return uit
+}
+
+export function levermoment(s: ServerStaat, soort: LeverSoort | null): Levermoment | undefined {
+  return levermomenten(s).find((l) => l.soort === soort)
+}
+
+/** De naam in lijsten en op de bon: "Janasse Côtes du Rhône". */
+export function korteNaam(w: { naam: string; korteNaam?: string }): string {
+  return w.korteNaam ?? w.naam
+}
+
+export function eersteWoord(naam: string): string {
+  return naam.split(' ')[0]
+}
+
+/** Het woord waarmee de feed een wijn noemt: "JANASSE", "DE VERDEJO". */
+export function roepNaam(w: { naam: string; korteNaam?: string }): string {
+  return eersteWoord(korteNaam(w)).toUpperCase()
+}
+
+// ---- Bouwstenen ----
+
+type ZonderId<T> = T extends unknown ? Omit<T, 'id'> : never
+
+/** Een regel in de feed, met een eigen nummer. */
+export function metFeed<S extends ServerStaat>(s: S, item: ZonderId<FeedItem>): S {
+  return { ...s, feed: [...s.feed, { ...item, id: `f-${s.volgendId}` } as FeedItem], volgendId: s.volgendId + 1 }
+}
+
+function nieuweBestelling<S extends ServerStaat>(s: S, b: Omit<Bestelling, 'bestellingId' | 'bon'>): [Bestelling, S] {
+  const bon = bonNummer(s.volgendeBon)
+  const bestelling = { ...b, bestellingId: `b-${bon}`, bon }
+  return [bestelling, { ...s, bestellingen: [...s.bestellingen, bestelling], volgendeBon: s.volgendeBon + 1 }]
+}
+
+function metBestelling<S extends ServerStaat>(s: S, bestellingId: string, wijzig: Partial<Bestelling>): S {
+  return { ...s, bestellingen: s.bestellingen.map((b) => (b.bestellingId === bestellingId ? { ...b, ...wijzig } : b)) }
+}
+
+function deWijn(w: Wijn): string {
+  return `de ${korteNaam(w)}`
+}
+
+function enVan(delen: string[]): string {
+  return delen.length === 1 ? delen[0] : `${delen.slice(0, -1).join(', ')} en ${delen.at(-1)}`
+}
+
+// ---- Wat een lid doet ----
+
+export interface BestelInvoer {
+  lidId: string
+  regels: { wijnId: string; aantal: number }[]
+  levering: LeverSoort
+  door: 'lid' | 'beheer'
+  nu: string
+}
+
+/** POST /api/bestellingen, en namens een lid POST /api/beheer/bestellingen. Alles of niets. */
+export function bestel<S extends ServerStaat>(s: S, a: BestelInvoer): Uitvoer<Bestelling, S> {
+  if (s.lijst.status !== 'open') return mislukt(s, 'avond_dicht', 'De avond is gesloten; bestellen kan niet meer.')
+  if (a.levering !== 'brengen' && a.levering !== 'halen') return mislukt(s, 'onbekende_levering', 'Kies brengen of halen.')
+  if (!levermoment(s, a.levering)) {
+    return mislukt(s, 'levering_niet_aangeboden', a.levering === 'brengen' ? 'Marc brengt deze keer niet; je kunt je flessen halen.' : 'Halen kan deze keer niet; Marc brengt je flessen.')
+  }
+  if (a.regels.length === 0) return mislukt(s, 'ongeldige_regels', 'Je hebt nog geen flessen gekozen.')
+  const regels: Regel[] = []
+  const op: Wijn[] = []
+  for (const r of a.regels) {
+    const w = zoekWijn(s, r.wijnId)
+    if (!w || !Number.isInteger(r.aantal) || r.aantal < 1) return mislukt(s, 'ongeldige_regels', 'Je bon klopt niet. Kies je flessen opnieuw.')
+    // Een wijn die nog klaarstaat, is niet te koop.
+    if (!w.opTafelSinds) return mislukt(s, 'niet_op_tafel', `Marc heeft ${deWijn(w)} nog niet op tafel gezet.`)
+    if (r.aantal > w.voorraad) op.push(w)
+    regels.push({ wijnId: w.wijnId, letter: w.letter, naam: korteNaam(w), jaargang: w.jaargang, foto: w.foto, aantal: r.aantal, prijs: w.prijs })
+  }
+  if (op.length > 0) {
+    const namen = enVan(op.map(deWijn))
+    return mislukt(s, 'uitverkocht', `${namen[0].toUpperCase()}${namen.slice(1)} ${op.length === 1 ? 'is' : 'zijn'} net op. Er is niets besteld.`, {
+      wijnen: op.map((w) => w.wijnId),
+    })
+  }
+  let [bestelling, na] = nieuweBestelling(s, {
+    lidId: a.lidId,
+    soort: a.door === 'lid' ? 'lijst' : 'namens',
+    lijstId: s.lijst.lijstId,
+    regels,
+    totaal: totaal(regels),
+    status: 'open',
+    // Het lid betaalt meteen; Marc houdt de flessen 15 minuten vast. Namens een lid stuurt Marc een betaallink.
+    betaalVoor: betaalVoor(a.door === 'lid' ? 'lijst' : 'namens', a.nu),
+    levering: a.levering,
+    ingevoerdDoor: a.door,
+    aangemaakt: a.nu,
+  })
+  const wijnen = s.lijst.wijnen.map((w) => {
+    const r = regels.find((x) => x.wijnId === w.wijnId)
+    if (!r) return w
+    const voorraad = w.voorraad - r.aantal
+    return { ...w, voorraad, opSinds: voorraad === 0 ? a.nu : w.opSinds }
+  })
+  na = { ...na, lijst: { ...s.lijst, wijnen } }
+  // Gebeurtenissen in de feed, zonder namen: het plan zegt dat leden niet zien wie iets kocht.
+  const wie = a.lidId === LID ? 'JE NAM' : 'EEN LID NAM'
+  for (const r of regels) na = metFeed(na, { soort: 'gebeurtenis', op: a.nu, tekst: `${wie} ${r.aantal} × ${roepNaam(zoekWijn(s, r.wijnId)!)}` })
+  for (const w of wijnen) {
+    if (w.voorraad === 0 && zoekWijn(s, w.wijnId)!.voorraad > 0) na = metFeed(na, { soort: 'gebeurtenis', op: a.nu, tekst: `DE ${roepNaam(w)} IS OP` })
+  }
+  return gelukt(na, bestelling)
+}
+
+/** POST /api/mijn/betalingen: een betaling starten voor één open bestelling van het lid. */
+export function startBetaling<S extends ServerStaat>(s: S, a: { lidId: string; bestellingId: string; nu: string }): Uitvoer<{ betaalUrl: string }, S> {
+  const b = zoekBestelling(s, a.bestellingId)
+  if (!b || b.lidId !== a.lidId) return mislukt(s, 'niet_gevonden', 'Deze bon is er niet (meer).')
+  if (b.status !== 'open' || a.nu >= b.betaalVoor) {
+    return mislukt(s, 'niet_open', b.status === 'betaald' ? 'Deze bon is al betaald.' : 'Deze bon is vervallen; betalen kan niet meer.')
+  }
+  // Het nagebootste betalen heeft zijn eigen pagina: de bon in de app.
+  return gelukt(s, { betaalUrl: `#/bon/${encodeURIComponent(b.bestellingId)}` })
+}
+
+/** De melding van Mollie (POST /api/webhooks/mollie). Alleen een open bon binnen de termijn gaat naar betaald. */
+export function betaal<S extends ServerStaat>(s: S, a: { bestellingId: string; gelukt: boolean; nu: string }): Uitvoer<Bestelling, S> {
+  const b = zoekBestelling(s, a.bestellingId)
+  if (!b) return mislukt(s, 'niet_gevonden', 'Deze bon is er niet (meer).')
+  // Een tweede melding van dezelfde betaling verandert niets.
+  if (!a.gelukt || b.status !== 'open' || a.nu >= b.betaalVoor) return gelukt(s, b)
+  const na = metBestelling(s, a.bestellingId, { status: 'betaald', betaaldOp: a.nu })
+  return gelukt(na, zoekBestelling(na, a.bestellingId)!)
+}
+
+/** POST /api/wijnen/{wijnId}/biedingen, voor het ingelogde lid. */
+export function bied<S extends ServerStaat>(s: S, a: { wijnId: string; bedrag: number; nu: string }): Uitvoer<undefined, S> {
+  const b = zoekBieding(s, a.wijnId)
+  if (!b) return mislukt(s, 'niet_gevonden', 'Deze veiling is er niet (meer).')
+  if (b.biedingStatus !== 'open' || !b.geopend || a.nu >= b.eindtijd) {
+    return mislukt(s, 'bieding_gesloten', b.geopend ? 'De hamer is al gevallen; bieden kan niet meer.' : 'De veiling is nog niet begonnen.')
+  }
+  const grenzen = { minimaalVolgendBod: b.minimaalVolgendBod, hoogstToegestaan: hoogsteToegestaneBod(b.minimaalVolgendBod) }
+  // Je eigen hoogste bod overbieden kan niet, en een bod is hoogstens drie keer het minimum.
+  if (b.mijnBodIsHoogste) return mislukt(s, 'al_hoogste', 'Je hebt al het hoogste bod.', grenzen)
+  if (!Number.isInteger(a.bedrag) || a.bedrag < b.minimaalVolgendBod) {
+    return mislukt(s, 'bod_te_laag', `Iemand bood al hoger. Je bod moet minstens ${euro(b.minimaalVolgendBod, { heel: true })} zijn.`, grenzen)
+  }
+  if (a.bedrag > grenzen.hoogstToegestaan) {
+    return mislukt(s, 'bod_te_hoog', `Je bod kan hoogstens ${euro(grenzen.hoogstToegestaan, { heel: true })} zijn.`, grenzen)
+  }
+  const nieuw: BiedingStaat = {
+    ...b,
+    hoogsteBod: a.bedrag,
+    mijnBod: a.bedrag,
+    mijnBodIsHoogste: true,
+    minimaalVolgendBod: a.bedrag + b.minimaleVerhoging,
+    aantalBiedingen: (b.aantalBiedingen ?? 0) + 1,
+    // Een bod in de laatste twee minuten verlengt de eindtijd.
+    eindtijd: nieuweEindtijd(b.eindtijd, a.nu),
+    biedlog: [...b.biedlog, { soort: 'bod', op: a.nu, bedrag: a.bedrag, bieder: 'jij' }],
+  }
+  return gelukt<undefined, S>({ ...s, biedingen: s.biedingen.map((x) => (x.wijnId === a.wijnId ? nieuw : x)) }, undefined)
+}
+
+/** PUT /api/bestellingen/{id}/levering: na het betalen kiest de winnaar brengen of halen. */
+export function leveringBieding<S extends ServerStaat>(s: S, a: { lidId: string; bestellingId: string; levering: LeverSoort }): Uitvoer<Bestelling, S> {
+  const b = zoekBestelling(s, a.bestellingId)
+  if (!b || b.lidId !== a.lidId || b.soort !== 'bieding') return mislukt(s, 'niet_gevonden', 'Deze bon is er niet (meer).')
+  if (a.levering !== 'brengen' && a.levering !== 'halen') return mislukt(s, 'onbekende_levering', 'Kies brengen of halen.')
+  // Bewaren bij Marc is uit de pilot.
+  if (!levermoment(s, a.levering)) return mislukt(s, 'levering_niet_aangeboden', 'Dat biedt Marc deze keer niet aan.')
+  if (b.status !== 'betaald') return mislukt(s, 'niet_betaald', 'Betaal eerst; daarna kies je brengen of halen.')
+  if (b.afgeleverdOp) return mislukt(s, 'al_afgeleverd', 'Je fles is al bij je.')
+  const na = metBestelling(s, a.bestellingId, { levering: a.levering })
+  return gelukt(na, zoekBestelling(na, a.bestellingId)!)
+}
+
+/** POST /api/mijn/herinneringen: "herinner mij" aan of uit. */
+export function herinner<S extends ServerStaat>(s: S): Uitvoer<undefined, S> {
+  return gelukt<undefined, S>({ ...s, herinnering: !s.herinnering }, undefined)
+}
+
+// ---- Wat de server op tijd doet ----
+
+/** Niet betaald binnen de termijn: de bestelling verloopt en de flessen komen terug op tafel. */
+function verloop<S extends ServerStaat>(s: S, nu: string): [S, Melding | undefined] {
+  const weg = s.bestellingen.filter((b) => b.status === 'open' && nu >= b.betaalVoor)
+  if (weg.length === 0) return [s, undefined]
+  const ids = new Set(weg.map((b) => b.bestellingId))
+  const terug = new Map<string, number>()
+  for (const b of weg) {
+    if (b.soort === 'bieding') continue
+    for (const r of b.regels) terug.set(r.wijnId, (terug.get(r.wijnId) ?? 0) + r.aantal)
+  }
+  const mijn = weg.find((b) => b.lidId === LID && b.soort === 'lijst')
+  const na: S = {
+    ...s,
+    bestellingen: s.bestellingen.map((b) => (ids.has(b.bestellingId) ? { ...b, status: 'verlopen' as const } : b)),
+    lijst: {
+      ...s.lijst,
+      wijnen: s.lijst.wijnen.map((w) => {
+        const n = terug.get(w.wijnId)
+        return n ? { ...w, voorraad: w.voorraad + n, opSinds: undefined } : w
+      }),
+    },
+  }
+  return [na, mijn ? { kop: 'Je bon is vervallen', tekst: 'Je betaalde niet binnen 15 minuten. De flessen staan weer op tafel.' } : undefined]
+}
+
+/** De zaal gaat open. Is de eindtijd al voorbij, dan loopt de veiling vanaf nu een uur. */
+export function openZaal<S extends ServerStaat>(s: S, wijnId: string, nu: string): S {
+  const b = zoekBieding(s, wijnId)
+  if (!b || b.geopend || b.biedingStatus !== 'open') return s
+  const eindtijd = b.eindtijd > nu ? b.eindtijd : plus(nu, VEILING_DUUR)
+  return {
+    ...s,
+    biedingen: s.biedingen.map((x) =>
+      x.wijnId === wijnId ? { ...x, geopend: nu, eindtijd, biedlog: [...x.biedlog, { soort: 'open', op: nu, bedrag: x.startbod }] } : x,
+    ),
+  }
+}
+
+/** De hamer valt. Wint het ingelogde lid, dan krijgt het een bon die 48 uur te betalen is. */
+export function sluitBieding<S extends ServerStaat>(s: S, wijnId: string, nu: string): Uitvoer<undefined, S> {
+  const [na, melding] = sluit(s, wijnId, nu)
+  return gelukt(na, undefined, melding)
+}
+
+function sluit<S extends ServerStaat>(s: S, wijnId: string, nu: string): [S, Melding | undefined] {
+  const b = zoekBieding(s, wijnId)
+  if (!b || b.biedingStatus !== 'open') return [s, undefined]
+  const biedingen = s.biedingen.map((x) =>
+    x.wijnId === b.wijnId ? { ...x, biedingStatus: 'gesloten' as const, eindtijd: nu < x.eindtijd ? nu : x.eindtijd } : x,
+  )
+  let na: S = { ...s, biedingen }
+  if (b.hoogsteBod) {
+    na = metFeed(na, { soort: 'gebeurtenis', op: nu, tekst: `DE ${eersteWoord(b.naam).toUpperCase()} GING VOOR ${euro(b.hoogsteBod, { heel: true })}` })
+  }
+  if (!b.mijnBodIsHoogste || !b.hoogsteBod) {
+    return [na, b.mijnBod ? { kop: 'De veiling is afgelopen', tekst: `De ${b.naam} ging voor ${euro(b.hoogsteBod ?? 0, { heel: true })}.` } : undefined]
+  }
+  const [, metBon] = nieuweBestelling(na, {
+    lidId: LID,
+    soort: 'bieding',
+    regels: [{ wijnId: b.wijnId, letter: '', naam: b.naam, jaargang: b.jaargang, foto: b.foto, aantal: 1, prijs: b.hoogsteBod }],
+    totaal: b.hoogsteBod,
+    status: 'open',
+    betaalVoor: betaalVoor('bieding', nu),
+    levering: null,
+    ingevoerdDoor: 'lid',
+    aangemaakt: nu,
+  })
+  return [metBon, { kop: `Je hebt de ${eersteWoord(b.naam)} gewonnen`, tekst: `Voor ${euro(b.hoogsteBod, { heel: true })}. Betaal binnen 48 uur.` }]
+}
+
+/**
+ * De klok: een bon die niet op tijd betaald is laten verlopen, de veiling openen op de begintijd en de
+ * hamer laten vallen op de eindtijd. In AWS doen taken in EventBridge Scheduler dit.
+ */
+export function tik<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
+  let [na, melding] = verloop(s, nu)
+  for (const b of s.biedingen) {
+    if (b.biedingStatus !== 'open') continue
+    if (!b.geopend && s.lijst.fase === 'live' && nu >= s.lijst.veilingBegin) na = openZaal(na, b.wijnId, nu)
+    const nuB = zoekBieding(na, b.wijnId)!
+    if (nuB.geopend && nu >= nuB.eindtijd) {
+      const [gesloten, m] = sluit(na, b.wijnId, nuB.eindtijd)
+      na = gesloten
+      melding = m ?? melding
+    }
+  }
+  return gelukt(na, undefined, melding)
+}
+
+/** Moet de klok iets doen? Zo hoeft niet elke seconde de hele app opnieuw te tekenen. */
+export function teDoen(s: ServerStaat, nu: string): boolean {
+  if (s.bestellingen.some((b) => b.status === 'open' && nu >= b.betaalVoor)) return true
+  return s.biedingen.some(
+    (b) => b.biedingStatus === 'open' && ((!b.geopend && s.lijst.fase === 'live' && nu >= s.lijst.veilingBegin) || (b.geopend && nu >= b.eindtijd)),
+  )
+}
+
+// ---- Wat Marc doet ----
+// Deze aanroepen vallen onder /api/beheer en hebben nog geen schema in contract/. Kan iets niet, dan blijft
+// de staat zoals hij was, zoals in het prototype.
+
+export function beginAvond<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
+  if (s.lijst.fase !== 'aangekondigd') return gelukt(s, undefined)
+  const begin = heleMinuut(nu)
+  const na: S = {
+    ...s,
+    lijst: { ...s.lijst, fase: 'live', begin, openVan: begin, veilingBegin: plus(begin, VEILING_NA_BEGIN) },
+    biedingen: s.biedingen.map((b) => (b.geopend ? b : { ...b, eindtijd: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR) })),
+  }
+  const melding = s.herinnering ? { kop: 'Marc is begonnen', tekst: 'De eerste wijn komt zo op tafel.' } : undefined
+  return gelukt(na, undefined, melding)
+}
+
+export function zetOpTafel<S extends ServerStaat>(s: S, wijnId: string, nu: string): S {
+  const w = zoekWijn(s, wijnId)
+  if (!w || w.opTafelSinds || s.lijst.fase !== 'live') return s
+  const na = { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? { ...x, opTafelSinds: nu } : x)) } }
+  return metFeed(na, { soort: 'wijn', op: nu, wijnId })
+}
+
+/** Iets tegen de tafel zeggen. Loopt de veiling, dan staat het bericht ook in de biedlog. */
+export function bericht<S extends ServerStaat>(s: S, tekst: string, nu: string): S {
+  const schoon = tekst.trim()
+  if (!schoon || s.lijst.fase !== 'live') return s
+  const na = metFeed(s, { soort: 'bericht', op: nu, tekst: schoon })
+  return {
+    ...na,
+    biedingen: na.biedingen.map((b) =>
+      b.geopend && b.biedingStatus === 'open' ? { ...b, biedlog: [...b.biedlog, { soort: 'bericht' as const, op: nu, tekst: schoon }] } : b,
+    ),
+  }
+}
+
+/** Marc tikt op NU STARTEN: de veiling begint eerder dan veilingBegin. */
+export function openVeiling<S extends ServerStaat>(s: S, wijnId: string, nu: string): Uitvoer<undefined, S> {
+  const na = openZaal(s, wijnId, nu)
+  if (na === s) return gelukt(s, undefined)
+  const b = zoekBieding(na, wijnId)!
+  return gelukt(na, undefined, {
+    kop: 'De veiling is begonnen',
+    tekst: `${b.naam}, vanaf ${euro(b.startbod, { heel: true })}. Hamer om ${tijd(b.eindtijd)}.`,
+  })
+}
+
+/** Marc sluit de avond. Open bonnen kunnen nog tot hun termijn betaald worden. */
+export function sluitLijst<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
+  if (s.lijst.status !== 'open') return gelukt(s, undefined)
+  const gesloten: S = { ...s, lijst: { ...s.lijst, status: 'gesloten', fase: 'gesloten', geslotenOp: nu } }
+  return gelukt(metFeed(gesloten, { soort: 'gebeurtenis', op: nu, tekst: 'MARC SLOOT DE AVOND' }), undefined, {
+    kop: 'De avond is gesloten',
+    tekst: 'Zodra er een nieuwe avond is, krijg je een melding.',
+  })
+}
+
+/** In V3 komt een nieuwe wijn klaar te staan; Marc zet hem tijdens de avond op tafel. */
+export function nieuweWijn<S extends ServerStaat>(s: S, wijn: Wijn): S {
+  return { ...s, lijst: { ...s.lijst, wijnen: [...s.lijst.wijnen, { ...wijn, opTafelSinds: undefined }] } }
+}
+
+export function nieuweBieding<S extends ServerStaat>(s: S, bieding: BiedingStaat): S {
+  return { ...s, biedingen: [...s.biedingen, bieding] }
+}
+
+export function wijzigLijst<S extends ServerStaat>(s: S, w: { titel?: string; inleiding?: string; openTot?: string }): S {
+  return {
+    ...s,
+    lijst: {
+      ...s.lijst,
+      ...(w.titel !== undefined && { titel: w.titel }),
+      ...(w.inleiding !== undefined && { inleiding: w.inleiding }),
+      ...(w.openTot !== undefined && { openTot: w.openTot }),
+    },
+  }
+}
+
+/** Afvinken bij afleveren, of het vinkje weghalen. */
+export function afgeleverd<S extends ServerStaat>(s: S, bestellingId: string, ja: boolean, nu: string): S {
+  return metBestelling(s, bestellingId, { afgeleverdOp: ja ? nu : undefined })
+}

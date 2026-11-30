@@ -6,8 +6,9 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop, Onderkant } from '../onderdelen/Knoppen'
 import { Kop, VraagMarc } from '../onderdelen/Kop'
 import { adresRegel, dagEnTijd, euro, nuUtc, tijd } from '../opmaak'
+import { meldingVoor } from '../bron'
 import type { Ga } from '../route'
-import { levermoment, levermomenten, mandjeRegels, korteNaam, roepNaam, tekorten, useStaat, zoekBestelling } from '../staat'
+import { levermoment, levermomenten, mandjeRegels, korteNaam, roepNaam, tekorten, useBron, useStaat, zoekBestelling } from '../staat'
 import type { Bestelling, LeverSoort } from '../types'
 import { voorbeeldBerichten, voorbeeldLid } from '../voorbeeld'
 import { LEVER_WOORD, leverZin } from './Bestelling'
@@ -19,6 +20,7 @@ import { LEVER_WOORD, leverZin } from './Bestelling'
  */
 export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
   const b = zoekBestelling(staat, bestellingId)
   const poging = staat.betaling?.bestellingId === bestellingId ? staat.betaling : null
   // Net besteld: de betaalpagina gaat meteen open, zoals na een tik op "Betaal met iDEAL".
@@ -35,7 +37,13 @@ export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }
   else if (mislukt) kop = 'Niet betaald.'
 
   let knop = <Hoofdknop onClick={naarAanbod}>Terug naar het aanbod</Hoofdknop>
-  if (b.status === 'open') knop = <Hoofdknop goud onClick={() => setBetalen(true)}>{mislukt ? 'Probeer opnieuw' : `Betaal ${euro(b.totaal)} met iDEAL`}</Hoofdknop>
+  // Eerst de betaling starten bij de bron; die geeft de betaalpagina. Hier is dat de nagebootste pagina van de bon.
+  const startBetalen = async () => {
+    const uit = await bron.startBetaling(b.bestellingId)
+    if (uit.ok) setBetalen(true)
+    else dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+  }
+  if (b.status === 'open') knop = <Hoofdknop goud onClick={() => void startBetalen()}>{mislukt ? 'Probeer opnieuw' : `Betaal ${euro(b.totaal)} met iDEAL`}</Hoofdknop>
 
   return (
     <>
@@ -94,6 +102,11 @@ export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }
 /** Brengen of halen, met wanneer en waar. Bij een gewonnen fles kiest het lid dat hier, na het betalen. */
 function HoeJeZeKrijgt({ bestelling: b }: { bestelling: Bestelling }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
+  const kies = async (levering: LeverSoort) => {
+    const uit = await bron.kiesLevering(b.bestellingId, levering)
+    if (!uit.ok) dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+  }
   const moment = levermoment(staat, b.levering)
   if (!b.levering || !moment) {
     return (
@@ -103,7 +116,7 @@ function HoeJeZeKrijgt({ bestelling: b }: { bestelling: Bestelling }) {
           label="Brengen of halen"
           vorm={levermomenten(staat).length === 2 ? 'split' : 'banden'}
           gekozen={null}
-          onKies={(id) => dispatch({ type: 'leveringBieding', bestellingId: b.bestellingId, levering: id as LeverSoort })}
+          onKies={(id) => void kies(id as LeverSoort)}
           opties={levermomenten(staat).map((l) => ({ id: l.soort, woord: LEVER_WOORD[l.soort], zin: leverZin(l.soort, l.wanneer) }))}
         />
       </section>

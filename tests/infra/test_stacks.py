@@ -16,9 +16,8 @@ VLAGGEN = {
 
 
 def sjablonen(naam, web_map):
-    # Dezelfde instellingen als een echte synthese, zodat de test hetzelfde bouwt. Alleen de laag met
-    # anthropic wordt niet gebouwd: dat vraagt pip en internet, en zegt niets over het sjabloon.
-    app = cdk.App(context=dict(VLAGGEN, **{"aws:cdk:bundling-stacks": []}))
+    # Dezelfde instellingen als een echte synthese, zodat de test hetzelfde bouwt.
+    app = cdk.App(context=VLAGGEN)
     omgeving = config.Omgeving(naam=naam, regio="eu-west-1", afzender_email="noreply@voorbeeld.nl")
     return {deel: Template.from_stack(stack) for deel, stack in opbouw.bouw(app, omgeving, web_map).items()}
 
@@ -249,29 +248,78 @@ def _acties(regel):
     return [regel["Action"]] if isinstance(regel["Action"], str) else regel["Action"]
 
 
+PROFIEL = "eu.anthropic.claude-haiku-5-5"
+
+
+def _bedrock(regels):
+    return [regel for regel in regels if any(a.startswith("bedrock") for a in _acties(regel))]
+
+
+def _arn(waarde):
+    """Een ARN uit het sjabloon als tekst; de delen met Ref of Fn worden hun naam."""
+    if isinstance(waarde, str):
+        return waarde
+    if "Fn::Join" in waarde:
+        return "".join(_arn(deel) for deel in waarde["Fn::Join"][1])
+    if "Ref" in waarde:
+        return "<{}>".format(waarde["Ref"])
+    raise AssertionError("onbekende vorm: {}".format(waarde))
+
+
+def _bronnen(regel):
+    bron = regel["Resource"]
+    return [_arn(b) for b in (bron if isinstance(bron, list) else [bron])]
+
+
 @pytest.mark.parametrize("naam", ["test", "prod"])
 @pytest.mark.parametrize("handler", MODELFUNCTIES)
-def test_modelfunctie_leest_precies_een_geheim_en_schrijft_alleen_in_tellers(naam, handler, test, prod):
+def test_modelfunctie_mag_alleen_het_eu_profiel_en_schrijft_alleen_in_tellers(naam, handler, test, prod):
     sjabloon = {"test": test, "prod": prod}[naam]["api"]
     regels = _beleid_van(sjabloon, handler)
 
-    geheimen = [regel for regel in regels if any(a.startswith("secretsmanager:") for a in _acties(regel))]
-    assert len(geheimen) == 1
-    assert json.dumps(geheimen[0]["Resource"]).count(":secret:") == 1
-    assert ":secret:wijnclub/{}/anthropic-api-sleutel-".format(naam) in json.dumps(geheimen[0]["Resource"])
+    bedrock = _bedrock(regels)
+    assert len(bedrock) == 2
+    for regel in bedrock:
+        assert _acties(regel) == ["bedrock:InvokeModel"]
+        assert regel["Effect"] == "Allow"
+        assert all("*" not in bron for bron in _bronnen(regel))
+
+    profiel, modellen = sorted(bedrock, key=lambda regel: "Condition" in regel)
+    assert _bronnen(profiel) == [
+        "arn:aws:bedrock:eu-west-1:<AWS::AccountId>:inference-profile/" + PROFIEL
+    ]
+    assert _bronnen(modellen) == [
+        "arn:aws:bedrock:{}::foundation-model/anthropic.claude-haiku-5-5".format(regio)
+        for regio in config.TAALMODEL_REGIOS
+    ]
+    voorwaarde = modellen["Condition"]["StringEquals"]["bedrock:InferenceProfileArn"]
+    assert _arn(voorwaarde) == _bronnen(profiel)[0]
 
     schrijven = [regel for regel in regels if any(a.startswith("dynamodb:") for a in _acties(regel))]
     assert [_acties(regel) for regel in schrijven] == [["dynamodb:UpdateItem"]]
     assert "Tellers" in json.dumps(schrijven[0]["Resource"])
 
     alle = {actie for regel in regels for actie in _acties(regel)}
-    assert alle <= {"secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret", "dynamodb:UpdateItem"}
+    assert alle == {"bedrock:InvokeModel", "dynamodb:UpdateItem"}
 
 
-def test_geen_rechten_op_bedrock(test):
+def test_alleen_de_modelfuncties_mogen_bij_bedrock(test):
+    rollen = set()
+    for handler in MODELFUNCTIES:
+        functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}}).values()))
+        rollen.add(functie["Properties"]["Role"]["Fn::GetAtt"][0])
     for document in test["api"].find_resources("AWS::IAM::Policy").values():
-        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
-            assert not any(actie.startswith("bedrock") for actie in _acties(regel))
+        if not {rol["Ref"] for rol in document["Properties"]["Roles"]} & rollen:
+            assert not _bedrock(document["Properties"]["PolicyDocument"]["Statement"])
+
+
+def test_geen_functie_leest_een_geheim_en_er_is_geen_laag(test, prod):
+    for sjabloon in (test, prod):
+        for document in sjabloon["api"].find_resources("AWS::IAM::Policy").values():
+            for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+                assert not any(actie.startswith("secretsmanager:") for actie in _acties(regel))
+        assert sjabloon["api"].find_resources("AWS::Lambda::LayerVersion") == {}
+        assert "AWS::SecretsManager::Secret" not in json.dumps(sjabloon["api"].to_json())
 
 
 @pytest.mark.parametrize("route", ["POST /api/beheer/herken", "POST /api/beheer/teksten"])
@@ -280,26 +328,23 @@ def test_modelroutes_vragen_een_token(test, route):
 
 
 @pytest.mark.parametrize("handler", MODELFUNCTIES)
-def test_modelfunctie_heeft_30_seconden_de_laag_en_alleen_de_naam_van_het_geheim(test, handler):
+def test_modelfunctie_heeft_30_seconden_en_het_profiel_uit_het_recht(test, handler):
     functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}}).values()))
     eigenschappen = functie["Properties"]
     assert eigenschappen["Timeout"] == 30
-    assert len(eigenschappen["Layers"]) == 1
+    assert "Layers" not in eigenschappen
     variabelen = eigenschappen["Environment"]["Variables"]
-    assert variabelen["GEHEIM_ANTHROPIC"] == "wijnclub/test/anthropic-api-sleutel"
-    assert set(variabelen) == {"GEHEIM_ANTHROPIC", "TABEL_TELLERS"}
+    assert set(variabelen) == {"TAALMODEL", "TABEL_TELLERS"}
+    assert variabelen["TAALMODEL"] == PROFIEL
+    assert variabelen["TAALMODEL"].startswith("eu.")
+    profiel = sorted(_bedrock(_beleid_van(test["api"], handler)), key=lambda regel: "Condition" in regel)[0]
+    assert _bronnen(profiel)[0].endswith(":inference-profile/" + variabelen["TAALMODEL"])
 
 
 def test_andere_functies_houden_10_seconden_en_geen_laag(test):
     test["api"].has_resource_properties(
         "AWS::Lambda::Function",
         {"Handler": "wijnclub.handlers.aanbod.handler", "Timeout": 10, "Layers": Match.absent()},
-    )
-
-
-def test_de_laag_is_voor_arm64_en_python_3_14(test):
-    test["api"].has_resource_properties(
-        "AWS::Lambda::LayerVersion", {"CompatibleArchitectures": ["arm64"], "CompatibleRuntimes": ["python3.14"]}
     )
 
 
@@ -314,7 +359,16 @@ def test_tellers_vervallen_vanzelf(test, prod):
         )
 
 
-def test_geheim_van_anthropic_per_omgeving():
-    assert config.Omgeving(naam="prod", regio="eu-west-1", afzender_email="a@b.nl").anthropic_geheim == (
-        "wijnclub/prod/anthropic-api-sleutel"
-    )
+def test_taalmodel_komt_uit_de_context():
+    app = cdk.App(context={"afzender_email": "a@b.nl", "taalmodel": "eu.anthropic.claude-sonnet-5-5"})
+    omgeving = config.laad(app)
+    assert omgeving.taalmodel == "eu.anthropic.claude-sonnet-5-5"
+    assert omgeving.taalmodel_basis == "anthropic.claude-sonnet-5-5"
+    assert config.laad(cdk.App(context={"afzender_email": "a@b.nl"})).taalmodel == PROFIEL
+
+
+@pytest.mark.parametrize("taalmodel", ["anthropic.claude-haiku-5-5", "us.anthropic.claude-haiku-5-5", "global.anthropic.claude-haiku-5-5"])
+def test_een_profiel_buiten_de_eu_wordt_geweigerd(taalmodel):
+    app = cdk.App(context={"afzender_email": "a@b.nl", "taalmodel": taalmodel})
+    with pytest.raises(ValueError, match="EU"):
+        config.laad(app)

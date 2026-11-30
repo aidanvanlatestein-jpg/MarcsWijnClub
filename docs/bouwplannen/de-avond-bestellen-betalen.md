@@ -6,7 +6,7 @@ Het plan heeft drie delen. Elk deel is een eigen sessie in een eigen worktree en
 
 | Deel | Wat | Na |
 | --- | --- | --- |
-| 1 | De avond: plannen, aankondigen, beginnen, op tafel, de feed, sluiten, `GET /api/aanbod` in de nieuwe vorm, taken in EventBridge Scheduler | [Naden](naden-voor-de-koppeling.md) en [1A](1a-claude-bedrock.md) |
+| 1 | De avond: plannen, aankondigen, beginnen, op tafel, de feed, sluiten, `GET /api/aanbod` in de nieuwe vorm, taken in EventBridge Scheduler | [Naden](naden-voor-de-koppeling.md) en 1A (gebouwd) |
 | 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 |
 | 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, [inloggen](inloggen-cognito.md), [leden en profiel](leden-en-profiel.md) |
 
@@ -226,7 +226,7 @@ Sluit daarna de avond en kijk of de taak op `openTot` niets meer doet.
 De drie delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
 
 - **Niet tegelijk met:**
-  - [1A](1a-claude-bedrock.md), het [etiket](etiket-lezen.md) en [leden en profiel](leden-en-profiel.md), want die raken alle drie `api_stack.py`;
+  - het [etiket](etiket-lezen.md) en [leden en profiel](leden-en-profiel.md), want die raken allebei `api_stack.py`;
   - in deel 2: [inloggen](inloggen-cognito.md), want beide raken `web_stack.py`;
   - in deel 3: [beheer op de pc](21-beheer-op-de-pc.md), want dat raakt `Beheer.tsx`.
 - **Wel tegelijk met:** deel 1 met [inloggen](inloggen-cognito.md), dat `auth_stack.py`, `web_stack.py` en de app raakt, maar niet `api_stack.py`. Beide raken `tests/infra/test_stacks.py`; dat geeft hoogstens een klein conflict bij het samenvoegen.

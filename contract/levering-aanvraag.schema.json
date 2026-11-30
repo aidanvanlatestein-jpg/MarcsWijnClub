@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/levering-aanvraag.schema.json",
+  "title": "Aanvraag van PUT /api/bestellingen/{id}/levering",
+  "description": "Brengen of halen, voor een gewonnen fles na het betalen. Het antwoord is de bestelling.",
+  "type": "object",
+  "properties": {
+    "levering": { "$ref": "gedeeld.schema.json#/$defs/leverSoort" }
+  },
+  "required": ["levering"],
+  "additionalProperties": false
+}

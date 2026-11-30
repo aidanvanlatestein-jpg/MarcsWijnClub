@@ -9,9 +9,10 @@ import { GrootBedrag, Hoofdknop, Onderkant, Stippellijn } from '../onderdelen/Kn
 import { Kop, ZwevendeNav } from '../onderdelen/Kop'
 import { dagEnTijd, euro, geleden, heelBedrag, klok, kortJaar, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
 import { hoogsteToegestaneBod } from '../regels'
+import { meldingVoor } from '../bron'
 import { terug, type Ga } from '../route'
 import {
-  eersteWoord, plus, LAATSTE_MINUTEN, mijnBiedingBestelling, useNu, useStaat, zoekBieding,
+  eersteWoord, plus, LAATSTE_MINUTEN, mijnBiedingBestelling, useBron, useNu, useStaat, zoekBieding,
   type BiedingStaat,
 } from '../staat'
 import { voorbeeldBerichten, voorbeeldLedenKijken } from '../voorbeeld'
@@ -334,6 +335,7 @@ function EenmaalAndermaal({ bieding: b, rest, ga, onTerug }: { bieding: BiedingS
 /** VER-KOCHT. voor de winnaar, AFGELOPEN. voor de anderen, met de terugblik op de avond. */
 function Hamerslag({ bieding: b, ga }: { bieding: BiedingStaat; ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
   const [betalen, setBetalen] = useState(false)
   const bestelling = mijnBiedingBestelling(staat, b.wijnId)
   const naam = naamMetJaar(b, { kort: true })
@@ -342,7 +344,12 @@ function Hamerslag({ bieding: b, ga }: { bieding: BiedingStaat; ga: Ga }) {
 
   let knop = <Hoofdknop onClick={() => ga({ scherm: 'aanbod' })}>Terug naar het aanbod</Hoofdknop>
   if (bestelling && betaald) knop = <Hoofdknop onClick={() => ga({ scherm: 'gewonnen', wijnId: b.wijnId })}>Naar je fles</Hoofdknop>
-  else if (bestelling && bestelling.status === 'open') knop = <Hoofdknop goud onClick={() => setBetalen(true)}>Betaal {euro(bestelling.totaal, { heel: true })} met iDEAL</Hoofdknop>
+  const startBetalen = async (bestellingId: string) => {
+    const uit = await bron.startBetaling(bestellingId)
+    if (uit.ok) setBetalen(true)
+    else dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+  }
+  if (bestelling && bestelling.status === 'open') knop = <Hoofdknop goud onClick={() => void startBetalen(bestelling.bestellingId)}>Betaal {euro(bestelling.totaal, { heel: true })} met iDEAL</Hoofdknop>
 
   return (
     <>
@@ -460,6 +467,8 @@ const WIEL_PAUZE = 500
 /** De ladder: hogere bedragen boven, het gekozen bod groot, het hoogste bod onderaan. */
 function Bieden({ bieding, begin, onSluit }: { bieding: BiedingStaat; begin: number; onSluit: () => void }) {
   const [, dispatch] = useStaat()
+  const bron = useBron()
+  const [bezig, setBezig] = useState(false)
   const [minimum, setMinimum] = useState(bieding.minimaalVolgendBod)
   const [conflict, setConflict] = useState(false)
   const veeg = useRef<{ id: number; y: number; stap: number } | null>(null)
@@ -545,16 +554,30 @@ function Bieden({ bieding, begin, onSluit }: { bieding: BiedingStaat; begin: num
     else kies(i)
   }
 
-  const bevestig = () => {
+  // Iemand anders bood hoger: de ladder schuift door naar het nieuwe minimum.
+  const schuifDoor = (nieuwMinimum: number) => {
+    setMinimum(nieuwMinimum)
+    setStap(0)
+    setConflict(true)
+  }
+  const bevestig = async () => {
+    if (bezig) return
     if (gekozen < bieding.minimaalVolgendBod) {
-      // Iemand anders bood hoger: de ladder schuift door naar het nieuwe minimum.
-      setMinimum(bieding.minimaalVolgendBod)
-      setStap(0)
-      setConflict(true)
+      schuifDoor(bieding.minimaalVolgendBod)
       return
     }
-    dispatch({ type: 'bied', wijnId: bieding.wijnId, bedrag: gekozen, nu: nuUtc() })
-    onSluit()
+    setBezig(true)
+    const uit = await bron.bied(bieding.wijnId, gekozen)
+    setBezig(false)
+    if (uit.ok) {
+      onSluit()
+    } else if (uit.fout.fout === 'bod_te_laag' && uit.fout.minimaalVolgendBod !== undefined) {
+      schuifDoor(uit.fout.minimaalVolgendBod)
+    } else {
+      // De voorbeeldserver weigert het bod: zeg waarom, in plaats van niets.
+      dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+      onSluit()
+    }
   }
 
   return (
@@ -593,7 +616,7 @@ function Bieden({ bieding, begin, onSluit }: { bieding: BiedingStaat; begin: num
         <button type="button" className="knop-terug" aria-label="Toch niet bieden" onClick={onSluit}>
           <X size={24} aria-hidden />
         </button>
-        <Hoofdknop onClick={bevestig}>BEVESTIG {euro(gekozen, { heel: true })}</Hoofdknop>
+        <Hoofdknop disabled={bezig} onClick={() => void bevestig()}>BEVESTIG {euro(gekozen, { heel: true })}</Hoofdknop>
       </div>
     </Blad>
   )

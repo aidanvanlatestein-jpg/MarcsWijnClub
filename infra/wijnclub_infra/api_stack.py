@@ -2,21 +2,20 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Sequence
+from typing import Dict, List, Mapping, Optional
 
 from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_apigatewayv2 as apigwv2
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
-from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk.aws_apigatewayv2_authorizers import HttpUserPoolAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
 
 from .config import Omgeving
-from .laag import anthropic_laag
 
 FUNCTIES = Path(__file__).resolve().parents[2] / "functions"
 
@@ -35,9 +34,8 @@ class ApiStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # Alle functies delen dezelfde code. Die gebruikt boto3 uit de runtime; het pakket anthropic
-        # zit in een eigen laag (functions/laag) en hoort niet bij de code zelf.
-        self._code = lambda_.Code.from_asset(str(FUNCTIES), exclude=["**/__pycache__", "**/*.pyc", "laag"])
+        # Alle functies delen dezelfde code. Die gebruikt alleen boto3 uit de runtime.
+        self._code = lambda_.Code.from_asset(str(FUNCTIES), exclude=["**/__pycache__", "**/*.pyc"])
 
         # Elke aanroep vraagt een geldig token, tenzij een route dat uitdrukkelijk anders zegt.
         leden = HttpUserPoolAuthorizer("Leden", user_pool, user_pool_clients=[user_pool_client])
@@ -76,10 +74,9 @@ class ApiStack(Stack):
             integration=HttpLambdaIntegration("AanbodIntegratie", aanbod),
         )
 
-        # Het taalmodel: herkennen en teksten. Alleen de naam van het geheim gaat mee, nooit de waarde.
-        # Elke functie mag alleen dat ene geheim lezen en alleen de teller in `tellers` ophogen.
-        laag = anthropic_laag(self, "AnthropicLaag")
-        geheim = secretsmanager.Secret.from_secret_name_v2(self, "AnthropicGeheim", omgeving.anthropic_geheim)
+        # Het taalmodel: herkennen en teksten, via Bedrock. Er is geen sleutel. Elke functie mag alleen
+        # het ene EU-profiel aanroepen en alleen de teller in `tellers` ophogen.
+        modelrechten = self._modelrechten(omgeving)
         for naam, handler, pad in (
             ("Herken", "wijnclub.handlers.herken.handler", "/api/beheer/herken"),
             ("Teksten", "wijnclub.handlers.teksten.handler", "/api/beheer/teksten"),
@@ -87,17 +84,36 @@ class ApiStack(Stack):
             functie = self._functie(
                 naam,
                 handler,
-                {"TABEL_TELLERS": tabellen["tellers"].table_name, "GEHEIM_ANTHROPIC": omgeving.anthropic_geheim},
+                {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": omgeving.taalmodel},
                 tijdslimiet=Duration.seconds(30),
-                lagen=[laag],
             )
-            geheim.grant_read(functie)
+            for recht in modelrechten:
+                functie.add_to_role_policy(recht)
             tabellen["tellers"].grant(functie, "dynamodb:UpdateItem")
             self.api.add_routes(
                 path=pad,
                 methods=[apigwv2.HttpMethod.POST],
                 integration=HttpLambdaIntegration("{}Integratie".format(naam), functie),
             )
+
+    def _modelrechten(self, omgeving: Omgeving) -> List[iam.PolicyStatement]:
+        """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:
+        het profiel zelf, en het model erachter in elke regio van het profiel, maar alleen via dat profiel.
+        """
+        profiel = "arn:{}:bedrock:{}:{}:inference-profile/{}".format(
+            self.partition, self.region, self.account, omgeving.taalmodel
+        )
+        return [
+            iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profiel]),
+            iam.PolicyStatement(
+                actions=["bedrock:InvokeModel"],
+                resources=[
+                    "arn:{}:bedrock:{}::foundation-model/{}".format(self.partition, regio, omgeving.taalmodel_basis)
+                    for regio in omgeving.taalmodel_regios
+                ],
+                conditions={"StringEquals": {"bedrock:InferenceProfileArn": profiel}},
+            ),
+        ]
 
     def _functie(
         self,
@@ -106,7 +122,6 @@ class ApiStack(Stack):
         omgevingsvariabelen: Dict[str, str],
         *,
         tijdslimiet: Optional[Duration] = None,
-        lagen: Optional[Sequence[lambda_.ILayerVersion]] = None,
     ) -> lambda_.Function:
         return lambda_.Function(
             self,
@@ -117,7 +132,6 @@ class ApiStack(Stack):
             code=self._code,
             memory_size=256,
             timeout=tijdslimiet or Duration.seconds(10),
-            layers=list(lagen) if lagen else None,
             environment=omgevingsvariabelen,
             log_group=logs.LogGroup(
                 self,

@@ -8,8 +8,8 @@ Is het gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dit best
 
 Twee plannen moeten eerst gebouwd en samengevoegd zijn:
 
-- [Bouwplan 1A](1a-claude-bedrock.md): `model.py`, het recht op het model in Bedrock en de grens van 100 per dag in `tellers`. Dit plan breidt ze uit.
-- [Naden voor de koppeling](naden-voor-de-koppeling.md): de gegevensbron `app/src/bron.ts`. Het scherm praat met de bron, niet rechtstreeks met de API.
+- De route naar het model, gebouwd op 30 november 2026 (De route naar het model in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)): `model.py`, het recht op het model in Bedrock en de grens van 100 per dag in `tellers`. Dit plan breidt ze uit.
+- De naden voor de koppeling (gebouwd, zie De gegevensbron in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)): de gegevensbron `app/src/bron.ts`. Het scherm praat met de bron, niet rechtstreeks met de API.
 
 ## Wat er komt
 
@@ -56,7 +56,7 @@ Een upload is een bestand van buiten dat de server opslaat en leest (punt C4 in 
 
 ## 3. Een foto naar het model
 
-- [model.py](../../functions/wijnclub/model.py) krijgt een tweede functie met de vorm `(instructie, vraag, afbeelding, formaat) -> str`. Die stuurt de foto als blok `image` (`source` met `type: "base64"` en `media_type` `image/jpeg`, `image/png` of `image/webp`) en de vraag als tekst in hetzelfde bericht, via InvokeModel in de vorm van Anthropic, net als de tekstvoorstellen in [bouwplan 1A](1a-claude-bedrock.md).
+- [model.py](../../functions/wijnclub/model.py) krijgt een tweede functie met de vorm `(instructie, vraag, afbeelding, formaat) -> str`. Die stuurt de foto als blok `image` (`source` met `type: "base64"` en `media_type` `image/jpeg`, `image/png` of `image/webp`) en de vraag als tekst in hetzelfde bericht, via InvokeModel in de vorm van Anthropic, net als de tekstvoorstellen.
 - Het vaste antwoord via één gereedschap, de tijdslimieten en de eigen fout werken zoals in 1A. Deel de code; schrijf het niet twee keer.
 
 ## 4. `domein/etiket.py`
@@ -198,6 +198,6 @@ Kijk in het sjabloon of de bucket niet publiek is, of CORS één herkomst heeft,
 
 Dit plan raakt `infra/` (`data_stack.py`, `api_stack.py`, misschien `web_stack.py` en `config.py`), `tests/infra/test_stacks.py`, `model.py`, `herkennen.py`, `tekst.py`, `Beheer.tsx`, `bron.ts` en `contract/`.
 
-- **Na** bouwplan 1A en de naden. Het bouwt op allebei.
+- **Na** de naden; de route naar het model via Bedrock is er al (30 november 2026). Het bouwt op allebei.
 - **Niet tegelijk met** ander werk aan de stacks, aan `NieuweFles` in `Beheer.tsx` (bouwplan 16A en 24), of aan `herkennen.py`.
 - **Wel tegelijk met** werk dat alleen schermen voor leden of `domein/` met een eigen bestand raakt.
