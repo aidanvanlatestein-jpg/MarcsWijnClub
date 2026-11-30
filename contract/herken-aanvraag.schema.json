@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/herken-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/herken",
+  "description": "Marcs WhatsApp-bericht. Alleen de groep beheer. Een leeg of te lang bericht geeft 400 met ongeldig_bericht.",
+  "type": "object",
+  "properties": {
+    "bericht": { "type": "string", "minLength": 1, "maxLength": 2000 }
+  },
+  "required": ["bericht"],
+  "additionalProperties": false
+}

@@ -8,9 +8,10 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { adresRegel, bedrag, dagDatum, euro, kortTijdvak, naamMetJaar, naarInvoer, nuUtc, tijd, vanInvoer, weekdag } from '../opmaak'
+import type { HerkendBericht } from '../bron'
 import { herkenBericht, leesEuro, leesLetters } from '../regels'
 import type { BeheerTab, Ga } from '../route'
-import { gesorteerd, klaar, korteNaam, levermomenten, opTafel, plus, roepNaam, tellers, useStaat, veilingVanAvond, volgendeLetter, type Staat } from '../staat'
+import { gesorteerd, klaar, korteNaam, levermomenten, opTafel, plus, roepNaam, tellers, useBron, useStaat, veilingVanAvond, volgendeLetter, type Staat } from '../staat'
 import { KENMERKEN } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Volheid } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLeden, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
@@ -67,8 +68,10 @@ const FOTO_SOORTEN = ['image/jpeg', 'image/png', 'image/webp']
 
 function NieuweFles({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
   const { lijst } = staat
   const [stap, setStap] = useState<Stap>('foto')
+  const [bezig, setBezig] = useState(false)
   const [foto, setFoto] = useState<string | undefined>()
   const [plakken, setPlakken] = useState(false)
   const [bericht, setBericht] = useState(voorbeeldBericht)
@@ -85,23 +88,36 @@ function NieuweFles({ ga }: { ga: Ga }) {
     if (foto?.startsWith('blob:')) URL.revokeObjectURL(foto)
   }, [foto])
 
-  /** Lees de WhatsApp-tekst en het etiket. In de echte app doet een taalmodel dat; hier een eenvoudige regel. */
-  const herken = (metFoto: string | undefined) => {
-    const h = herkenBericht(bericht)
+  /**
+   * Lees de WhatsApp-tekst via de bron: met de API het taalmodel (POST /api/beheer/herken), in het voorbeeld een
+   * eenvoudige regel. Lukt het niet, dan gaat Marc toch door en vult hij zelf in. Het etiket is nog nagebootst.
+   */
+  const herken = async (metFoto: string | undefined) => {
+    if (bezig) return
+    let h: HerkendBericht | undefined
+    let melding: string | null = null
+    if (bericht.trim()) {
+      setBezig(true)
+      const uit = await bron.herken(bericht)
+      setBezig(false)
+      if (uit.ok) h = uit.waarde
+      else melding = uit.fout.bericht
+    }
+    setPlakken(false)
     const etiket = metFoto ? voorbeeldEtiket : undefined
     setFoto(metFoto)
     setForm({
-      producent: etiket?.producent ?? '',
-      naam: h.naam,
-      jaar: h.jaargang ? String(h.jaargang) : '',
+      producent: h?.producent ?? etiket?.producent ?? '',
+      naam: h?.naam ?? '',
+      jaar: h?.jaargang ? String(h.jaargang) : '',
       druif: etiket?.druif ?? '',
       streek: etiket?.streek ?? '',
       kleur: etiket?.kleur ?? '',
       land: etiket?.land ?? '',
       volheid: KENMERKEN ? etiket?.volheid ?? '' : '',
-      prijs: h.prijs !== undefined ? bedrag(h.prijs) : '',
-      aantal: h.aantal ? String(h.aantal) : '',
-      tekst: h.tekst,
+      prijs: h?.prijs ? bedrag(h.prijs) : '',
+      aantal: h?.aantal ? String(h.aantal) : '',
+      tekst: h?.tekst ?? '',
       spijs: '',
       drinken: '',
       startbod: '',
@@ -113,8 +129,8 @@ function NieuweFles({ ga }: { ga: Ga }) {
     // Het jaar op het etiket en in het bericht verschillen vaak: dat vraagt de app na. Kleur, land en licht tot
     // vol stelt het model voor; Marc kijkt ze na.
     const voorgesteld: (keyof Formulier)[] = etiket ? ['kleur', 'land', ...(KENMERKEN ? ['volheid' as const] : [])] : []
-    setTwijfel(new Set([...(h.jaargang ? ['jaar' as const] : []), ...voorgesteld]))
-    setFout(null)
+    setTwijfel(new Set([...(h?.jaargang ? ['jaar' as const] : []), ...voorgesteld]))
+    setFout(melding)
     setStap('na')
   }
   /**
@@ -237,6 +253,7 @@ function NieuweFles({ ga }: { ga: Ga }) {
           </button>
         </div>
         {fout && <p className="fout" role="alert" style={{ textAlign: 'center' }}>{fout}</p>}
+        {bezig && <p className="camera-voet" role="status">Bezig met lezen…</p>}
         <p className="camera-voet">De app leest je WhatsApp-tekst en het etiket. Jij kijkt het na.</p>
         <p className="uitleg-voorbeeld camera-voet">
           Voorbeeld: je foto blijft op dit toestel en de app leest het etiket niet echt.{' '}
@@ -246,7 +263,7 @@ function NieuweFles({ ga }: { ga: Ga }) {
           <Blad titel="Plak je WhatsApp-bericht" onSluit={() => setPlakken(false)}>
             <label className="sr" htmlFor="bericht">Je WhatsApp-bericht</label>
             <textarea id="bericht" className="invoer-groot" value={bericht} onChange={(e) => setBericht(e.target.value)} placeholder="*Wijn J Soave Classico 2023* …" />
-            <Hoofdknop disabled={!bericht.trim()} onClick={() => { setPlakken(false); herken(undefined) }}>Lees het bericht</Hoofdknop>
+            <Hoofdknop disabled={!bericht.trim() || bezig} onClick={() => herken(undefined)}>{bezig ? 'Bezig met lezen…' : 'Lees het bericht'}</Hoofdknop>
           </Blad>
         )}
       </main>
