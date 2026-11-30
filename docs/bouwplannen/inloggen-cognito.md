@@ -140,5 +140,5 @@ Kijk in het sjabloon:
 Dit plan raakt `auth_stack.py`, `web_stack.py`, `tests/infra/test_stacks.py`, `tests/web`, `Welkom.tsx`, `App.tsx`, `staat.tsx`, `bron.ts`, `app/package.json` en de bouwspecificatie.
 
 - **Na** de naden voor de koppeling. Het bouwt op `bron.ts` en de vlag.
-- **Niet tegelijk met** ander werk aan de stacks (bouwplan 1A, het etiket), aan `bron.ts`, of aan de browsertests.
+- **Niet tegelijk met** ander werk aan de stacks (het etiket), aan `bron.ts`, of aan de browsertests.
 - **Wel tegelijk met** werk dat alleen `functions/` of `domein/` raakt zonder `infra/`, zoals bouwplan 16A.

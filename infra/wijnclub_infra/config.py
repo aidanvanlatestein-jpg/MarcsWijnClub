@@ -2,8 +2,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Tuple
 
 OMGEVINGEN = ("test", "prod")
+
+# Het taalmodel: de id van een inference-profiel van Bedrock binnen de EU. Een ander model kan per
+# omgeving met: -c taalmodel=eu.anthropic.claude-sonnet-5-5
+TAALMODEL_STANDAARD = "eu.anthropic.claude-haiku-5-5"
+
+# De regio's waar het EU-profiel de vraag heen kan sturen. Het recht op het model achter het profiel
+# geldt in elk ervan, alleen via het profiel. Nagekeken op 30 november 2026 in het account met
+#   aws bedrock get-inference-profile --inference-profile-identifier eu.anthropic.claude-haiku-5-5
+# en hetzelfde voor claude-sonnet-5-5 en claude-opus-5-5: alle drie deze zes regio's. Een profiel is
+# onveranderlijk, dus de lijst verandert niet zolang het model hetzelfde blijft. Kijk hem opnieuw na
+# bij een ander model.
+TAALMODEL_REGIOS: Tuple[str, ...] = (
+    "eu-central-1", "eu-north-1", "eu-south-1", "eu-south-2", "eu-west-1", "eu-west-3",
+)
 
 
 @dataclass(frozen=True)
@@ -11,6 +26,8 @@ class Omgeving:
     naam: str
     regio: str
     afzender_email: str
+    taalmodel: str = TAALMODEL_STANDAARD
+    taalmodel_regios: Tuple[str, ...] = TAALMODEL_REGIOS
 
     @property
     def is_prod(self) -> bool:
@@ -25,15 +42,16 @@ class Omgeving:
         return "wijnclub/{}/mollie-api-sleutel".format(self.naam)
 
     @property
-    def anthropic_geheim(self) -> str:
-        """Naam van het geheim met de sleutel van Anthropic. Aidan zet de sleutel er zelf in, per omgeving."""
-        return "wijnclub/{}/anthropic-api-sleutel".format(self.naam)
+    def taalmodel_basis(self) -> str:
+        """Het model achter het profiel: de id zonder `eu.`."""
+        return self.taalmodel[len("eu."):]
 
 
 def laad(app) -> Omgeving:
     naam = app.node.try_get_context("omgeving") or "test"
     regio = app.node.try_get_context("regio") or "eu-west-1"
     afzender = app.node.try_get_context("afzender_email") or ""
+    taalmodel = app.node.try_get_context("taalmodel") or TAALMODEL_STANDAARD
     if naam not in OMGEVINGEN:
         raise ValueError("omgeving moet test of prod zijn, niet '{}'".format(naam))
     if "@" not in afzender:
@@ -42,4 +60,8 @@ def laad(app) -> Omgeving:
             "een geverifieerd afzenderadres nodig. Zet het in infra/cdk.json of geef het mee "
             "met: -c afzender_email=naam@jouwdomein.nl"
         )
-    return Omgeving(naam=naam, regio=regio, afzender_email=afzender)
+    if not taalmodel.startswith("eu."):
+        raise ValueError(
+            "taalmodel moet een inference-profiel binnen de EU zijn (begint met 'eu.'), niet '{}'".format(taalmodel)
+        )
+    return Omgeving(naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel)
