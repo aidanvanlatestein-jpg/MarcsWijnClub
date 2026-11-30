@@ -112,13 +112,9 @@ De opmerking over de laag bovenaan het bestand vervalt.
   - Hoofdstuk 7: de projectindeling zonder `functions/laag/`; Afhankelijkheden zonder laag en zonder `anthropic`. "De Lambda-functies gebruiken alleen `boto3`" is weer waar.
   - Hoofdstuk 8: de regel over de route naar het model.
   - Hoofdstuk 9, open punten: "Route naar het model" wordt gesloten.
-- [Pilotplan](../../pilotplan-marcs-wijnclub.md):
-  - de architectuur: het blok in het diagram en de rij "Bericht en etiket herkennen" noemen Claude via Bedrock in het EU-profiel;
-  - Sleutels: zonder de sleutel van Anthropic;
-  - privacy: het taalmodel draait weer in de EU en AWS is de verwerker. De uitzondering "het taalmodel hoeft niet in de EU" vervalt;
-  - de kosten: de prijzen van Bedrock.
+- [Pilotplan](../../pilotplan-marcs-wijnclub.md): volgt de keuze al sinds 30 november 2026 (architectuur, sleutels, privacy, kosten). Alleen nakijken of het klopt met wat gebouwd is.
 - [README.md](../../README.md): de alinea over de sleutel van Anthropic gaat weg; bij een nieuw account komt het formulier van stap 0.
-- [beveiliging.md](../beveiliging.md), C6: het recht op één profiel en het model erachter, met de voorwaarde. Geen geheim.
+- [beveiliging.md](../beveiliging.md), C6: volgt de keuze al. Zet het punt op gebouwd als de stacktests van stap 4 er zijn.
 - [Roadmap](../roadmap.md), onderwerp 1: bij variant A "gebouwd" zetten.
 - Verwijder dit bouwplan.
 
@@ -133,8 +129,8 @@ De opmerking over de laag bovenaan het bestand vervalt.
 
 ## Niet in deze sessie
 
-- Het etiket lezen, en de kenmerken van onderwerp 16 aan het model koppelen. Beide gaan later over dezelfde route.
-- Feiten opzoeken, stap 3 van onderwerp 1. Op Bedrock is die route nog open.
+- Het etiket lezen ([bouwplan](etiket-lezen.md)), en de kenmerken van onderwerp 16 aan het model koppelen. Beide gaan later over dezelfde route.
+- Feiten opzoeken, stap B van onderwerp 26 op de [roadmap](../roadmap.md). Op Bedrock is die route nog open.
 - De web-app aan de API koppelen.
 - Uitrollen. Geen `cdk deploy`. De pipeline rolt na het samenvoegen uit naar `test`; dan verdwijnen de laag en het leesrecht op het geheim uit `Wijnclub-test-Api`. Heeft Aidan het geheim `wijnclub/test/anthropic-api-sleutel` ooit zelf aangemaakt, dan verwijdert hij het zelf.
 

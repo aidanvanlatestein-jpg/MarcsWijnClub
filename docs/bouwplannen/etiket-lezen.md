@@ -56,7 +56,7 @@ Een upload is een bestand van buiten dat de server opslaat en leest (punt C4 in 
 
 ## 3. Een foto naar het model
 
-- [model.py](../../functions/wijnclub/model.py) krijgt een tweede functie met de vorm `(instructie, vraag, afbeelding, formaat) -> str`. Die stuurt de foto als blok `image` (`jpeg`, `png` of `webp`, als bytes) en de vraag als tekst in hetzelfde bericht van `converse`.
+- [model.py](../../functions/wijnclub/model.py) krijgt een tweede functie met de vorm `(instructie, vraag, afbeelding, formaat) -> str`. Die stuurt de foto als blok `image` (`source` met `type: "base64"` en `media_type` `image/jpeg`, `image/png` of `image/webp`) en de vraag als tekst in hetzelfde bericht, via InvokeModel in de vorm van Anthropic, net als de tekstvoorstellen in [bouwplan 1A](1a-claude-bedrock.md).
 - Het vaste antwoord via één gereedschap, de tijdslimieten en de eigen fout werken zoals in 1A. Deel de code; schrijf het niet twee keer.
 
 ## 4. `domein/etiket.py`
