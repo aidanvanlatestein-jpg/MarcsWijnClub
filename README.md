@@ -40,6 +40,8 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
+Werk je met Claude Code, dan vraagt die de eerste keer of je de projectserver `aws-docs` uit `.mcp.json` toestaat. Die server zoekt alleen in de documentatie van AWS en kan niet bij het account.
+
 ## Testen
 
 ```bash
