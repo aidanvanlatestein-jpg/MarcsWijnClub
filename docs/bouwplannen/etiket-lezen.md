@@ -121,6 +121,23 @@ Stap A van onderwerp 16 van de [roadmap](../roadmap.md) (kenmerken per wijn; geb
 - Twintig foto's van etiketten van Marc, met de juiste naam, producent, jaargang en streek in een bestand ernaast. Foto's en antwoorden staan buiten de repository, net als bij [het flesicoon](24-flesicoon.md).
 - Minstens 95% van de velden moet kloppen, zoals het plan vraagt. De uitkomst per model gaat naar een lokaal bestand dat niet wordt vastgelegd.
 
+### Eerste proef, 30 november 2026: welk model
+
+Vóór dit plan vergeleek een los script drie modellen met een foto-ingang en een EU-profiel in Bedrock. Het ging om elf flesfoto's van Marc, verkleind tot 1600 px, met dezelfde vraag naar de zes velden. Het script stond buiten de repository en gebruikte de Converse-API. De foto's gingen alleen naar Bedrock in het eigen account, in `eu-west-1`.
+
+| Model | Uitkomst | Tijd per foto |
+| --- | --- | --- |
+| Claude Haiku 5.5 | Eén fout: de maker kwam in het vak streek. Een onleesbare foto gaf lege velden in plaats van een gok. Een jaartal in Romeinse cijfers (MMX) las het goed | 1 tot 4 seconden |
+| Amazon Nova 2 Lite | Verzon een cuvéenaam en een jaargang, gaf twee keer de verkeerde kleur, en zette een ligging in het vak producent | Ongeveer 1,5 seconde |
+| Mistral Pixtral Large | Verzon twee keer een andere, bestaande maker, en gaf een naam bij een onleesbare foto. Het land bleef vaak leeg | Ongeveer 1,8 seconde |
+
+Wat dat voor dit plan betekent:
+
+- **Haiku 5.5 blijft het model.** Een verzonnen maker is de gevaarlijkste fout: hij ziet er geloofwaardig uit, en `lees_antwoord()` kan hem niet tegenhouden, want er is geen bericht om tegen te vergelijken.
+- **Haiku denkt soms eerst na**, tot ongeveer 700 tokens. Met een grens van 600 tokens kwam er bij vier van de elf foto's geen antwoord. Houd `MAX_TOKENS` van 1A (8000) aan, en reken in het scherm op enkele seconden wachten.
+- **De instructie** zegt uitdrukkelijk: laat een veld leeg in plaats van te raden. Ze legt ook het verschil uit tussen maker (domein, château of bedrijf) en streek (herkomstbenaming).
+- Dit was een eerste proef: één keer per model, geen vraag op maat per model, en vooral duidelijke foto's. De test met twintig etiketten hierboven beslist. Neem daarin ook scheve, glimmende en handgeschreven etiketten op.
+
 ## 9. Documenten, in dezelfde PR
 
 - [bouwspecificatie.md](../bouwspecificatie.md):
