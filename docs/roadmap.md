@@ -38,10 +38,10 @@ Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van 
 | --- | --- | --- |
 | 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
 | 2. Assistent voor vragen van leden | Leden krijgen direct antwoord op veelgestelde vragen; Marc krijgt alleen de vragen die hem nodig hebben | Er minstens 20 flessen met goedgekeurde tekst zijn en Marc dezelfde vragen steeds terug ziet komen |
-| 3. Campagnes en het beste moment | Marc plant een reeks berichten rond een lijst of bieding en ziet welk moment de meeste bestellingen oplevert | De pilot geslaagd is en de app per melding heeft vastgelegd wanneer hij verstuurd is en wat hij opleverde |
+| 3. Campagnes en het beste moment | Marc plant een reeks berichten rond een lijst of veiling en ziet welk moment de meeste bestellingen oplevert | De pilot geslaagd is en de app per melding heeft vastgelegd wanneer hij verstuurd is en wat hij opleverde |
 | 4. Terug op de lijst en op dronk | Leden komen terug voor een wijn die ze lekker vonden, en openen een fles op het goede moment | Onderwerp 14 gebouwd is en er drie maanden aan aankopen en oordelen ligt |
 | 5. Inkoopoverzicht voor Marc | Marc ziet per wijn hoe snel hij verkocht en wat er bleef staan. Met onderwerp 14 ook wat leden ervan vonden | De pilot geslaagd is. De verkoopgegevens liggen er dan al |
-| 6. De bieding uitbreiden: maximaal bod, volgen, richtprijs | Een lid hoeft de eindtijd niet te bewaken, en weet vooraf wat een fles ongeveer doet | De bieding na de pilot blijft en leden afhaken omdat ze het einde missen |
+| 6. De veiling uitbreiden: maximaal bod, volgen, richtprijs | Een lid hoeft de eindtijd niet te bewaken, en weet vooraf wat een fles ongeveer doet | De veiling na de pilot blijft en leden afhaken omdat ze het einde missen |
 | 7. Wijn aan tafel: proeverijen en diners | De club wordt meer dan een bestellijst, met iets wat alleen een chef kan bieden | Marc het wil en er een eerste avond te vullen is |
 | 8. Een lid stelt een lid voor | De club groeit voorbij de huidige groep en blijft besloten | Alle huidige leden zijn uitgenodigd en Marc wil groeien |
 | 9. Bewaren en bundelen | Een lid bestelt ook als het moment van brengen of halen niet past | Leden lijsten overslaan vanwege het moment van brengen of halen |
@@ -58,9 +58,9 @@ Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van 
 | 20. Een logo op het tabblad van de browser | Wie de app in een browser opent, herkent het tabblad aan het logo van de club in plaats van aan een algemeen plaatje | Marc het logo heeft geleverd |
 | 21. Ook op de pc: de app in een brede browser | Marc doet voorraad en planning op een groot scherm met toetsenbord, in tabellen in plaats van in een smalle kolom. Leden houden dezelfde app, vooral op hun telefoon | De zes beheerschermen gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet |
 | 22. Inloggen met een passkey ("Face ID") | Een lid komt na het uitloggen of op een nieuw apparaat binnen met één blik, zonder code uit de mail. Marc en Aidan krijgen een sterkere login voor het beheer | Het eigen domein van onderwerp 13 in gebruik is |
-| 23. Een kort filmpje bij het bericht in de groep | Het bericht over een lijst of bieding valt op in de groep: een fles die je ziet, in 15 tot 30 seconden, met de link eronder | Stap A: Marc het wil proberen, kan al in de pilot. Stap B: Marc in de pilot geregeld een filmpje plaatst en het maken hem te veel tijd kost |
+| 23. Een kort filmpje bij het bericht in de groep | Het bericht over een lijst of veiling valt op in de groep: een fles die je ziet, in 15 tot 30 seconden, met de link eronder | Stap A: Marc het wil proberen, kan al in de pilot. Stap B: Marc in de pilot geregeld een filmpje plaatst en het maken hem te veel tijd kost |
 | 24. Het flesicoon | In lijsten, op de bon en bij de kavel herken je de fles in één oogopslag, als rechte stripfles in de kleuren van de echte fles. De grote foto blijft zoals Marc hem maakte. Gratis: alles gebeurt in de browser van Marc | Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Kan dan al in het prototype, met een [bouwplan](bouwplannen/24-flesicoon.md) |
-| 25. Improvements | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
+| 25. Verbeteringen voor het lid | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
 | 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
 
 ## 1. Van spraak naar tekst
@@ -180,7 +180,7 @@ De campagne loopt daarom over drie kanalen:
 
 Zo blijft het bereik van de groep behouden zonder dat Marcs nummer gevaar loopt.
 
-### Een reeks rond een bieding
+### Een reeks rond een veiling
 
 De tabel beschrijft de inhoud per bericht. De tekst zelf is van Marc.
 
@@ -253,7 +253,7 @@ Een scherm in beheer met per wijn: verkocht van de voorraad, tijd tot uitverkoch
 - Het overzicht toont tellingen per wijn, geen ranglijst van leden.
 - Het helpt bij de vraag die geen concurrent voor Marc beantwoordt: wat hij de volgende keer inkoopt, en hoeveel.
 
-## 6. De bieding uitbreiden: maximaal bod, volgen, richtprijs
+## 6. De veiling uitbreiden: maximaal bod, volgen, richtprijs
 
 De pilot heeft de kern: een bindend bod, een minimale verhoging en verlenging in de laatste twee minuten. Veilinghuizen bieden daarbovenop vier dingen die een lid verwacht dat ze kent.
 
@@ -391,7 +391,7 @@ Een lid ziet bij elke wijn hoe die is, ziet welke wijnen bij zijn smaak passen, 
 
 ### Stap C: melding op maat
 
-Nog niet uit te werken: meldingen, `berichten` en de code voor `leden` komen pas in week 7 van de pilot, en toestemming per kanaal staat alleen in onderwerp 3. Wat al vaststaat:
+Nog niet uit te werken: meldingen, `berichten` en de code voor `leden` komen pas in bouwweek 7 van het plan, en toestemming per kanaal staat alleen in onderwerp 3. Wat al vaststaat:
 
 - Een lid kiest "ALLE WIJNEN" of "ALLEEN MIJN SMAAK".
 - Meldingen over een eigen bestelling of bod worden nooit gefilterd: de betaallink, de betaalherinnering, overboden en gewonnen.
@@ -731,7 +731,7 @@ Bij Vivino staat elke fles vrijstaand op een rustige kaart, en dat oogt verzorgd
 - **Een schroef naast de voet** bleef in één icoon zichtbaar. De regel "wat onder de voet uitsteekt" ving hem niet, omdat hij naast de voet ligt en niet eronder.
 - **Donker glas** valt op `--line` weg bij 26 bij 34 pixels. Een lichtere gloed achter de fles, van ongeveer `#1c1c1c` aan de rand naar `#5a5550` in het midden, houdt het zichtbaar.
 
-**Oordeel op 30 november 2026: niet goed genoeg.** Aidan vond de iconen niet goed genoeg om te bouwen. Daarmee is ook de grens uit het bouwplan niet gehaald: minstens acht van de elf beter dan de duim van nu. Er wordt niets gebouwd, en de iconen zijn niet aan Marc voorgelegd.
+**Oordeel op 30 november 2026: niet goed genoeg.** Aidan vond de iconen niet goed genoeg om te bouwen. Er wordt niets gebouwd, en de iconen zijn niet aan Marc voorgelegd.
 
 **Tweede proef van 30 november 2026: stripstijl.** Aidan wil flessen in stripstijl, in hogere resolutie, met de kleuren van de foto. Dezelfde uitsnede als de eerste proef, met daarna alleen vaste filters in `Pillow`. Er tekent dus geen beeldmodel iets nieuws. De stappen:
 
@@ -791,7 +791,7 @@ Herkent hij zijn flessen in de stripflessen, en vindt hij het bij de club passen
 
 **Start als** Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Het script en de uitkomst blijven buiten de repository, net als de foto's. Daarna kan het in het prototype, volgens het [bouwplan](bouwplannen/24-flesicoon.md).
 
-## 25. Improvements
+## 25. Verbeteringen voor het lid
 
 Een kritische blik op de schermen van design-v4 op 30 november 2026, alleen op de afbeeldingen in `design-v4/schermen/`, niet op de draaiende app. De maatstaf is wat de app vervangt: "2× Janasse graag" in de WhatsApp-groep. Elke stap, elke wissel van app en elk nieuw gebaar telt daartegen. Veel leden zijn naar verwachting ouder dan 45, en dan weegt leesbaarheid zwaar.
 

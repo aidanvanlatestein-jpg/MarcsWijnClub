@@ -10,6 +10,8 @@ Een besloten web-app waarin leden van Marcs WhatsApp-groep wijn kopen op een avo
 | [docs/beveiliging.md](docs/beveiliging.md) | Verbeterpunten uit de beveiligingsscan van 20 november 2026 |
 | [docs/marktonderzoek.md](docs/marktonderzoek.md) | Wie hetzelfde doet, van 19 november 2026 |
 | [design-v4/DESIGN.md](design-v4/DESIGN.md) | Het ontwerp sinds 20 november 2026, met de schermen in `design-v4/schermen/`: de specificatie van de schermen. Wat V4 niet tekent, staat in `design-v3/` |
+| [docs/pencilontwerp-v5.md](docs/pencilontwerp-v5.md) | De opdracht voor ontwerp V5, het volgende ontwerp, met eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie |
+| [docs/bouwplannen/](docs/bouwplannen/) | Eén plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt |
 | [wijnclub-prototype.html](wijnclub-prototype.html) | Het eerste klikbare prototype, van vóór de ontwerpen. Achterhaald: het klikbare prototype is nu de web-app in `app/` |
 
 ## Wat er staat
@@ -18,9 +20,10 @@ Een besloten web-app waarin leden van Marcs WhatsApp-groep wijn kopen op een avo
 | --- | --- |
 | `functions/wijnclub/domein` | De regels zonder AWS: geld, bestelling en levering, bieding, een bericht herkennen en tekstvoorstellen |
 | `functions/wijnclub/handlers` | Eén bestand per Lambda-functie. Nu alleen `GET /api/aanbod` |
-| `infra` | De omgeving als code, in AWS CDK met Python: vier stacks |
+| `infra` | De omgeving als code, in AWS CDK met Python: vier stacks per omgeving, plus `Wijnclub-GitHub` voor de toegang van GitHub |
 | `app` | De web-app. Nu een klikbaar prototype van de schermen uit `design-v4`, nog zonder koppeling met de API |
-| `tests` | Tests voor de functies en voor de stacks |
+| `tests` | Tests voor de functies en de stacks, integratietests tegen DynamoDB in het geheugen, browsertests, de rooktest en de gedeelde regelgevallen (`gedeeld/regels.json`) |
+| `promo` | Filmpjes voor de WhatsApp-groep, met de bron in `promo/bron/`. Geen deel van de app |
 
 Dit is de basis van week 3 uit het plan, plus het prototype en de regels voor herkennen en tekstvoorstellen van week 4, en de regels van week 5 en 6. Hoofdstuk 8 van de bouwspecificatie zegt wat er nog niet is.
 
@@ -48,7 +51,7 @@ Werk je met Claude Code, dan vraagt die de eerste keer of je de projectserver `a
 pytest
 ```
 
-De tests draaien lokaal en raken AWS niet. Ze controleren de regels voor bestellen en bieden, de eerste API-functie, en wat de vier stacks opleveren. De integratietests in `tests/integratie` voeren de transacties uit tegen DynamoDB in het geheugen (moto); die vragen Python 3.10 of hoger en slaan zich op 3.9 over. Op 3.10 of hoger controleert `mypy` ook de typen van de functies.
+De tests draaien lokaal en raken AWS niet. Ze controleren de regels voor bestellen en bieden, de eerste API-functie, en wat de stacks opleveren. De integratietests in `tests/integratie` voeren de transacties uit tegen DynamoDB in het geheugen (moto); die vragen Python 3.10 of hoger en slaan zich op 3.9 over. Op 3.10 of hoger controleert `mypy` ook de typen van de functies.
 
 De web-app heeft eigen unit-tests (vitest), naast de code in `app/src`:
 

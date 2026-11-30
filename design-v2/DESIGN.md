@@ -2,6 +2,8 @@
 
 Ontwerp voor de pilot uit `../pilotplan-marcs-wijnclub.md`. Dit document en de map `schermen/` zijn samen de specificatie voor de bouw van de web-app.
 
+> **Vervangen.** V2 is opgevolgd door `../design-v3/` en daarna door `../design-v4/`. Dit document blijft alleen als geschiedenis staan en is niet bijgewerkt. Het geldt niet meer voor de bouw; bij een verschil winnen het pilotplan, de bouwspecificatie en V4.
+
 **Wat waar wint**
 
 - **Functie, regels, data en beveiliging:** het pilotplan.

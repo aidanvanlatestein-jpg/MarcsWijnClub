@@ -94,7 +94,7 @@ In [handlers/aanbod.py](../../functions/wijnclub/handlers/aanbod.py) komt `icoon
 
 - [bouwspecificatie.md](../bouwspecificatie.md):
   - Hoofdstuk 2: `icoon` bij `wijnen`.
-  - Bij Uploads zijn een risico: het icoon wordt in de browser gemaakt, volgt dezelfde regels als de foto, en gaat via dezelfde uploadlink in dezelfde map.
+  - Bij Uploads zijn een risico: het icoon wordt in de browser gemaakt, volgt dezelfde regels als de foto, en gaat via dezelfde uploadlink in dezelfde map. **Open punt:** het icoon is een doorzichtige PNG of WebP, maar de foto wordt opnieuw als JPEG weggeschreven, een uploadlink is voor één bestand van één type, en uploads gaan volgens [etiket-lezen](etiket-lezen.md) naar een eigen bucket. Beslis bij de bouw hoe het icoon daarin past.
   - Hoofdstuk 8: wat gebouwd is.
 - [design-v4/DESIGN.md](../../design-v4/DESIGN.md): de duim met een icoon, en zonder icoon zoals nu.
 - [Roadmap](../roadmap.md), onderwerp 24: "gebouwd in het prototype".
