@@ -36,7 +36,7 @@ Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van 
 
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
-| 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock, met een [bouwplan](bouwplannen/1a-claude-bedrock.md) | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
+| 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
 | 2. Assistent voor vragen van leden | Leden krijgen direct antwoord op veelgestelde vragen; Marc krijgt alleen de vragen die hem nodig hebben | Er minstens 20 flessen met goedgekeurde tekst zijn en Marc dezelfde vragen steeds terug ziet komen |
 | 3. Campagnes en het beste moment | Marc plant een reeks berichten rond een lijst of bieding en ziet welk moment de meeste bestellingen oplevert | De pilot geslaagd is en de app per melding heeft vastgelegd wanneer hij verstuurd is en wat hij opleverde |
 | 4. Terug op de lijst en op dronk | Leden komen terug voor een wijn die ze lekker vonden, en openen een fles op het goede moment | Onderwerp 14 gebouwd is en er drie maanden aan aankopen en oordelen ligt |
@@ -94,11 +94,11 @@ Er zijn nu zeven teksten van Marc als voorbeeld: vier van "de wijn", één van "
 
 De regels in `domein/tekst.py` en `domein/herkennen.py` werken met elk model: de handler geeft een functie mee die de instructie en de vraag naar het model stuurt en de tekst terugkrijgt. Die functie staat in `functions/wijnclub/model.py`. De keuze hieronder geldt voor herkennen, etiket en teksten samen.
 
-**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. Het opzoeken van feiten (variant C) heeft op Bedrock nog geen route; dat is een open keuze bij stap B van onderwerp 26, na de pilot. De ombouw staat in [bouwplan 1A](bouwplannen/1a-claude-bedrock.md), om in een eigen sessie te bouwen. Alleen `model.py`, de stack en de tests veranderen; de regels, de handlers en de grens per dag blijven.
+**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. Het opzoeken van feiten (variant C) heeft op Bedrock nog geen route; dat is een open keuze bij stap B van onderwerp 26, na de pilot. **Gebouwd op 30 november 2026**; de feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder De route naar het model. Alleen `model.py`, de stack en de tests zijn veranderd; de regels, de handlers en de grens per dag bleven. De test met het echte model wacht op het formulier in de console van Bedrock.
 
 Op 21 november 2026 besloot Aidan dat het taalmodel niet in de EU hoeft te draaien. Met Bedrock is die uitzondering niet meer nodig: het model draait via het EU-profiel in regio's in de EU, net als de rest van de app. Bij het invoeren van een fles gaan alleen Marcs bericht, zijn steekwoorden en de foto van de fles naar het model, nooit gegevens van leden.
 
-#### A. Claude via Bedrock (gekozen)
+#### A. Claude via Bedrock (gekozen en gebouwd)
 
 Marc merkt hetzelfde als in de pilot beschreven: drie voorstellen uit zijn steekwoorden en de velden uit zijn bericht en het etiket.
 
@@ -112,7 +112,7 @@ Marc merkt hetzelfde als in de pilot beschreven: drie voorstellen uit zijn steek
 
 #### B. De API van Anthropic (gebouwd, afgevallen op 30 november 2026)
 
-Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anthropic als nieuwe verwerker, met verwerking buiten de EU. Gekozen op 21 november 2026 omdat dezelfde route later ook feiten kon opzoeken, en dezelfde dag gebouwd. Afgevallen omdat Aidan geen account bij Anthropic kon aanmaken. Bouwplan 1A haalt het weer weg. Komt dat account er later wel, dan blijft de API een optie voor het opzoeken van stap B van onderwerp 26; de regels in `domein/` werken met beide.
+Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anthropic als nieuwe verwerker, met verwerking buiten de EU. Gekozen op 21 november 2026 omdat dezelfde route later ook feiten kon opzoeken, en dezelfde dag gebouwd. Afgevallen omdat Aidan geen account bij Anthropic kon aanmaken. Op 30 november 2026 weer weggehaald voor variant A. Komt dat account er later wel, dan blijft de API een optie voor het opzoeken van stap B van onderwerp 26; de regels in `domein/` werken met beide.
 
 #### C. Opzoeken op het web
 
@@ -377,7 +377,7 @@ Een lid ziet bij elke wijn hoe die is, ziet welke wijnen bij zijn smaak passen, 
 - De regels komen in `domein/kenmerken.py`, met dezelfde opzet als het herkennen van een bericht. Het antwoord van het model is onbetrouwbare invoer: alles buiten de lijst valt weg. Wat het etiket of Marc al gaf, wint.
 - **Dit wijkt af van een regel van onderwerp 1:** het model verzint geen smaken die Marc niet noemde. Die regel blijft voor de tekst in Marcs stem. `volheid` is een schatting uit druif, streek en jaargang die Marc nakijkt, en staat bij de wijn als kenmerk, niet als woorden van Marc.
 - Het wordt gebouwd en staat **uit in productie** tot Marc instemt en een test met twintig wijnen van eerdere lijsten goed uitvalt: verbetert Marc er meer dan één op de vijf, dan vult hij `volheid` zelf in en vervalt het voorstel.
-- De aanroep naar het model zelf komt bij het etiket in week 4 en telt mee in de grens van 100 per dag voor `beheer`. Er komt geen nieuwe dienst, sleutel of afhankelijkheid bij, bovenop wat de route naar het model van onderwerp 1 toevoegt (nu de API van Anthropic, straks Claude via Bedrock volgens [bouwplan 1A](bouwplannen/1a-claude-bedrock.md)).
+- De aanroep naar het model zelf komt bij het etiket in week 4 en telt mee in de grens van 100 per dag voor `beheer`. Er komt geen nieuwe dienst, sleutel of afhankelijkheid bij, bovenop wat de route naar het model van onderwerp 1 toevoegt (Claude via Bedrock, zie de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5).
 
 ### Stap B: markeren
 

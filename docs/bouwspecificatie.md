@@ -401,7 +401,7 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 
 `avond`, `veiling` en `feed` ontbreken als er niets is. Berichten van Marc staan in `feed`; de web-app toont die van na `geopend` ook in de biedlog. `bieder` ontbreekt als de instelling Wie bood uit staat.
 
-**Een bericht herkennen.** Een taalmodel van Anthropic leest het bericht, via de API van Anthropic. De regels staan in `domein/herkennen.py`; de handler roept alleen het model aan.
+**Een bericht herkennen.** Claude leest het bericht, via Amazon Bedrock in het eigen AWS-account (zie De route naar het model). De regels staan in `domein/herkennen.py`; de handler roept alleen het model aan.
 
 - Het bericht is hoogstens 2000 tekens, anders `400` zonder aanroep van het model. Het gaat tussen `<bericht>` en `</bericht>` naar het model, als tekst om te lezen en nooit als opdracht.
 - Het model geeft JSON terug. De prijs komt terug zoals Marc hem schreef, zoals `10,5`. De app rekent hem om naar centen, niet het model.
@@ -438,15 +438,27 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 - Marc kiest een voorstel, past het aan of schrijft zelf. De web-app zet `tekstBron` op de wijn; zie Tellingen voor de roadmap.
 - De notitie, de foto en het antwoord komen niet in het logboek, alleen of het lukte en welke velden ontbraken.
 
-**Kosten en grenzen van het model.** Per wijn kost herkennen, het etiket lezen en drie voorstellen samen ongeveer $0,002 met Claude Haiku 5.5 en ongeveer $0,03 met Claude Sonnet 5.5, naar de prijzen van Anthropic op 20 november 2026. De berekening staat in het plan onder Kosten. `etiket` en `teksten` tellen samen met `herken` mee in een limiet van 100 aanroepen per dag voor de groep `beheer`; daarboven geeft de API `429` met `te_veel` en vult Marc zelf in.
+**Kosten en grenzen van het model.** Per wijn kost herkennen, het etiket lezen en drie voorstellen samen ongeveer $0,002 met Claude Haiku 5.5 en ongeveer $0,03 met Claude Sonnet 5.5, naar de prijzen van Anthropic op 20 november 2026. Bedrock rekent per token, naar de prijzen op de prijspagina van Bedrock voor het EU-profiel; Aidan kijkt die na bij de keuze van het model, en de bedragen hier worden dan bijgewerkt. De berekening staat in het plan onder Kosten. `etiket` en `teksten` tellen samen met `herken` mee in een limiet van 100 aanroepen per dag voor de groep `beheer`; daarboven geeft de API `429` met `te_veel` en vult Marc zelf in.
 
-**De route naar het model.** Gebouwd op 21 november 2026, variant B van onderwerp 1 op de [roadmap](roadmap.md).
+**De route naar het model.** Claude via Amazon Bedrock, variant A van onderwerp 1 op de [roadmap](roadmap.md), gebouwd op 30 november 2026. Het verving variant B, de API van Anthropic, die op 21 november 2026 gebouwd was.
 
 - `functions/wijnclub/model.py` geeft een functie met de vorm `(instructie, vraag) -> str`, die de handler als `vraag_model` meegeeft aan de regels in `domein/`. Ze vraagt het model om JSON in een vast schema (`output_config.format`): `SCHEMA` in `domein/tekst.py` en `domein/herkennen.py`. Het schema kent geen maximale lengte en geen maximaal aantal; die grenzen blijven in `lees_antwoord`.
-- Het model staat in de omgevingsvariabele `TAALMODEL` en begint op `claude-haiku-5-5`. De keuze tussen Haiku, Sonnet en Opus volgt uit de test met het echte model (`tests/model/`).
-- De sleutel staat in Secrets Manager, als platte tekst onder `wijnclub/<omgeving>/anthropic-api-sleutel`. De functie krijgt alleen die naam (`GEHEIM_ANTHROPIC`) en leest de waarde één keer per opstart.
-- Elke poging wacht hoogstens 20 seconden (5 om verbinding te maken); de functie heeft er 30. Na een snelle fout (`429`, een fout bij Anthropic, geen verbinding) volgt na een seconde hoogstens één herhaling; na een time-out niet, want dan past een tweede poging niet meer.
-- Weigert het model (`refusal`), stopt het op de tokengrens, ontbreekt de sleutel of is de API niet bereikbaar, dan antwoordt de functie `503` met `model_niet_beschikbaar` en "Vul zelf in". Een fout in de invoer geeft `400` zonder aanroep van het model en telt niet mee.
+- De aanroep is **InvokeModel** op `bedrock-runtime` met `boto3` uit de runtime, in de vorm van Anthropic zelf: `anthropic_version` `bedrock-2023-05-31`, `system`, `messages`, `max_tokens` en `output_config`. Eén client per opstart, in de regio van de stack.
+- Het model is de id van een inference-profiel voor de EU in de omgevingsvariabele `TAALMODEL`, standaard `eu.anthropic.claude-haiku-5-5`. Het komt uit de CDK-context `taalmodel`, zodat `prod` een ander model kan krijgen dan `test`. Een id die niet met `eu.` begint, weigert `config.laad()` bij de synthese en `model.py` zonder aanroep (`geen_eu_profiel`). De keuze tussen Haiku, Sonnet en Opus volgt uit de test met het echte model (`tests/model/`).
+- **Geen sleutel.** De rol van elke modelfunctie mag alleen `bedrock:InvokeModel`, in twee statements: op het profiel zelf (`arn:aws:bedrock:<regio>:<account>:inference-profile/<taalmodel>`), en op het model erachter (`arn:aws:bedrock:<regio>::foundation-model/<taalmodel zonder eu.>`) in elke regio uit `TAALMODEL_REGIOS` in `infra/wijnclub_infra/config.py`, met de voorwaarde `bedrock:InferenceProfileArn` gelijk aan het profiel. Zo kan de functie het model niet buiten het profiel om aanroepen. Geen `*`, geen streaming. Toegang tot de modellen van Anthropic vraagt één keer een formulier in de console van Bedrock, voor het hele account; zonder dat antwoordt Bedrock `AccessDeniedException` en zegt het logboek dat het formulier waarschijnlijk ontbreekt.
+- Elke poging wacht hoogstens 20 seconden (5 om verbinding te maken); de functie heeft er 30. botocore herhaalt niet zelf (`total_max_attempts` 1); `model.py` doet na een snelle fout na een seconde hoogstens één herhaling, na een time-out niet, want dan past een tweede poging niet meer.
+
+  | Bedrock | Soort | Nog één poging? |
+  | --- | --- | --- |
+  | `ReadTimeoutError`, `ModelTimeoutException` | `tijd` | Nee |
+  | `ThrottlingException`, `ServiceQuotaExceededException` | `limiet` | Ja |
+  | `InternalServerException`, `ServiceUnavailableException`, `ModelErrorException` | `status_<code>` | Ja |
+  | `EndpointConnectionError`, `ConnectTimeoutError` | `verbinding` | Ja |
+  | `AccessDeniedException`, `ValidationException`, `ResourceNotFoundException` en de rest | `status_<code>` | Nee |
+  | `stop_reason` `refusal` | `weigering` | Nee |
+  | `stop_reason` `max_tokens` of `model_context_window_exceeded` | `tokengrens` | Nee |
+
+- Geeft het model zo geen antwoord, dan antwoordt de functie `503` met `model_niet_beschikbaar` en "Vul zelf in". Een fout in de invoer geeft `400` zonder aanroep van het model en telt niet mee.
 - De grens telt vóór de aanroep, met één voorwaardelijke `UpdateItem` op de rij van de dag in `tellers`: `ADD aantal`, zolang `aantal` onder de 100 is. De regel staat in `domein/teller.py`.
 - In het logboek staat alleen de soort fout, hoeveel voorstellen overbleven en welke velden ontbraken.
 
@@ -522,11 +534,10 @@ wine/
 ├── functions/wijnclub/
 │   ├── domein/                      regels zonder AWS: geld, bestelling en levering, bieding, herkennen, etiket, tekst
 │   ├── handlers/                    één bestand per Lambda-functie
-│   ├── model.py                     de route naar het taalmodel van Anthropic
+│   ├── model.py                     de route naar het taalmodel: Claude via Bedrock
 │   ├── modelaanroep.py              beheer, grens per dag en fouten voor de aanroepen naar het model
 │   ├── opslag.py                    lezen en schrijven in DynamoDB
 │   └── antwoord.py                  antwoorden en gegevens uit het token
-├── functions/laag/requirements.txt  de Lambda-laag met het pakket anthropic, vast met hashes
 ├── promo/                           een teaserfilmpje voor de groep; geen deel van de app
 ├── infra/
 │   ├── app.py                       de CDK-app
@@ -558,7 +569,7 @@ In `test` worden tabellen en bucket weggegooid als je de stack verwijdert. In `p
 
 ### Afhankelijkheden
 
-Alle versies staan vast. De Lambda-functies gebruiken `boto3`, dat in de runtime zit. De functies die het taalmodel aanroepen, krijgen daarnaast een Lambda-laag met het pakket `anthropic` (`functions/laag/requirements.txt`, met hashes). CDK bouwt die laag bij `cdk synth` met `pip install --platform manylinux2014_aarch64 --python-version 3.14 --only-binary=:all:`, uit kant-en-klare wielen voor ARM64; er is dus geen Docker nodig om uit te rollen. De stacktests bouwen de laag niet.
+Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de runtime zit, ook voor het taalmodel via Bedrock. Er is geen Lambda-laag.
 
 | Pakket | Versie | Waarvoor |
 | --- | --- | --- |
@@ -582,11 +593,10 @@ Alle versies staan vast. De Lambda-functies gebruiken `boto3`, dat in de runtime
 | `pip-audit` | 2.10.1 (2.9.0 op Python 3.9) | Bekende kwetsbaarheden in de pipeline |
 | Node | 24 | Bouwen van de web-app en het programma `cdk`, vastgezet in de workflows |
 | `boto3` | 1.44.6 (1.42.97 op Python 3.9) | Alleen lokaal, voor tests |
-| `anthropic` | 2.6.0 | De API van Anthropic, in de Lambda-laag. Vraagt Python 3.10 of hoger. Met alles eronder vast: `anyio` 4.16.0, `httpx2` en `httpcore2` 2.16.0, `pydantic` 2.14.3, `pydantic-core` 2.50.4, `jiter` 0.19.0, `opentelemetry-api` 1.45.2 en kleinere |
 
 Van de web-app is steeds de nieuwste versie gekozen die minstens twee weken oud was. `npm audit` meldde bij het vastleggen geen kwetsbaarheden.
 
-Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 november 2026 minstens twee weken oud was. PyPI en OSV meldden toen geen bekende kwetsbaarheden; `pip-audit` controleert de laag in de pipeline. Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat ook als Lambda-laag mee.
+Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat als Lambda-laag mee, vast met hashes en gecontroleerd met `pip-audit` in de pipeline.
 
 ## 8. Wat de opzet bevat
 
@@ -602,7 +612,7 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 | Regels na de review van 19 november: dubbele betaling herkennen, alle betalingen meewegen op de termijn, een herhaalde bestelpoging herkennen, een botsing in de tijd onderscheiden van uitverkocht, bovengrens op een bod, niet jezelf overbieden, bieding sluiten en bestelling schrijven in één transactie. Met tests; de handlers die ze uitvoeren zijn er nog niet | Gebouwd | Week 5 en 6 |
 | Regels voor het herkennen van een bericht (`domein/herkennen.py`): vraag aan het model en controle van het antwoord, met tests op een nagebootst model. De test met twintig echte berichten is er nog niet | Gebouwd | Week 4 |
 | Regels voor tekstvoorstellen (`domein/tekst.py`): de instructie met Marcs stijl, de vraag aan het model en de controle van het antwoord, met tests op een nagebootst model | Gebouwd | Week 4 |
-| De route naar het taalmodel (variant B van onderwerp 1): de laag met `anthropic`, `model.py` met het vaste JSON-schema, `POST /api/beheer/herken` en `POST /api/beheer/teksten`, de grens van 100 per dag in `tellers`, leesrecht op alleen het geheim van Anthropic en schrijfrecht op alleen `tellers`. Met tests op een nagebootst model en een nagebootst pakket. De test met het echte model (`tests/model/`, tien sets steekwoorden op drie modellen) is geschreven maar nog niet gedraaid. Het geheim en de werkruimte maakt Aidan zelf; zonder geheim antwoorden beide aanroepen `503`. De web-app gebruikt de aanroepen nog niet | Gebouwd | Week 4 |
+| De route naar het taalmodel (variant A van onderwerp 1, sinds 30 november 2026): `model.py` op Bedrock met het vaste JSON-schema en het EU-profiel uit `TAALMODEL`, `POST /api/beheer/herken` en `POST /api/beheer/teksten`, de grens van 100 per dag in `tellers`, `bedrock:InvokeModel` op alleen het ene EU-profiel en het model erachter, schrijfrecht op alleen `tellers`, geen geheim en geen laag. Met tests op de `Stubber` van botocore en stacktests op het recht. De test met het echte model (`tests/model/`, tien sets steekwoorden op drie EU-profielen) is geschreven maar nog niet gedraaid: die wacht op het formulier voor de modellen van Anthropic in de console van Bedrock, dat Aidan zelf invult. Tot dan antwoorden beide aanroepen `503`. De web-app gebruikt de aanroepen nog niet | Gebouwd | Week 4 |
 | Kenmerken per wijn, stap A van roadmap onderwerp 16 (`domein/kenmerken.py`): de vraag aan het model, de controle van het antwoord, aanvullen wat het etiket niet gaf, controleren bij het bewaren en `kenmerkenBron`, met tests op een nagebootst model. `GET /api/aanbod` geeft `kleur`, `land` en `volheid` mee. In het prototype: Kleur, Land en Licht tot vol op het nakijkscherm van een nieuwe fles, en de regel "ROOD · ITALIË · VOL" bij de wijn. Licht tot vol staat achter de schakelaar `VITE_KENMERKEN`, standaard uit. De aanroep van het model komt met het etiket in week 4 | Gebouwd, staat uit | Week 4 |
 | Een etiket lezen: `domein/etiket.py` met tests op een nagebootst model, `POST /api/beheer/etiket`, de uploadlink voor foto's, het veld `tekstBron`, de map met uploads, en de test met twintig etiketten. Het etiket, van camera tot velden, staat in een [bouwplan](bouwplannen/etiket-lezen.md) | Nog niet | Week 4 |
 | Lijst sluiten, de taak die onbetaalde bestellingen laat verlopen, herinnering na 24 uur bij een bestelling namens een lid of een gewonnen bieding | Nog niet | Week 5 en 7 |
@@ -639,7 +649,7 @@ Van `anthropic` en alles eronder is de nieuwste versie gekozen die op 21 novembe
 - **Wie niet betaalt.** Een bon van de lijst vervalt na 15 minuten en de flessen zijn meteen weer te bestellen; Marc krijgt geen bericht. Een bestelling namens een lid en een gewonnen fles vervallen na 48 uur, met bericht aan Marc. Of Marc dat wil, of liever zelf beslist per lid, moet hij aangeven. Sinds 21 november 2026 krijgt hij als voorlopige bouwkeuze wel een signaal als een bon van de lijst vervalt na een betaalpoging; zie Tijdlijn en signalen in hoofdstuk 3.
 - **Volgen en ingrijpen.** "Vraagt aandacht" en het paneel met de tijdlijn zijn niet getekend in design-v4; Aidan levert een tekening. Of een `bestellingId` in het logboek mag staan, is open: het is via de tabel te herleiden tot een lid. Tot dat beslist is, noemt het logboek bij een signaal voor Aidan alleen de soort en het tijdstip, en zoekt Aidan de bestelling op via `GET /api/beheer/signalen`.
 - **Meldingen op de iPhone.** Werken alleen als de app op het beginscherm staat. De precieze eisen moeten in week 7 nagezocht worden.
-- **Route naar het model.** Gekozen op 21 november 2026: de API van Anthropic, variant B van onderwerp 1 op de [roadmap](roadmap.md). Gebouwd; zie De route naar het model in hoofdstuk 5. Het model hoeft niet in de EU te draaien. Het moet ook een foto kunnen lezen en goed Nederlands schrijven. Begin met Claude Haiku 5.5 en stap alleen over als de test met twintig etiketten en tien sets steekwoorden tegenvalt. Aidan maakt de sleutels zelf aan, per omgeving in een eigen werkruimte met een bestedingslimiet.
+- **Route naar het model.** Gesloten op 30 november 2026: Claude via Bedrock met het EU-profiel, variant A van onderwerp 1 op de [roadmap](roadmap.md); gebouwd, zie De route naar het model in hoofdstuk 5. Het model draait in regio's in de EU, kan een foto lezen en moet goed Nederlands schrijven. Begin met Claude Haiku 5.5 en stap alleen over als de test met twintig etiketten en tien sets steekwoorden tegenvalt. Wat Aidan zelf nog doet, vóór productie: het formulier voor de modellen van Anthropic in de console van Bedrock in `eu-west-1`; met `aws bedrock get-inference-profile --inference-profile-identifier eu.anthropic.claude-haiku-5-5` nagaan of de regio's van het profiel kloppen met `TAALMODEL_REGIOS` (opgesteld uit de documentatie, nog niet tegen het account nagekeken); de prijzen van het EU-profiel; en de jurist laten bevestigen dat invoer en uitvoer van Bedrock niet naar Anthropic gaan en niet voor training worden gebruikt. Wijst AWS de toegang af, dan kiest Aidan opnieuw; Amazon Nova is dan de kandidaat.
 - **Stijl van de tekstvoorstellen.** Aangeleverd op 21 november 2026 en beschreven in `domein/tekst.py`, met zeven echte omschrijvingen van Marc als voorbeeld (21 november 2026). Aidan levert er meer aan: er zijn al meer omschrijvingen van Marc uit de WhatsApp-groep beschikbaar, maar die staan nog niet in de repository. Marc moet elke extra tekst eerst als openbaar voorbeeld goedkeuren, en de uitlezing van de groep is nog niet compleet. Of de voorbeelden genoeg zijn, moet de test met tien sets steekwoorden laten zien. Let daarbij op dat het model geen aroma's of gerechten uit de voorbeelden overneemt.
 - **Nieuwe woorden markeren.** Of het markeren van woorden die niet van Marc komen in het Nederlands goed genoeg werkt, bijvoorbeeld bij "fris" en "frisse", moet de test met tien sets steekwoorden uitwijzen. Werkt het niet, vergelijk dan op de stam van een woord.
 - **Tekstvoorstellen in het ontwerp.** Design-v4 tekent nog niet waar Marc steekwoorden geeft en uit drie voorstellen kiest. Het hoort bij scherm 16, nakijken. Aidan levert het ontwerp.

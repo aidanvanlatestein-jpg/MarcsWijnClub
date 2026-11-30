@@ -1,12 +1,14 @@
 """De test met het echte model: tien sets steekwoorden op drie modellen. Kost enkele centen.
 
-Draai dit alleen na een ja van Aidan. Zonder die drie dingen wordt de test overgeslagen:
+Draai dit alleen na een ja van Aidan, en pas nadat het formulier voor de modellen van Anthropic in de
+console van Bedrock is ingevuld. De test gebruikt model.py zelf, via Bedrock in eu-west-1, met Aidans
+eigen inlog via SSO op het account. Nooit in de pipeline, nooit met `prod`. Zonder die twee dingen
+wordt hij overgeslagen:
 
-- Python 3.10 of hoger met het pakket anthropic (`pip install anthropic==2.6.0`);
-- ANTHROPIC_API_KEY, een sleutel uit de werkruimte voor `test`;
-- WIJNCLUB_ECHT_MODEL=ja, zodat een sleutel die toevallig in de omgeving staat niets uitgeeft.
+- AWS_PROFILE, het profiel van Aidans eigen inlog (eerst `aws sso login`);
+- WIJNCLUB_ECHT_MODEL=ja, zodat een inlog die toevallig klaarstaat niets uitgeeft.
 
-    WIJNCLUB_ECHT_MODEL=ja ANTHROPIC_API_KEY=... pytest tests/model -s
+    WIJNCLUB_ECHT_MODEL=ja AWS_PROFILE=... pytest tests/model -s
 
 Voor elk van Marcs zeven teksten in VOORBEELDEN gaan steekwoorden die uit die tekst zijn afgeleid
 naar het model, met dat voorbeeld zelf even uit de instructie. Drie verzonnen sets maken het tien.
@@ -18,7 +20,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,12 +28,13 @@ import pytest
 from wijnclub import model
 from wijnclub.domein import herkennen, tekst
 
-MODELLEN = ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5")
+# De EU-profielen; laat er een weg die het profiel in eu-west-1 niet heeft.
+MODELLEN = ("eu.anthropic.claude-haiku-5-5", "eu.anthropic.claude-sonnet-5-5", "eu.anthropic.claude-opus-5-5")
+REGIO = "eu-west-1"
 UITKOMSTEN = Path(__file__).resolve().parent / "uitkomsten"
 
 pytestmark = [
-    pytest.mark.skipif(sys.version_info < (3, 10), reason="het pakket anthropic vraagt Python 3.10 of hoger"),
-    pytest.mark.skipif(not os.environ.get("ANTHROPIC_API_KEY"), reason="geen sleutel van Anthropic"),
+    pytest.mark.skipif(not os.environ.get("AWS_PROFILE"), reason="geen AWS-profiel; log in met aws sso login"),
     pytest.mark.skipif(os.environ.get("WIJNCLUB_ECHT_MODEL") != "ja", reason="kost geld; zet WIJNCLUB_ECHT_MODEL=ja"),
 ]
 
@@ -120,8 +122,8 @@ def _tel(ruw: object, gehouden, notitie: str, wijn: dict) -> dict:
 @pytest.mark.parametrize("naam", MODELLEN)
 def test_tien_sets_op_het_echte_model(naam, monkeypatch):
     monkeypatch.setenv("TAALMODEL", naam)
+    monkeypatch.setenv("AWS_DEFAULT_REGION", REGIO)
     monkeypatch.setattr(model, "_client", None)
-    monkeypatch.setattr(model, "_sleutel", lambda: os.environ["ANTHROPIC_API_KEY"])
 
     uitkomst = []
     for set_, wijn, notitie, zonder, eigen in _sets():
