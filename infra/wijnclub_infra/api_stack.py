@@ -15,7 +15,7 @@ from aws_cdk.aws_apigatewayv2_authorizers import HttpUserPoolAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
 
-from .config import Omgeving
+from .config import Omgeving, basis
 
 FUNCTIES = Path(__file__).resolve().parents[2] / "functions"
 
@@ -75,19 +75,19 @@ class ApiStack(Stack):
         )
 
         # Het taalmodel: herkennen en teksten, via Bedrock. Er is geen sleutel. Elke functie mag alleen
-        # het ene EU-profiel aanroepen en alleen de teller in `tellers` ophogen.
-        modelrechten = self._modelrechten(omgeving)
-        for naam, handler, pad in (
-            ("Herken", "wijnclub.handlers.herken.handler", "/api/beheer/herken"),
-            ("Teksten", "wijnclub.handlers.teksten.handler", "/api/beheer/teksten"),
+        # zijn eigen EU-profiel aanroepen (Haiku voor herkennen, Sonnet voor teksten) en alleen de teller
+        # in `tellers` ophogen.
+        for naam, handler, pad, profiel in (
+            ("Herken", "wijnclub.handlers.herken.handler", "/api/beheer/herken", omgeving.taalmodel),
+            ("Teksten", "wijnclub.handlers.teksten.handler", "/api/beheer/teksten", omgeving.taalmodel_teksten),
         ):
             functie = self._functie(
                 naam,
                 handler,
-                {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": omgeving.taalmodel},
+                {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": profiel},
                 tijdslimiet=Duration.seconds(30),
             )
-            for recht in modelrechten:
+            for recht in self._modelrechten(omgeving, profiel):
                 functie.add_to_role_policy(recht)
             tabellen["tellers"].grant(functie, "dynamodb:UpdateItem")
             self.api.add_routes(
@@ -96,19 +96,19 @@ class ApiStack(Stack):
                 integration=HttpLambdaIntegration("{}Integratie".format(naam), functie),
             )
 
-    def _modelrechten(self, omgeving: Omgeving) -> List[iam.PolicyStatement]:
+    def _modelrechten(self, omgeving: Omgeving, taalmodel: str) -> List[iam.PolicyStatement]:
         """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:
         het profiel zelf, en het model erachter in elke regio van het profiel, maar alleen via dat profiel.
         """
         profiel = "arn:{}:bedrock:{}:{}:inference-profile/{}".format(
-            self.partition, self.region, self.account, omgeving.taalmodel
+            self.partition, self.region, self.account, taalmodel
         )
         return [
             iam.PolicyStatement(actions=["bedrock:InvokeModel"], resources=[profiel]),
             iam.PolicyStatement(
                 actions=["bedrock:InvokeModel"],
                 resources=[
-                    "arn:{}:bedrock:{}::foundation-model/{}".format(self.partition, regio, omgeving.taalmodel_basis)
+                    "arn:{}:bedrock:{}::foundation-model/{}".format(self.partition, regio, basis(taalmodel))
                     for regio in omgeving.taalmodel_regios
                 ],
                 conditions={"StringEquals": {"bedrock:InferenceProfileArn": profiel}},
