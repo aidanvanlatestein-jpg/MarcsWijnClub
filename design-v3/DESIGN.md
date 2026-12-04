@@ -251,7 +251,7 @@ Wie niet won, ziet dezelfde terugblik met de kop "AFGELOPEN." in wit en "De Baro
 - **02 Aankondiging:** de foto bovenaan is een sfeerfoto van Marc (nu `crop_1582137194svoorpaginaslide3.jpg`). Tik op een wijn in de samenvatting om alvast de wijnpagina (04) te zien, zonder bestellen.
 - **03 De avond:**
   - Bij openen scrolt de feed naar de nieuwste wijn.
-  - Nieuwe items schuiven onderaan in, zonder dat de pagina verspringt waar de gebruiker zit. Is de gebruiker omhoog gescrold, dan verschijnt een tekstknop "NIEUW VAN MARC" met het icoon `arrow-down` erachter.
+  - Nieuwe items komen bovenaan, zonder dat de pagina verspringt waar de gebruiker zit (bevestigd op 30 november 2026; hier stond eerder "onderaan"). Is de gebruiker omlaag gescrold, dan verschijnt een tekstknop "NIEUW VAN MARC" die naar boven wijst.
   - De balk "20:00 · De veiling van … begint" staat onder de feed tot de veiling begint. Daarna wordt het "DE VEILING IS BEGONNEN →".
 - **07 De veiling:** de stand toont boven het bedrag "OVERBODEN · HOOGSTE BOD" (goud) als jij overboden bent, "JIJ BENT DE HOOGSTE" (goud) als je bovenaan staat, en anders "HOOGSTE BOD".
 - **15 Beheer live:**

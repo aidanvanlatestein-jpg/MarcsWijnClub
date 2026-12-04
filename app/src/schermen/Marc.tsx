@@ -10,14 +10,14 @@ export type Pagina = 'voorwaarden' | 'privacy' | 'wissen'
 
 /**
  * Marc: portret, een korte tekst, voorwaarden, privacy en gegevens wissen. Staat niet in design-v4 en heeft
- * geen tab meer; je komt er via Je bestellingen. De voorwaarden en de privacy staan ook bij het inloggen.
+ * geen tab meer; je komt er via de link onderaan het aanbod en via Je bestellingen. De voorwaarden en de privacy staan ook bij het inloggen.
  */
 export function Marc({ ga }: { ga: Ga }) {
   const open = useWhatsApp()
   const [pagina, setPagina] = useState<Pagina | null>(null)
   return (
     <>
-      <TerugLink titel="Terug" onTerug={() => terug(() => ga({ scherm: 'mijn-bestelling' }))} />
+      <TerugLink titel="Terug" onTerug={() => terug(() => ga({ scherm: 'aanbod' }))} />
       <main>
         <div className="portret">
           <img className="portret-foto" src="/marc/portret.jpg" alt="Marc" />

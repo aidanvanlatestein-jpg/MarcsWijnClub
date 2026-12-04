@@ -79,7 +79,6 @@ Twaalf tabellen, alle met betalen naar gebruik en herstel naar een tijdstip. `be
 | | | `lijst-index`: `lijstId` + `aangemaakt` | Marcs overzicht per lijst |
 | | | `betaal-index`: `status` + `betaalVoor` | Open bestellingen waarvan de termijn voorbij is, voor de taak die ze laat verlopen |
 | `betalingen` | `mollieBetalingId` | geen | Melding van Mollie naar de bestelling van die betaling |
-
 | `weergaven` | `wijnId` + `lidId` | geen | Per bieding tellen hoeveel leden hem openden |
 | `berichten` | `berichtId` | geen | Per melding vastleggen wanneer hij verstuurd is. Bij enkele honderden berichten is alles doorlopen geen probleem |
 | `tikken` | `berichtId` + `lidId` | geen | Per melding tellen hoeveel leden erop tikten |
@@ -120,6 +119,16 @@ Twaalf tabellen, alle met betalen naar gebruik en herstel naar een tijdstip. `be
 
 **Herkomst van de velden voor de avond.** `aangekondigd` als status, `opTafelSinds`, `opSinds`, `partij`, `kleur`, `land`, `korteNaam`, `veilingBegin`, `geopend`, `bieder` en de tabel `feed` komen uit design-v3 en V4 en staan sinds 21 november 2026 in dit hoofdstuk, als voorlopige bouwkeuze uit de besluiten in het plan. Het prototype in `app/` noemt de status van de avond nog `fase` (`aangekondigd`, `live`, `gesloten`); `live` is hier `open`.
 
+**Vastgelegd uit de code op 30 november 2026.** Deze details stonden alleen in `functions/wijnclub/domein/`; een herbouw neemt ze over.
+
+- **Het nummer van een bestelling van de lijst** is `b-` gevolgd door de eerste 32 tekens van de SHA-256 (hexadecimaal) van `<lidId>:<sleutel>` in UTF-8 (`bestelling.bestelling_id_uit_sleutel`). Een sleutel die niet aan de vorm voldoet, geeft `ongeldige_sleutel`.
+- **`ingevoerdDoor`** is `lid` bij een bestelling van de lijst en bij een gewonnen fles. De waarde bij een bestelling namens een lid wordt vastgelegd als die aanroep gebouwd wordt.
+- **`voorraadGereserveerd`** is waar bij `lijst` en `namens`, en onwaar bij `bieding`: een gewonnen fles houdt geen voorraad vast.
+- **Een bestelling uit een veiling** heeft één regel met `aantal` 1 en als `prijs` het hoogste bod, geen `lijstId` en `ingevoerdDoor` `lid`. Zonder `lijstId` staat hij niet in `lijst-index`; Marcs overzicht van een avond haalt de gewonnen fles daarom uit de wijn. Hoe het `bestellingId` van zo'n bestelling wordt gemaakt, ligt nog niet vast: de tests gebruiken een vaste tekst. Leg het vast bij de bouw van de veiling.
+- **Lege velden.** Een veld zonder waarde wordt niet opgeslagen (`dynamo.item`). Binnen een lijst of een samengesteld veld wordt een lege waarde wel opgeslagen, als `NULL`. De API laat een veld zonder waarde weg en stuurt geen `null`.
+- **`aantalBiedingen`** begint te tellen bij het eerste bod; vóór dat bod ontbreekt het veld.
+- **`signalen` en `signaalGemeldOp`** op een bestelling horen bij Tijdlijn en signalen in hoofdstuk 3 en staan nog niet in de lijst van velden hierboven; ze zijn niet gebouwd.
+
 ## 3. Levensloop van een avond en een bestelling
 
 ### Een avond
@@ -135,7 +144,7 @@ stateDiagram-v2
 
 - **`concept`.** Marc plant de avond en zet wijnen klaar. Leden zien niets. `POST /api/beheer/lijsten` controleert de levering, zoals onder Levering.
 - **`aangekondigd`.** Met `PUT /api/beheer/lijsten/{lijstId}` en `status` `aangekondigd` gaat er een melding `aankondiging` naar alle leden met meldingen aan, en komen er eenmalige taken in EventBridge Scheduler op `openVan` en `openTot`, en op `veilingBegin` en `eindtijd` als er een veiling is. Worden na het aankondigen de tijden gewijzigd of komt de veiling er later bij, dan zet `PUT /api/beheer/lijsten/{lijstId}` of `POST /api/beheer/wijnen` de taken opnieuw. Dit is de enige plek die taken voor een avond en zijn veiling aanmaakt. Er kan hoogstens één avond tegelijk aangekondigd of open zijn. De tijden moeten kloppen: `openVan` vóór `openTot`, en bij een veiling `openVan` ≤ `veilingBegin` < `eindtijd` ≤ `openTot`; anders `400` met `ongeldig_moment`. Het aanbod toont de aankondiging met alle wijnen die klaarstaan; geen ervan is te bestellen.
-- **`open`.** De taak op `openVan` zet de status op `open`, op voorwaarde dat die nog `aangekondigd` is, en stuurt de melding `begin` aan de leden met de `lijstId` in `herinneren`. Marc zet wijnen op tafel met `POST /api/beheer/wijnen/{wijnId}/op-tafel`: dat zet `opTafelSinds` en `partij` (de voorraad op dat moment) en schrijft een rij in `feed`. Alleen een wijn op tafel is te bestellen. Wat Marc zegt, komt met `POST /api/beheer/lijsten/{lijstId}/feed` in de feed.
+- **`open`.** De taak op `openVan` zet de status op `open`, op voorwaarde dat die nog `aangekondigd` is, en stuurt de melding `begin` aan de leden met de `lijstId` in `herinneren`. Besloten op 30 november 2026: Marc mag de avond ook eerder openen, met de knop Begin de avond. Dat is `PUT /api/beheer/lijsten/{lijstId}` met `status` `open`, alleen vanuit `aangekondigd`; de aanroep zet `openVan` op nu en stuurt dezelfde melding. De taak op `openVan` doet daarna niets meer, door zijn voorwaarde. Nog niet gebouwd; zie het [bouwplan voor de avond](bouwplannen/de-avond-bestellen-betalen.md). Marc zet wijnen op tafel met `POST /api/beheer/wijnen/{wijnId}/op-tafel`: dat zet `opTafelSinds` en `partij` (de voorraad op dat moment) en schrijft een rij in `feed`. Alleen een wijn op tafel is te bestellen. Wat Marc zegt, komt met `POST /api/beheer/lijsten/{lijstId}/feed` in de feed.
 - **`gesloten`.** Zie De lijst sluiten. Het aanbod toont dan de terugblik, uit de wijnen en de feed van deze avond, tot er een nieuwe avond aangekondigd is. Wat nooit op tafel kwam, staat niet in de terugblik; de veiling wel, met de uitkomst.
 - **De veiling en het sluiten.** De taak op `openTot` sluit de avond niet zolang de veiling open is: hij plant zichzelf opnieuw op de `eindtijd` en sluit de avond na de hamer. Eerder sluiten kan niet zolang de veiling open is (`409` met `veiling_loopt`). Staat de veiling nog op `klaar` als de avond sluit, dan gaat hij naar `gesloten` zonder winnaar en vervallen zijn taken.
 
@@ -198,6 +207,14 @@ Het adres komt niet op de bestelling. De afleverlijst leest het uit `leden`, zod
 5. Gelukt: de app start meteen de betaling, zoals onder Betalen, en het lid krijgt `201` met de bestelling en de `betaalUrl`. De web-app stuurt het lid door naar de betaalpagina. Lukt het starten bij Mollie niet, dan blijft de bestelling staan zonder `betaalUrl`; het lid kan binnen de 15 minuten op Betaal tikken.
 6. Bestelt het lid opnieuw van dezelfde lijst, met een nieuwe sleutel, dan ontstaat een tweede bestelling met een eigen houdtijd en een eigen betaling. Bestellingen worden nooit achteraf gewijzigd.
 7. De gekozen levering wordt als voorkeur op het lid bewaard, in `leveringVoorkeur`.
+
+**Zo staat het in de code** (`domein/bestelling.py`, vastgelegd op 30 november 2026):
+
+- De voorwaarde op een wijn is `voorraad >= aantal`, en daarnaast dat de wijn bij deze `lijstId` hoort en van de soort `vast` is. Een wijn van een andere avond of de fles van de veiling geldt daardoor als op: hij komt terug in de lijst van wijnen die op zijn.
+- De controle op `opTafelSinds` uit stap 3 zit nog niet in de transactie; zie Foutcodes in hoofdstuk 9.
+- De redenen van een mislukte transactie staan in de volgorde van de stappen: eerst de lijst, dan de wijnen in de volgorde van de regels, dan de bestelling zelf.
+- Opnieuw proberen gebeurt alleen bij `TransactionConflict`, `ThrottlingError` en `ProvisionedThroughputExceeded` (`dynamo.TIJDELIJK`), en alleen als geen enkele voorwaarde faalde.
+- Betalen kan zolang de status `open` is en nu vóór `betaalVoor` ligt; op `betaalVoor` zelf niet meer.
 
 ### Namens een lid
 
@@ -306,7 +323,18 @@ Leden zien `hoogsteBod` en of hun eigen bod het hoogste is, en in de biedlog per
 
 **Het nummer van een bieder.** Bij zijn eerste bod in een veiling krijgt een lid een willekeurig nummer van 1 tot 99 dat in die veiling nog niet gebruikt is; bij volgende biedingen hetzelfde nummer. Het komt alleen uit de eigen rijen in `biedingen`. Staat de instelling Wie bood uit (zie de besluiten in het plan), dan stuurt de API het nummer niet mee.
 
-**Het biedpaneel** toont drie bedragen: `minimaalVolgendBod`, het eerstvolgende veelvoud van € 50 daarboven, en dat plus € 50. Wat boven drie keer het minimum komt, valt weg.
+**Het biedpaneel** is een ladder met hoogstens drie treden: `minimaalVolgendBod`, het eerstvolgende veelvoud van € 50 daarboven, en dat plus € 50. Wat boven drie keer het minimum komt, valt weg. Besloten op 30 november 2026: de ladder van het prototype geldt, niet drie losse knoppen. De hogere bedragen staan boven, het gekozen bod staat groot, het hoogste bod onderaan. Een lid kiest een trede door te vegen (28 px per trede, het bod loopt mee met de vinger), met het muiswiel of de trackpad (24 px per trede, hoogstens één trede per 100 ms) of met de pijltjestoetsen. De ladder heeft `touch-action: none`, zodat vegen de pagina niet meeneemt. De API kent de ladder niet: elk heel bedrag in centen tussen het minimum en het maximum is een geldig bod.
+
+**De volgorde van de controles** in `domein/bieding.py` (`beoordeel_bod`), vastgelegd op 30 november 2026. De eerste die faalt, bepaalt de foutcode:
+
+1. De wijn is geen veiling of `biedingStatus` is niet `open`: `bieding_gesloten`. Dat geldt ook voor een wijn van de lijst; die geeft geen `404`.
+2. Nu is op of na `eindtijd`: `bieding_gesloten`.
+3. Het lid is zelf de hoogste bieder: `al_hoogste`.
+4. Het bedrag is geen heel getal van nul of meer: `ongeldig_bedrag`. Nul is dus een geldig bedrag en valt bij stap 5 af.
+5. Lager dan `minimaalVolgendBod`: `bod_te_laag`.
+6. Hoger dan drie keer `minimaalVolgendBod`: `bod_te_hoog`.
+
+Vanaf stap 3 gaan het minimum en het maximum mee in het antwoord. De rij in `biedingen` wordt geschreven op voorwaarde dat hij nog niet bestaat: biedt hetzelfde lid twee keer in dezelfde seconde, dan mislukt het tweede bod.
 
 ### Een bieding sluiten
 
@@ -466,6 +494,24 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 
 **Kosten en grenzen van het model.** Per wijn kost herkennen, het etiket lezen en drie voorstellen samen ongeveer $0,02: herkennen en het etiket met Claude Haiku 5.5 minder dan $0,001 elk, de voorstellen met Claude Sonnet 5.5 ongeveer $0,02, naar de prijzen van Anthropic op 20 november 2026. Bedrock rekent per token, naar de prijzen op de prijspagina van Bedrock voor het EU-profiel; Aidan kijkt die na bij de keuze van het model, en de bedragen hier worden dan bijgewerkt. De berekening staat in het plan onder Kosten. `etiket` en `teksten` tellen samen met `herken` mee in een limiet van 100 aanroepen per dag voor de groep `beheer`; daarboven geeft de API `429` met `te_veel` en vult Marc zelf in.
 
+**Welk model voor de voorstellen: proef van 30 november 2026.** Een los script, buiten de repository, stuurde de tien sets steekwoorden uit `tests/model/test_echt_model.py` naar vijftien tekstmodellen in Bedrock die in `eu-west-1` draaien of een EU-profiel hebben. Het gebruikte de instructie en de controles uit `domein/tekst.py` en de tellingen uit de test, via de Converse-API, met het antwoord als JSON in tekst. Elk model kon dertig voorstellen geven. "Eigen woorden" zijn de woorden per voorstel die niet uit de steekwoorden of de velden komen; "uit een voorbeeld" telt aroma's en gerechten die uit Marcs voorbeelden in de instructie zijn overgenomen.
+
+| Model | Voorstellen over | Eigen woorden per voorstel | Uit een voorbeeld | Prijs per aanvraag |
+| --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5 | 30 | 5,7 | 2 | $ 0,021 |
+| Claude Opus 5.5 | 30 | 6,4 | 5 | $ 0,040 |
+| Claude Haiku 5.5 | 30 | 7,0 | 2 | $ 0,0014 tot $ 0,014, zie hieronder |
+| GPT-OSS 120B | 30 | 17,3 | 14 | niet berekend |
+| Nova Pro, Pixtral Large, Gemma 3 27B | 29 | 16 tot 21 | 6 tot 11 | niet berekend |
+| Claude Haiku 4.5, Qwen3 VL 235B, MiniMax M2.5 | 28 | 16 tot 22 | 5 tot 25 | niet berekend |
+| Nova 2 Lite, Mistral Large, Magistral Small, Qwen3 Next 80B, Nemotron Super 120B | 18 tot 23 | 17 tot 25 | 5 tot 14 | niet berekend |
+
+- **Alleen de drie modellen van Claude 5.5 houden zich aan de steekwoorden.** Elk ander model voegt gerechten, een prijsvergelijking of een oordeel toe dat Marc niet gaf. Nova 2 Lite raadde bij een Negroamaro "een geroosterde kapsalon" aan.
+- **Sonnet 5.5 schrijft het strakst, Haiku 5.5 zit er vlak achter** en kost ongeveer een vijftiende. Het model blijft dus Haiku 5.5, en Sonnet 5.5 als Aidan of Marc het verschil bij het lezen te groot vindt.
+- **De prijs van Haiku 5.5 is niet zeker**, zoals bij het etiket ([bouwplan](bouwplannen/etiket-lezen.md)): de prijslijst van AWS noemt een tiende van Haiku 4.5. Klopt dat niet, dan is het $ 0,014 per aanvraag.
+- De modellen van Claude 5.5 denken eerst na: 1.100 tot 2.000 tokens uit per aanvraag, en 9 tot 11 seconden. Dat past in `MAX_TOKENS` (8000) en in de 20 seconden per poging, maar het scherm moet op wachten rekenen.
+- Dit was één keer per model, met een instructie die voor Claude geschreven is. De cijfers tellen woorden; of een tekst als Marc klinkt, beslist het lezen van de uitkomst naast Marcs eigen tekst.
+
 **De route naar het model.** Claude via Amazon Bedrock, variant A van onderwerp 1 op de [roadmap](roadmap.md), gebouwd op 30 november 2026. Het verving variant B, de API van Anthropic, die op 21 november 2026 gebouwd was.
 
 - `functions/wijnclub/model.py` geeft een functie met de vorm `(instructie, vraag) -> str`, die de handler als `vraag_model` meegeeft aan de regels in `domein/`. Ze vraagt het model om JSON in een vast schema (`output_config.format`): `SCHEMA` in `domein/tekst.py` en `domein/herkennen.py`. Het schema kent geen maximale lengte en geen maximaal aantal; die grenzen blijven in `lees_antwoord`.
@@ -496,6 +542,23 @@ Details staan in het logboek, zonder namen, adressen of bedragen per persoon.
 - Op de telefoon opent + FOTO de camera (`capture="environment"`); kiezen uit de fotorol kan ook.
 
 Voor een spraakbericht staat de link M4A (AAC), MP3 en WebM toe, tot hoogstens 2 MB. `POST` en `PUT /api/beheer/wijnen` controleren het type van elk bestand waar de wijn naar verwijst aan de inhoud, ook als het etiket niet gelezen is.
+
+### Wat er nu draait
+
+Vastgelegd uit de code op 30 november 2026. De rest van dit hoofdstuk beschrijft wat het wordt; dit is wat een herbouw van de huidige stand moet opleveren.
+
+- **Elk antwoord** heeft `content-type: application/json; charset=utf-8` en `cache-control: no-store` (`antwoord.json_antwoord`).
+- **Het lid** is `sub` uit het token. De groepen komen uit `cognito:groups`; API Gateway geeft die lijst door als tekst, zoals `[beheer leden]`, en de functie haalt haken, komma's en spaties eruit (`antwoord.groepen`).
+- **Zonder token** antwoordt API Gateway zelf met `401`, met zijn eigen inhoud en niet met `niet_ingelogd`. De functie geeft `401` met `niet_ingelogd` alleen als het token er is maar `sub` ontbreekt.
+- **`GET /api/aanbod`** geeft `{"lijsten": [...], "biedingen": [...]}`: de oude vorm, van vóór de avond.
+  - `lijsten`: elke avond met status `open` en `openTot` na nu, met `lijstId`, `titel`, `inleiding`, `openVan`, `openTot`, `levering` en `wijnen`.
+  - Per wijn: `wijnId`, `letter`, `naam`, `producent`, `jaargang`, `druif`, `streek`, `tekst`, `spijs`, `drinken`, `foto`, `prijs`, `voorraad`, `volgorde`, `kleur`, `land` en `volheid`, in de volgorde van `lijst-index`.
+  - `biedingen`: elke veiling met `biedingStatus` `open` en `eindtijd` na nu, van alle avonden, de eerst sluitende voorop. Per veiling de velden in `bieding.OPENBARE_VELDEN` en `mijnBodIsHoogste`. `hoogsteBieder` gaat nooit mee.
+  - Een fout geeft `500` met `interne_fout`.
+- **`POST /api/beheer/herken` en `POST /api/beheer/teksten`** controleren in deze volgorde: `401`, `403` (geen `beheer`), `400` (invoer), `429` (de grens van 100), `503` (geen geheim of het model antwoordt niet), en `500` met `interne_fout`. `teksten` neemt de eerste drie voorstellen van het model en laat daarna vallen wat niet door de controle komt; er kunnen dus nul tot drie voorstellen terugkomen, ook nul met `200`. Een veld van de wijn van meer dan 120 tekens gaat niet mee naar het model en geeft geen fout.
+- **Het model** krijgt hoogstens 8.000 tokens voor zijn antwoord (`MAX_TOKENS` in `model.py`).
+- **De namen van de tabellen** krijgt een functie als omgevingsvariabele `TABEL_<NAAM>`, zoals `TABEL_LIJSTEN`; alleen de tabellen die hij nodig heeft.
+- **`TAALMODEL`** zet de stack niet. De functie valt terug op `claude-haiku-5-5`.
 
 ### Tellingen voor de roadmap
 
@@ -623,6 +686,44 @@ Het prototype speelt de server na en heeft daarom een paar regels ook: euro-invo
 
 In `test` worden tabellen en bucket weggegooid als je de stack verwijdert. In `prod` blijven ze staan.
 
+### Instellingen per stack
+
+Vastgelegd uit `infra/wijnclub_infra/` op 30 november 2026. Wat hier niet staat, is de standaard van CDK.
+
+```mermaid
+flowchart LR
+    data["Data: tabellen"] --> api["Api: HTTP API en functies"]
+    inloggen["Inloggen: gebruikerspool"] --> api
+    inloggen --> web["Web: bucket en CloudFront"]
+    api --> web
+    github["Wijnclub-GitHub: OIDC en drie rollen"] -. rolt uit .-> web
+```
+
+Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat dus in de volgorde Data en Inloggen, Api, Web. De vier stacks van een omgeving krijgen de labels `project=wijnclub` en `omgeving=<omgeving>`; `Wijnclub-GitHub` krijgt geen label.
+
+- **Data.** De index-projectie is `ALL`. De tabelnamen maakt CloudFormation; de namen in hoofdstuk 2 zijn de namen in de code. Versleuteling is de standaard van AWS.
+- **Inloggen.**
+  - Inloggen is niet hoofdlettergevoelig, e-mail is verplicht en wordt vanzelf geverifieerd, MFA staat uit, herstel gaat alleen per e-mail.
+  - De mail komt via SES van `afzender_email`, met de naam "Wijnclub".
+  - Naast `EMAIL_OTP` staat ook een wachtwoord als eerste factor toe; dat is punt B1 in [beveiliging.md](beveiliging.md).
+  - De client heeft geen geheim, meldt niet of een adres bestaat (`prevent_user_existence_errors`) en kan tokens intrekken. Het toegangstoken en het id-token zijn 1 uur geldig, het refresh-token 365 dagen.
+  - **In `prod` blijft de gebruikerspool staan en is hij beschermd tegen verwijderen.** Een wijziging die CloudFormation dwingt de pool te vervangen, maakt een nieuwe, lege pool: alle leden zijn dan hun login kwijt. Lees bij elke wijziging aan `auth_stack.py` eerst `cdk diff` op het woord "replacement".
+- **Api.**
+  - Geen standaardstage; één stage `$default` die vanzelf uitrolt. Elke route vraagt een token, tenzij de route anders zegt.
+  - Elke functie: Python 3.14, `arm64`, 256 MB, 10 seconden. De functies voor het taalmodel 30 seconden, met de laag erbij.
+  - Het logboek blijft 30 dagen en verdwijnt met de stack, ook in `prod`.
+  - De API is ook rechtstreeks bereikbaar op zijn eigen adres, buiten CloudFront om (punt B5).
+- **Web.**
+  - De bucket is niet publiek, versleuteld door S3 en alleen via TLS te lezen; alleen CloudFront mag erbij, via origin access control.
+  - CloudFront: `index.html` als beginpagina, HTTP naar HTTPS, de beheerde koppen `SECURITY_HEADERS`, minimaal `TLS_V1_2_2021`, HTTP/2 en HTTP/3, prijsklasse 100. Er zijn geen eigen foutpagina's, want die zouden ook de fouten van de API vervangen.
+  - `/api/*` gaat naar de API: alle methoden, niets in de cache, alle koppen van de bezoeker behalve `Host`, alleen HTTPS.
+  - Bij elke uitrol gaat `app/dist` naar de bucket en wordt `/*` in CloudFront ongeldig gemaakt.
+  - De uitrol schrijft `config.json` naast de web-app: `{"regio", "userPoolId", "clientId", "api": "/api"}`. Dat zijn geen geheimen. Het prototype leest het bestand nog niet.
+  - De stack geeft `Adres` terug, het adres van CloudFront. De workflows lezen dat uit `--outputs-file` voor de rooktest.
+  - `app/dist/index.html` moet bestaan vóór `cdk synth`, `cdk diff`, `cdk bootstrap` en `cdk deploy`; anders stopt de stack met een melding. Bouw dus eerst de web-app.
+- **Wijnclub-GitHub.** Een sessie duurt hoogstens 1 uur. De rollen mogen de rollen `deploy`, `file-publishing`, `image-publishing` en `lookup` van de CDK-bootstrap aannemen, met de standaardaanduiding `hnb659fds`. Een eigen bootstrap met `--qualifier` werkt pas als die aanduiding ook in `github_stack.py` staat.
+- **De laag** haalt bij `cdk synth` pakketten van PyPI; uitrollen vraagt dus internet.
+
 ### Afhankelijkheden
 
 Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de runtime zit, ook voor het taalmodel via Bedrock. Er is geen Lambda-laag.
@@ -674,12 +775,12 @@ Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan g
 | De route naar het taalmodel (variant A van onderwerp 1, sinds 30 november 2026): `model.py` op Bedrock met het vaste JSON-schema en het EU-profiel uit `TAALMODEL`, `POST /api/beheer/herken` en `POST /api/beheer/teksten`, de grens van 100 per dag in `tellers`, `bedrock:InvokeModel` per functie op alleen zijn eigen EU-profiel en het model erachter (Haiku voor herkennen, Sonnet voor teksten), schrijfrecht op alleen `tellers`, geen geheim en geen laag. Met tests op de `Stubber` van botocore en stacktests op het recht. De test met het echte model (`tests/model/`, tien sets steekwoorden op drie EU-profielen) is op 30 november 2026 gedraaid; zie De route naar het model in hoofdstuk 5. Het formulier voor de modellen van Anthropic in Bedrock is ingevuld. Nieuwe fles roept `herken` aan via de API-bron, achter de vlag `apiAan`; `teksten` gebruikt de web-app nog niet | Gebouwd | Week 4 |
 | Kenmerken per wijn, stap A van roadmap onderwerp 16 (`domein/kenmerken.py`): de vraag aan het model, de controle van het antwoord, aanvullen wat het etiket niet gaf, controleren bij het bewaren en `kenmerkenBron`, met tests op een nagebootst model. `GET /api/aanbod` geeft `kleur`, `land` en `volheid` mee. In het prototype: Kleur, Land en Licht tot vol op het nakijkscherm van een nieuwe fles, en de regel "ROOD · ITALIË · VOL" bij de wijn. Licht tot vol staat achter de schakelaar `VITE_KENMERKEN`, standaard uit. De aanroep van het model komt met het etiket in week 4 | Gebouwd, staat uit | Week 4 |
 | Een etiket lezen: `domein/etiket.py` met tests op een nagebootst model, `POST /api/beheer/etiket`, de uploadlink voor foto's, het veld `tekstBron`, de map met uploads, en de test met twintig etiketten. Het etiket, van camera tot velden, staat in een [bouwplan](bouwplannen/etiket-lezen.md) | Nog niet | Week 4 |
-| Lijst sluiten, de taak die onbetaalde bestellingen laat verlopen, herinnering na 24 uur bij een bestelling namens een lid of een gewonnen bieding | Nog niet | Week 5 en 7 |
+| Lijst sluiten, de taak die onbetaalde bestellingen laat verlopen, herinnering na 24 uur bij een bestelling namens een lid of een gewonnen bieding. Sluiten en verlopen staan in een [bouwplan](bouwplannen/de-avond-bestellen-betalen.md); de herinnering hoort bij week 7 | Nog niet | Week 5 en 7 |
 | Brengen en halen per lijst in beheer, afleveradres van een lid, afleverlijst, herinnering "nog beschikbaar" | Nog niet | Week 4 en 7 |
-| De avond, voorlopige bouwkeuze van 21 november 2026: de statussen `aangekondigd` en `open`, wijnen op tafel, de tabel `feed`, pollen met `GET /api/aanbod?sinds=`, de veiling bij een avond met `veilingBegin` en `bieder`, en de aanroepen uit hoofdstuk 5 die daarbij horen. `domein/bestelling.py` controleert de levering na een gewonnen bieding nog niet tegen wat de avond aanbiedt | Nog niet | Week 5 en 6 |
+| De avond, voorlopige bouwkeuze van 21 november 2026: de statussen `aangekondigd` en `open`, wijnen op tafel, de tabel `feed`, pollen met `GET /api/aanbod?sinds=`, de veiling bij een avond met `veilingBegin` en `bieder`, en de aanroepen uit hoofdstuk 5 die daarbij horen. `domein/bestelling.py` controleert de levering na een gewonnen bieding nog niet tegen wat de avond aanbiedt. De avond zonder veiling staat in een [bouwplan](bouwplannen/de-avond-bestellen-betalen.md), deel 1 | Nog niet | Week 5 en 6 |
 | Overige API-aanroepen | Nog niet | Week 4 tot en met 7 |
-| Koppeling met Mollie | Nog niet | Week 5 |
-| Taken in EventBridge Scheduler | Nog niet | Week 5 en 6 |
+| Koppeling met Mollie: zie het [bouwplan](bouwplannen/de-avond-bestellen-betalen.md), deel 2 | Nog niet | Week 5 |
+| Taken in EventBridge Scheduler: voor de avond en het verlopen in het [bouwplan](bouwplannen/de-avond-bestellen-betalen.md); voor de veiling met de veiling | Nog niet | Week 5 en 6 |
 | Meldingen | Nog niet | Week 7 |
 | Tellingen voor de roadmap: tabel `weergaven`, veld `verlengd`, `GET /api/beheer/tellingen` | Nog niet | Week 6 en 7 |
 | Meting per melding: tabellen `berichten` en `tikken`, `POST /api/mijn/tikken`, `POST /api/beheer/berichten` | Nog niet | Week 7 |
@@ -740,7 +841,10 @@ Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan g
   - Een bod. De code kent ook `ongeldig_bedrag`, voor een bedrag dat geen heel aantal centen boven nul is; hoofdstuk 5 noemt die niet.
   - Een mislukte bestel-transactie. Hoofdstuk 5: `409` met `uitverkocht`, `niet_op_tafel` of `avond_dicht`. Code: één antwoord met `lijstGesloten` en de wijnen die op zijn; "niet op tafel" bestaat in de code nog niet.
   - De onbekende fout. Hoofdstuk 5: `500` met `fout`. Code: `500` met `interne_fout`.
-- **De biedladder.** Hoofdstuk 4 beschrijft een biedpaneel met drie bedragen. Het prototype heeft een ladder van treden die je met vegen of het muiswiel kiest, en `tests/web/test_telefoon.py` toetst dat (`test_bod_loopt_mee_met_vegen`, `test_bod_scrollt_met_het_wiel`). Geen van de ontwerpdocumenten beschrijft de ladder. Leg vast welke van de twee geldt.
+- **De biedladder.** Besloten op 30 november 2026: de ladder geldt. Hij staat in hoofdstuk 4 en in het plan; `tests/web/test_telefoon.py` toetst hem (`test_bod_loopt_mee_met_vegen`, `test_bod_scrollt_met_het_wiel`). Design-v4 scherm 12 en scherm 32 van de V5-opdracht tekenen nog drie knoppen; het ontwerp moet volgen.
+- **De feed: nieuw bovenaan.** Bevestigd op 30 november 2026 en sindsdien zo in het prototype: de nieuwste rij staat bovenaan, en wie omlaag gescrold is, krijgt de knop "Nieuw van Marc" die naar boven brengt. `tests/web/test_uitkomsten.py` toetst het (`test_nieuwste_wijn_staat_bovenaan`).
+- **Net op.** Besloten op 30 november 2026: de knoppen van het prototype gelden. Blijft er iets over in het mandje: "Bestel wat er nog is", of "Verder zonder" als de wijnen die op zijn helemaal weg zijn. Blijft er niets over: "Terug naar het aanbod". Het plan is aangepast.
+- **Naar de pagina van Marc.** De link staat onderaan het aanbod, in elke toestand, zoals in het plan en de V5-opdracht; in het prototype sinds 30 november 2026. De link op Je bestellingen is gebleven. `test_link_naar_marc_onderaan_het_aanbod` toetst het.
 - **Wat een bod nog niet schrijft.** `domein/bieding.py` schrijft bij een bod geen `verlengd` en geen `bieder`, kent de status `klaar` niet, en stuurt `bewaring`, `veilingBegin`, `geopend` en `hoogstToegestaan` niet naar de web-app. Dat hoort bij de avond en de tellingen in hoofdstuk 8.
 - **Vorm van de antwoorden.** Alleen `GET /api/aanbod` heeft een voorbeeld in hoofdstuk 5; de andere antwoorden gebruiken de veldnamen uit hoofdstuk 2. Schrijf per aanroep de vorm uit in de week waarin hij gebouwd wordt, met een test die hem vastlegt.
 - **Voorlopig icoon.** Het icoon voor het beginscherm is een gouden W op zwart, getekend zonder Marcs logo. Vervang het zodra Marc het logo aanlevert.

@@ -6,7 +6,7 @@ Opgeslagen uit het document op 19 november 2026: https://claude.ai/artifact/D2dj
 
 ## Herbouwen: lees dit eerst
 
-Drie documenten zijn samen de specificatie, met twee aanvullingen die je bij een herbouw overneemt: de kleuren, typografie, ruimte en de schermen die V4 uit V3 haalt, staan in `design-v3/DESIGN.md`; de instructies aan het taalmodel staan als tekst in `functions/wijnclub/domein/herkennen.py` en `domein/tekst.py`. Verder heb je de huidige code niet nodig. Het prototype in `app/` laat zien hoe het werkt, maar bij een verschil winnen de documenten.
+Drie documenten zijn samen de specificatie, met twee aanvullingen die je bij een herbouw overneemt: de kleuren, typografie, ruimte en de schermen die V4 uit V3 haalt, staan in `design-v3/DESIGN.md`; de instructies aan het taalmodel staan als tekst in `functions/wijnclub/domein/herkennen.py` (`INSTRUCTIE`), `domein/tekst.py` (`_STIJL`, de zeven `VOORBEELDEN` en de lijst `GEWONE_WOORDEN`) en `domein/kenmerken.py` (`INSTRUCTIE`). De teksten op de schermen staan in [docs/schermteksten.md](docs/schermteksten.md). Verder heb je de huidige code niet nodig. `design-v2/` is alleen nog de herkomst van onderdelen die V3 ongewijzigd overnam; je hoeft het niet te lezen. Het prototype in `app/` laat zien hoe het werkt, maar bij een verschil winnen de documenten.
 
 | Document | Zegt | Wint bij |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Daarnaast, niet nodig voor de bouw van de pilot:
 - [docs/beveiliging.md](docs/beveiliging.md): de verbeterpunten uit de beveiligingsscan van 20 november 2026, A1 tot en met E10.
 - [docs/marktonderzoek.md](docs/marktonderzoek.md): wie hetzelfde doet en wat dat betekent, van 19 november 2026.
 - [docs/bouwplannen/](docs/bouwplannen/): één plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie.
-- [docs/pencilontwerp-v5.md](docs/pencilontwerp-v5.md): de opdracht voor ontwerp V5, het volgende ontwerp. V5 heeft eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie.
+- [docs/pencilontwerp-v5.md](docs/pencilontwerp-v5.md): de opdracht voor ontwerp V5, het volgende ontwerp. V5 heeft eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie. Zijn ze er, dan komt V5 in de tabel hierboven op de plaats van V4 en vervallen V4 en V3 als specificatie; dat gebeurt in de wijziging die de schermen toevoegt, niet eerder.
 
 **Bouwvolgorde.** Volg de planning: omgeving en inloggen, beheer en de wijn, de avond met bestellen en betalen, de veiling, meldingen en afleveren, en dan wat nodig is voor echte leden. Elke week komen de tests voor wat in die week gebouwd is erbij. De tabel Dekking onderaan dit plan koppelt elk onderdeel aan scherm, aanroep, tabel, week en test.
 
@@ -149,7 +149,7 @@ De stijl volgt marckookt.com: de avond op één scherm, een bijzondere fles met 
 2. **Klaarzetten.** Per wijn fotografeert Marc de fles, plakt hij zijn WhatsApp-bericht, of doet hij beide. Van het etiket worden naam, producent, jaargang, streek, kleur en land gelezen; uit het bericht naam, producent, jaargang, tekst, aantal en prijs. Hij kijkt ze na en geeft de wijn een korte naam. Heeft hij nog geen tekst, dan typt of dicteert hij een paar steekwoorden, zoals "fris, citrus, bij asperges", en kiest hij uit drie voorstellen. Woorden die niet van hem of van het etiket komen, zijn gemarkeerd. De wijn krijgt de volgende letter, zoals nu in de groep; leden zien die niet.
 3. **Lijst of veiling.** Per wijn kiest Marc: op de lijst tegen vaste prijs en met een voorraad, of als de veiling van de avond met startbod, minimale verhoging, het begin van de veiling en de eindtijd. Beide tijden vallen binnen de avond. Bij de veiling voegt hij herkomst en bewaring toe en spreekt hij een bericht van 30 seconden in. De wijn staat dan klaar.
 4. **Aankondigen.** Marc kondigt de avond aan. Leden krijgen een melding, en Marc deelt de link in de WhatsApp-groep. Het aanbod toont de aankondiging: datum, Marcs bericht en wat er op tafel komt, met de veiling als laatste regel. Een wijn is alvast te bekijken, niet te bestellen. Een lid kan op "herinner mij" tikken.
-5. **De avond begint.** Op de begintijd gaat de avond vanzelf open, en wie "herinner mij" koos, krijgt een melding. Marc opent de avond in beheer en zet de wijnen een voor een op tafel. Een wijn op tafel komt bovenaan de feed en is te koop. Marc zegt er iets bij, zelf getypt of met een snelle zin; dat komt in de feed.
+5. **De avond begint.** Op de begintijd gaat de avond vanzelf open, en wie "herinner mij" koos, krijgt een melding. Marc mag de avond in beheer ook eerder openen, met Begin de avond (besloten op 30 november 2026). Daarna zet hij de wijnen een voor een op tafel. Een wijn op tafel komt bovenaan de feed en is te koop (bevestigd op 30 november 2026). Marc zegt er iets bij, zelf getypt of met een snelle zin; dat komt in de feed.
 6. **Bestellen.** Een lid tikt per wijn aan hoeveel flessen het wil, kiest brengen of halen en betaalt meteen. Zie Regels voor de lijst. In de feed staat "een lid nam 2 × Janasse", zonder naam. Is een wijn op, dan staat er "de Verdejo is op". Bestelt iemand in de groep of in een privébericht, dan typt Marc de letters en aantallen in, zoals "C2 D2"; het lid krijgt een betaallink.
 7. **Nog beschikbaar.** Vóór het sluiten deelt Marc met één tik het overzicht "nog beschikbaar" in de groep: de wijnen op tafel die nog niet op zijn, met prijs, voorraad en de link. Leden krijgen één herinnering.
 8. **De veiling.** Op het begin van de veiling, of eerder als Marc op Start tikt, krijgen leden een melding en opent de zaal: het hoogste bod groot, de hamertijd, en de biedlog met berichten van Marc. Zie Regels voor de veiling. Na de hamer ziet de winnaar "verkocht" met de betaalknop, en de anderen "afgelopen".
@@ -207,15 +207,15 @@ Het lid heeft één startpagina, het aanbod: de aankondiging vóór de avond, de
 | --- | --- | --- | --- |
 | Inloggen | V4 01 tot en met 03 | Het e-mailadres, de code uit de mail en de vraag of je 18 jaar of ouder bent (met Ja ga je akkoord met de voorwaarden). Daarna sta je op het aanbod. V4 04 en 05 (Face ID en terugkomen) vallen buiten de pilot. Nee bij 18 jaar: nog niet getekend | Stuur mij een code, daarna Ja, kom binnen |
 | Aanbod: aankondiging | V4 06 | Vóór de begintijd: datum, Marcs aankondiging en wat er op tafel komt, met de veiling als laatste regel. Een wijn is alvast te bekijken | Herinner mij op de begintijd |
-| Aanbod: de avond | V4 07 | Tijdens de avond: de live feed met Marcs berichten, de wijnen die hij op tafel zette (foto, naam, kleur en land, tekst, prijs, voorraad en een aantal dat je aantikt) en wat er gebeurt, zonder namen van leden. Daaronder wanneer de veiling begint | Bestel, zodra er iets is aangetikt |
+| Aanbod: de avond | V4 07 | Tijdens de avond: de live feed met Marcs berichten, de wijnen die hij op tafel zette (foto, naam, kleur en land, tekst, prijs, voorraad en een aantal dat je aantikt) en wat er gebeurt, zonder namen van leden. Boven de feed, bij de nieuwste wijn, wanneer de veiling begint (sinds 30 november 2026; V4 07 tekent dat onder de feed, toen de nieuwste nog onderaan stond) | Bestel, zodra er iets is aangetikt |
 | Aanbod: terugblik | Nog niet als eigen scherm; V4 14 tekent hem onder de hamerslag | Na de avond: wat er verkocht is, de uitkomst van de veiling als er een was, en de weg naar Je bestellingen | Naar je bestellingen |
 | Wijn van de lijst | V4 08 | Foto en Marcs tekst. "Wat eet je erbij" en "wanneer drinken" alleen als Marc ze heeft ingevuld. Zwevend: terug naar het aanbod en Vraag Marc | Aantal aantikken, daarna Bestel |
 | De bon | V4 09 | De gekozen wijnen met aantallen en het totaal, brengen of halen met het moment, en dat Marc de flessen 15 minuten vasthoudt. Een afleveradres invullen bij brengen zonder adres: nog niet getekend | Betaal met iDEAL |
 | Betaald | V4 10 | De bon met de stempel BETAALD, en hoe je de flessen krijgt: brengen of halen, met het moment en bij brengen het adres. Mislukt de betaling of vervalt de bon, dan staat dat er in dezelfde stijl. Hetzelfde adres toont een bon die nog open is, met de betaalknop; daar komt de betaallink uit | Terug naar het aanbod, of Betaal bij een open bon |
-| Net op | V3 16 | Een wijn die op is, zonder letters | Terug naar het aanbod |
+| Net op | V3 16 | Een wijn die op is, zonder letters. Besloten op 30 november 2026: de knoppen van het prototype gelden | Bestel wat er nog is, of Verder zonder als er niets overblijft. Bij een bon die al gemaakt is: Naar de bon |
 | Bijzondere fles | V3 06 | Grote foto, spraakbericht van Marc, drie blokken (waarom deze, wanneer drinken, wat eet je erbij), herkomst en bewaring, en dat er geen opgeld is. Te openen vanaf de aankondiging en de zaal | Bied met het volgende bedrag, of Naar de veiling vóór het begin |
 | De veiling | V4 11, 13 en 14 | De zaal: het hoogste bod groot, de hamertijd, de biedlog met berichten van Marc; je eigen bod staat in goud. In de laatste twee minuten "eenmaal, andermaal" met een rustige klok. Na de hamer "verkocht" voor de winnaar met de betaalknop, en "afgelopen" voor de anderen (nog niet getekend) | Bied met het volgende bedrag |
-| Bieden | V4 12 | Paneel van onderaf met drie bedragen en de melding dat een bod bindend is | Bevestig bod |
+| Bieden | V4 12 | Paneel van onderaf met de ladder: dezelfde drie bedragen als treden, te kiezen met vegen, het muiswiel of de pijltjestoetsen, en de melding dat een bod bindend is. Besloten op 30 november 2026; zie de bouwspecificatie, hoofdstuk 4 | Bevestig bod |
 | Na een gewonnen veiling | Nog niet | Betalen, daarna brengen of halen kiezen | Klaar |
 | Je bestellingen | Nog niet | Je bonnen op de lopende avond en de fles die je won, met brengen of halen en de status: betaal vóór een tijd, betaald, gebracht of opgehaald. Is er niets besteld, dan staat dat er, met een link naar het aanbod | Naar het aanbod. Een bon die nog open is, heeft zelf een betaalknop |
 | Marc | Nog niet in V4; V3 13 | Zijn foto, een korte tekst, voorwaarden en privacy. Bereikbaar via een link onderaan het aanbod | Vraag Marc |
@@ -225,6 +225,23 @@ Het lid heeft één startpagina, het aanbod: de aankondiging vóór de avond, de
 | Beheer: een avond plannen | Nog niet | Titel, aankondiging, datum, begin- en eindtijd, de momenten van brengen en halen, en Aankondigen | Kondig aan |
 | Beheer: leden | Nog niet | Uitnodigen met naam en e-mail, en bevestigen dat het lid 18 jaar of ouder is. Het afleveradres bijhouden, en een lid verwijderen | Nodig uit |
 | Beheer: namens een lid | Nog niet in V4 | Een lid kiezen, letters en aantallen zoals "C2 D2", brengen of halen | Voer in |
+
+**Wat het prototype toont zonder tekening in V4.** Deze schermen en toestanden staan in `app/` en hebben nog geen beeld; het nummer is dat van de [V5-opdracht](docs/pencilontwerp-v5.md). De teksten staan in [docs/schermteksten.md](docs/schermteksten.md).
+
+| Scherm of toestand | In V3 | In de V5-opdracht |
+| --- | --- | --- |
+| Niets open | 16 (Toestanden) | 10 |
+| De avond zonder verbinding | Alleen als tekst, onder Toestanden | 12c |
+| Terugblik als eigen scherm | 10, onder de hamerslag | 13 |
+| Nee bij 18 jaar of ouder | Nee | 03b |
+| De bon: nog open, niet betaald, vervallen | Nee | 23, 25 en 26 |
+| De zaal vóór het begin van de veiling | Nee | 30 |
+| Afgelopen, voor wie niet won | Nee | 35 |
+| Na een gewonnen veiling | 11, vervallen | 36 |
+| Je bestellingen | Nee | 27 |
+| Voorwaarden en privacy | 13 | 41 en 42 |
+| Mijn gegevens wissen, een paneel op de pagina van Marc | Nee | Nee; nog toe te voegen |
+| Beheer: namens een lid | Nee | 58 |
 
 Tussen de beheerschermen tekent V4 geen weg; het prototype gebruikt tekstlinks. "Vraag Marc" opent WhatsApp met een bericht dat al klaarstaat, inclusief de naam van de fles. Marcs WhatsApp-nummer staat in de configuratie van de omgeving, niet in de repository.
 
@@ -269,6 +286,8 @@ Dit moet Marc aanleveren voordat het prototype naar leden gaat:
 ## Architectuur op AWS
 
 De app is volledig serverloos: er draait geen server die onderhoud vraagt, en zonder gebruik kost hij vrijwel niets. Alles staat in de regio `eu-west-1` (Ierland). Mollie is de enige externe partij.
+
+De tekening hieronder is de doelsituatie van de pilot, niet wat er nu staat. Wat er gebouwd is, staat in de bouwspecificatie: hoofdstuk 7 voor de stacks en hun instellingen, hoofdstuk 8 per onderdeel.
 
 ```mermaid
 flowchart LR
@@ -445,6 +464,7 @@ Twaalf tabellen in DynamoDB, met betalen naar gebruik. Je bestellingen en de ter
 | `berichten` | `berichtId` | soort (aankondiging, begin, nog beschikbaar, de veiling begint, overboden, gewonnen, betaallink, betaalherinnering, onderweg), kanaal (melding, e-mail, groep), de avond of wijn waar het over gaat, verzonden op, aantal ontvangers. Nooit een lid |
 | `tikken` | `berichtId` + `lidId` | het eerste moment waarop het lid op de melding tikte. Verdwijnt na 180 dagen |
 | `tijdlijn` | `bestellingId` + tijdstip | de stap die een bestelling doorliep, zoals gemaakt, betaling gestart, melding van Mollie, betaald, verlopen, afgeleverd. Nooit een naam, adres of bedrag. Verdwijnt na 180 dagen |
+| `tellers` | `tellerId` | het aantal aanroepen van het taalmodel op één dag, voor de grens van 100. Verdwijnt vanzelf |
 
 Drie regels houden de gegevens kloppend:
 

@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowRight, Bell, Check } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUp, Bell, Check } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Avatar, Gebeurtenis, LiveBalk, MarcBericht } from '../onderdelen/Avond'
 import { Duim } from '../onderdelen/Foto'
 import { Flessenrij } from '../onderdelen/Flessenrij'
@@ -85,6 +85,7 @@ function Aankondiging({ ga }: { ga: Ga }) {
             )}
           </ul>
         </section>
+        <NaarMarc ga={ga} />
       </main>
       <Onderkant
         ga={ga}
@@ -110,30 +111,24 @@ function HetAanbod({ ga }: { ga: Ga }) {
   const { lijst } = staat
   const laatste = nieuwste(staat)
   const veiling = veilingVanAvond(staat)
-  const feedRef = useRef<HTMLDivElement>(null)
   const [nieuw, setNieuw] = useState(false)
   const lengte = useRef(staat.feed.length)
+  // De nieuwste staat bovenaan (plan, stap 5 van de avond). De feed zelf bewaart de volgorde van de avond.
+  const feed = [...staat.feed].reverse()
 
-  // Bij openen: naar de nieuwste wijn.
-  useLayoutEffect(() => {
-    const doel = feedRef.current?.querySelector('.feed-wijn.nieuwste')
-    if (doel) doel.scrollIntoView({ block: 'start' })
-  }, [])
-
-  // Nieuwe items schuiven onderaan in. Staat de gebruiker hoger, dan verschijnt "Nieuw van Marc".
+  // Nieuwe items komen bovenaan. Is de gebruiker omlaag gescrold, dan verschijnt "Nieuw van Marc".
   useEffect(() => {
     if (staat.feed.length <= lengte.current) {
       lengte.current = staat.feed.length
       return
     }
     lengte.current = staat.feed.length
-    const onder = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 400
-    if (!onder) setNieuw(true)
+    if (window.scrollY > 400) setNieuw(true)
   }, [staat.feed.length])
   useEffect(() => {
     if (!nieuw) return
     const kijk = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 300) setNieuw(false)
+      if (window.scrollY < 300) setNieuw(false)
     }
     window.addEventListener('scroll', kijk, { passive: true })
     return () => window.removeEventListener('scroll', kijk)
@@ -147,38 +142,7 @@ function HetAanbod({ ga }: { ga: Ga }) {
         <p className="uitleg-voorbeeld" style={{ padding: '10px var(--marge) 0' }}>
           Voorbeeld: de berichten van Marc in deze feed zijn verzonnen.
         </p>
-        <div className="feed" ref={feedRef} aria-live="polite" aria-relevant="additions">
-          {staat.feed.map((item) => (
-            <FeedRegel
-              key={item.id}
-              item={item}
-              staat={staat}
-              nu={nu}
-              nieuwste={item.soort === 'wijn' && item.wijnId === laatste?.wijnId}
-              onKies={(wijnId, aantal) => dispatch({ type: 'mandje', wijnId, aantal })}
-              onOpen={(wijnId) => ga({ scherm: 'wijn', wijnId })}
-            />
-          ))}
-          {staat.feed.length === 0 && <p className="tekst gedempt">Marc begint zo. De eerste wijn verschijnt hier.</p>}
-          {staat.marcTypt && (
-            <div className="marc-typt">
-              <Avatar maat={26} />
-              <span>Marc typt…</span>
-            </div>
-          )}
-        </div>
-        {nieuw && (
-          <button
-            type="button"
-            className="nieuw-van-marc"
-            onClick={() => {
-              window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-              setNieuw(false)
-            }}
-          >
-            Nieuw van Marc <ArrowDown size={18} aria-hidden />
-          </button>
-        )}
+        {/* De veiling staat boven de feed, naast de nieuwste wijn: met de nieuwste bovenaan zou hij anders onder de oudste rij staan. */}
         {veiling && veiling.biedingStatus === 'open' && (
           <button type="button" className="straks" onClick={() => ga({ scherm: 'veiling', wijnId: veiling.wijnId })}>
             {veiling.geopend ? (
@@ -192,6 +156,39 @@ function HetAanbod({ ga }: { ga: Ga }) {
             <ArrowRight size={22} aria-hidden />
           </button>
         )}
+        <div className="feed" aria-live="polite" aria-relevant="additions">
+          {staat.marcTypt && (
+            <div className="marc-typt">
+              <Avatar maat={26} />
+              <span>Marc typt…</span>
+            </div>
+          )}
+          {feed.map((item) => (
+            <FeedRegel
+              key={item.id}
+              item={item}
+              staat={staat}
+              nu={nu}
+              nieuwste={item.soort === 'wijn' && item.wijnId === laatste?.wijnId}
+              onKies={(wijnId, aantal) => dispatch({ type: 'mandje', wijnId, aantal })}
+              onOpen={(wijnId) => ga({ scherm: 'wijn', wijnId })}
+            />
+          ))}
+          {staat.feed.length === 0 && <p className="tekst gedempt">Marc begint zo. De eerste wijn verschijnt hier.</p>}
+        </div>
+        {nieuw && (
+          <button
+            type="button"
+            className="nieuw-van-marc"
+            onClick={() => {
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+              setNieuw(false)
+            }}
+          >
+            Nieuw van Marc <ArrowUp size={18} aria-hidden />
+          </button>
+        )}
+        <NaarMarc ga={ga} />
       </main>
       <Onderkant ga={ga} bon />
     </>
@@ -293,8 +290,20 @@ function NaAfloop({ ga }: { ga: Ga }) {
             </button>
           </div>
         )}
+        <NaarMarc ga={ga} />
       </main>
     </>
+  )
+}
+
+/** Onderaan het aanbod, in elke toestand: de weg naar de pagina van Marc met voorwaarden en privacy. */
+function NaarMarc({ ga }: { ga: Ga }) {
+  return (
+    <div className="sectie">
+      <button type="button" className="tekstlink naar-marc" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'marc' })}>
+        Over de club, voorwaarden en privacy →
+      </button>
+    </div>
   )
 }
 
