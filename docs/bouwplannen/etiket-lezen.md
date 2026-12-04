@@ -87,7 +87,7 @@ Een upload is een bestand van buiten dat de server opslaat en leest (punt C4 in 
 
 Het antwoord: `naam`, `producent`, `jaargang`, `streek`, `kleur`, `land` en `ontbreekt`. In het logboek staat alleen of het lukte en welke velden ontbraken, nooit de foto of het antwoord van het model.
 
-Bouwplan 16A wil in dezelfde aanroep een kenmerk voorstellen. Wie als tweede bouwt, voegt dat toe; dit plan houdt de aanroep daarvoor open, maar bouwt het niet.
+Stap A van onderwerp 16 van de [roadmap](../roadmap.md) (kenmerken per wijn; gebouwd, het bouwplan 16A is verdwenen) wil in dezelfde aanroep een kenmerk voorstellen. Wie als tweede bouwt, voegt dat toe; dit plan houdt de aanroep daarvoor open, maar bouwt het niet.
 
 ## 6. De stack
 
@@ -117,7 +117,7 @@ Bouwplan 16A wil in dezelfde aanroep een kenmerk voorstellen. Wie als tweede bou
 
 ## 8. De test met twintig etiketten
 
-- In `tests/model/`, naast de test uit 1A en met dezelfde poort: alleen met `WIJNCLUB_ECHT_MODEL=1`, met Aidans eigen inlog via SSO op het testaccount, en na een ja van Aidan.
+- In `tests/model/`, naast de test uit 1A en met dezelfde poort: alleen met `WIJNCLUB_ECHT_MODEL=ja`, met Aidans eigen inlog via SSO op het testaccount, en na een ja van Aidan.
 - Twintig foto's van etiketten van Marc, met de juiste naam, producent, jaargang en streek in een bestand ernaast. Foto's en antwoorden staan buiten de repository, net als bij [het flesicoon](24-flesicoon.md).
 - Minstens 95% van de velden moet kloppen, zoals het plan vraagt. De uitkomst per model gaat naar een lokaal bestand dat niet wordt vastgelegd.
 
@@ -136,7 +136,7 @@ Bouwplan 16A wil in dezelfde aanroep een kenmerk voorstellen. Wie als tweede bou
 - De API-bron in de web-app en het inloggen via Cognito zijn gebouwd (hoofdstuk 6 van de [bouwspecificatie](../bouwspecificatie.md)). Bouw `apiBron.leesEtiket()` met zijn drie stappen hier, met `vraag()` uit `app/src/api.ts`, en zet de bucket voor uploads in `connect-src` van de CSP (`infra/wijnclub_infra/headers.py`).
 - De foto bij een wijn bewaren en aan leden tonen. Dat hoort bij `POST /api/beheer/wijnen`, dat de foto uit `uploads/` overneemt en via CloudFront serveert met `nosniff`.
 - Uploads van een spraakbericht.
-- Kenmerken uit het etiket (bouwplan 16A), het flesicoon (bouwplan 24) en de fles herkennen (onderwerp 26).
+- Kenmerken uit het etiket (onderwerp 16 van de roadmap, stap A), het flesicoon (bouwplan 24) en de fles herkennen (onderwerp 26).
 - Uitrollen. Geen `cdk deploy`.
 
 ## Controleren

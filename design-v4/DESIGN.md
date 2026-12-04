@@ -49,6 +49,26 @@ Het bronbestand is hetzelfde als `../design-v3/referentie/marc-wijnclub.pen`. Al
 
 De tokens, de typografie, de ruimte en de vorm zijn ongewijzigd ten opzichte van V3.
 
+### Tokens die alleen in de code stonden
+
+Vastgelegd uit `app/src/stijl/tokens.css` en `app.css` op 30 november 2026. Het prototype heeft ze toegevoegd; `design-v3/DESIGN.md` noemt ze niet. Een herbouw neemt ze over.
+
+| Token | Waarde | Gebruik |
+| --- | --- | --- |
+| `--paper-weg` | `#B0B0B0` | Een regel op de bon die wegvalt, zoals een wijn die net op is |
+| `--ok` | `#9CCB9C` | De stempel op zwart, 4° naar links gedraaid |
+| `--ok-paper` | `#2F6B45` | De stempel BETAALD op papier, 8° gedraaid. In V3 heet deze kleur `--ok` |
+| `--stip` | `#5A5A5A` | De stippellijn: 2 px stip, 3 px ruimte |
+| `--melding` | `#1C1C1C` | De achtergrond van een melding bovenaan het scherm, met hoeken van 16 px |
+| `--ghost-2` | `#3A3A3A` | Eén waarde; V3 noemt er twee |
+| `--breedte` | `430px` | De grootste breedte van de kolom, gecentreerd op een breder scherm |
+| `--marge` | `20px` | De ruimte links en rechts van de inhoud |
+
+- **Lettertype:** `'Barlow Condensed', 'Arial Narrow', sans-serif`.
+- **Lopende tekst:** 17 px met een regelhoogte van 22 px, gewicht 400. Klein: 16 px op 21 px. Gedempt: `--muted`, gewicht 300.
+- **Label:** 14 px, gewicht 700, 2 px letterafstand, hoofdletters, `--muted` of goud.
+- **Paneel:** hoogstens 92% van de hoogte van het scherm, schuift in 200 ms omhoog, met onderaan ruimte voor de veilige rand.
+
 ## Schermen
 
 | # | Bestand | Route | Doel | Hoofdactie |

@@ -1,6 +1,6 @@
 # Prompt: ontwerp V5 in Pencil, alle schermen
 
-Gebruik deze prompt in een sessie met de Pencil-koppeling (pen.dev). Hij staat op zichzelf: alles wat het ontwerp moet weten, staat hieronder. Heeft de sessie toegang tot deze repository, dan gelden daarnaast `pilotplan-marcs-wijnclub.md`, `docs/bouwspecificatie.md` (hoofdstuk 10), `design-v4/DESIGN.md` en `design-v3/DESIGN.md`; bij een verschil wint het plan.
+Gebruik deze prompt in een sessie met de Pencil-koppeling (pen.dev). Hij staat op zichzelf: alles wat het ontwerp moet weten, staat hieronder. Heeft de sessie toegang tot deze repository, dan gelden daarnaast `pilotplan-marcs-wijnclub.md`, `docs/bouwspecificatie.md` (hoofdstuk 10), `design-v4/DESIGN.md` en `design-v3/DESIGN.md`; bij een verschil wint het plan op functie en regels en de bouwspecificatie op gegevens en aanroepen. Over uiterlijk, opmaak en interactie beslist deze opdracht, want V5 vervangt daar V4.
 
 ---
 
@@ -110,7 +110,7 @@ Teken deze één keer als herbruikbaar onderdeel en gebruik ze overal:
 - **Split-keuze:** BRENG / HAAL met een zin eronder ("Ik breng ze donderdagavond", "Jij haalt ze zaterdag op"); in beheer LIJST / VEILING. Variant met één optie niet beschikbaar.
 - **Hoe je ze krijgt:** het woord BRENG of HAAL groot, met moment en adres (of plek) ernaast.
 - **Biedlog:** bedrag, tijd, bijnaam ("Bieder 7"), berichten van Marc ertussen. Je eigen bod in goud, zonder doorhaling, ook als je overboden bent. Variant zonder bijnamen (alleen bedragen en tijden).
-- **Biedknoppen en biedpaneel:** drie bedragen, de melding dat een bod bindend is, BEVESTIG € … en een knop om te stoppen.
+- **Biedknoppen en biedpaneel:** een ladder met hoogstens drie treden (het minimum en twee hoger), de hogere bedragen boven en het gekozen bod groot, te kiezen met vegen; de melding dat een bod bindend is, BEVESTIG € … en een knop om te stoppen.
 - **Eenmaal, andermaal:** spookwoorden en een rustige klok.
 - **Hamerslag en terugblik.**
 - **Voortgang bij inloggen:** drie gouden balkjes van 3 px.
@@ -150,7 +150,7 @@ Teken geen scherm voor Face ID (een passkey) en geen scherm "Welkom terug". Een 
 | 12c | **Nieuw:** Verbinding herstellen | De avond met grijze stip en "VERBINDING HERSTELLEN…" | – |
 | 13 | **Nieuw als eigen scherm:** Terugblik | Na de avond: wat er verkocht is, de uitkomst van de veiling (als er een was), de weg naar Je bestellingen. Blijft tot de volgende aankondiging | NAAR JE BESTELLINGEN |
 | 14 | Wijn | Grote foto, naam, kleur, land, jaargang, Marcs tekst; "Wat eet je erbij" en "Wanneer drinken" alleen als Marc ze invulde. Zwevend: ← HET AANBOD en VRAAG MARC. Flessenrij. Varianten: vóór de avond (alleen bekijken), uitverkocht | BESTEL (via keukenbon) |
-| 15 | Net op | Een wijn is op terwijl je bestelde: er is niets besteld | TERUG NAAR HET AANBOD |
+| 15 | Net op | Een wijn is op terwijl je bestelde: er is niets besteld. Teken de variant waarin er nog iets in het mandje overblijft | BESTEL WAT ER NOG IS; VERDER ZONDER als de wijn helemaal weg is; TERUG NAAR HET AANBOD als er niets overblijft |
 | 16 | Bijzondere fles | Poster: grote foto, spraakbericht van Marc (30 s, afspeelknop), drie blokken (waarom deze, wanneer drinken, wat eet je erbij), herkomst en bewaring, "geen opgeld: het bod is de prijs". Te openen vanaf de aankondiging en de zaal | NAAR DE VEILING (vóór het begin), BIED € … (tijdens) |
 
 ### C. Bestellen en betalen
@@ -172,7 +172,7 @@ Teken geen scherm voor Face ID (een passkey) en geen scherm "Welkom terug". Een 
 | --- | --- | --- | --- |
 | 30 | **Nieuw:** De zaal vóór het begin | De fles, de begintijd, het startbod | HERINNER MIJ |
 | 31 | De zaal (live) | Hoogste bod groot, de hamertijd, de biedlog met berichten van Marc; je eigen bod in goud. Statussen: JIJ BENT DE HOOGSTE (knop uit) en OVERBODEN (goud) | BIED € … |
-| 32 | Bod bevestigen | Paneel van onderaf met drie bedragen (het minimum en twee hoger, hoogstens 3× het minimum), de melding dat een bod bindend is, en stoppen | BEVESTIG € … |
+| 32 | Bod bevestigen | Paneel van onderaf met de ladder: hoogstens drie treden (het minimum en twee hoger, hoogstens 3× het minimum), het gekozen bod groot, de melding dat een bod bindend is, en stoppen | BEVESTIG € … |
 | 33 | Eenmaal, andermaal | Laatste twee minuten: spookwoorden, rustige klok. Een bod verlengt tot twee minuten na dat bod | BIED € … of JE STAAT BOVENAAN |
 | 34 | Verkocht (winnaar) | Hamerslag, "VERKOCHT.", je prijs, 48 uur om te betalen | BETAAL € … MET IDEAL |
 | 35 | **Nieuw:** Afgelopen (de anderen) | "AFGELOPEN.", voor hoeveel de fles ging, terugblik | TERUG NAAR HET AANBOD |
