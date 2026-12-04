@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aws_cdk import CfnOutput, RemovalPolicy, Stack
+from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_cognito as cognito
@@ -12,6 +12,7 @@ from aws_cdk import aws_s3_deployment as s3deploy
 from constructs import Construct
 
 from .config import Omgeving
+from .headers import PERMISSIONS_POLICY, csp
 
 # De gebouwde web-app: npm run build in app/ schrijft naar app/dist.
 WEB = Path(__file__).resolve().parents[2] / "app" / "dist"
@@ -49,6 +50,38 @@ class WebStack(Stack):
             auto_delete_objects=not omgeving.is_prod,
         )
 
+        # B6: de beveiligingsheaders van SECURITY_HEADERS, plus een strenge CSP en een Permissions-Policy.
+        # Op de web-app én op /api/*. De CSP staat in headers.py, zodat de browsertests dezelfde gebruiken.
+        headers = cloudfront.ResponseHeadersPolicy(
+            self,
+            "Headers",
+            response_headers_policy_name="wijnclub-{}-headers".format(omgeving.naam),
+            comment="Wijnclub {}: beveiligingsheaders met CSP".format(omgeving.naam),
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    content_security_policy=csp(omgeving.regio), override=True
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY, override=True
+                ),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override=True
+                ),
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=Duration.days(365), override=True
+                ),
+                xss_protection=cloudfront.ResponseHeadersXSSProtection(protection=True, mode_block=True, override=True),
+            ),
+            custom_headers_behavior=cloudfront.ResponseCustomHeadersBehavior(
+                custom_headers=[
+                    cloudfront.ResponseCustomHeader(
+                        header="Permissions-Policy", value=PERMISSIONS_POLICY, override=True
+                    )
+                ]
+            ),
+        )
+
         self.distributie = cloudfront.Distribution(
             self,
             "Distributie",
@@ -57,7 +90,7 @@ class WebStack(Stack):
             default_behavior=cloudfront.BehaviorOptions(
                 origin=origins.S3BucketOrigin.with_origin_access_control(bucket),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                response_headers_policy=cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
+                response_headers_policy=headers,
             ),
             additional_behaviors={
                 # Geen eigen foutpagina's op deze distributie: die zouden ook
@@ -68,6 +101,7 @@ class WebStack(Stack):
                     cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
                     origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
                     viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+                    response_headers_policy=headers,
                 )
             },
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
@@ -89,6 +123,8 @@ class WebStack(Stack):
                         "userPoolId": user_pool.user_pool_id,
                         "clientId": user_pool_client.user_pool_client_id,
                         "api": "/api",
+                        # Standaard uit: dan blijft het prototype met voorbeeldgegevens. Zie config.Omgeving.api_aan.
+                        "apiAan": omgeving.api_aan,
                     },
                 ),
             ],

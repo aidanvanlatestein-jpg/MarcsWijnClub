@@ -11,7 +11,7 @@ Is het gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dit best
 
 ## Voorwaarde en vooraf
 
-- **[Inloggen via Cognito](inloggen-cognito.md) is gebouwd:** `inloggen.ts`, `api.ts` en de API-bron. Dit plan gebruikt ook de uitkomst van punt B1 daar: kan een gebruiker die zonder wachtwoord is aangemaakt, inloggen met een code? Was het antwoord nee, pas dan stap 2 aan voordat je bouwt.
+- **Inloggen via Cognito is gebouwd** (hoofdstuk 6 van de [bouwspecificatie](../bouwspecificatie.md)): `inloggen.ts`, `api.ts` en de API-bron. Dit plan gebruikt ook de uitkomst van punt B1 daar: volgens de documentatie van Cognito maakt `AdminCreateUser` zonder `TemporaryPassword` een gebruiker zonder wachtwoord die met een code inlogt. De proef met een echte gebruiker in `test` volgt na de uitrol. Blijkt het anders, pas dan stap 2 aan voordat je bouwt.
 - **Aidan doet dit zelf, niet de bouwsessie:** zolang SES in de proefomgeving staat, kan het alleen mailen naar geverifieerde adressen. Test met zijn eigen adressen (plus-adressen mogen). Die komen nergens in de repository.
 - **De eerste echte uitnodiging** wacht op het eigen domein en een eigen afzender (roadmap, onderwerp 13), zoals het plan zegt. Tot dan gaat de mail van het losse geverifieerde adres.
 

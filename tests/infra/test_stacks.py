@@ -142,6 +142,100 @@ def test_inloggen_alleen_op_uitnodiging_met_code_per_email(test):
     test["inloggen"].has_resource_properties("AWS::Cognito::UserPoolGroup", {"GroupName": "beheer"})
 
 
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_client_kent_alleen_user_auth_zonder_oauth(naam, test, prod):
+    """B2: geen OAuth-stromen. Alleen USER_AUTH; met rotatie valt REFRESH_TOKEN_AUTH weg."""
+    clients = (test if naam == "test" else prod)["inloggen"].find_resources("AWS::Cognito::UserPoolClient")
+    assert len(clients) == 1
+    client = next(iter(clients.values()))["Properties"]
+    assert client["ExplicitAuthFlows"] == ["ALLOW_USER_AUTH"]
+    assert client["AllowedOAuthFlowsUserPoolClient"] is False
+    for veld in ("AllowedOAuthFlows", "AllowedOAuthScopes", "CallbackURLs", "LogoutURLs"):
+        assert veld not in client, veld
+    # Alleen de pool zelf; geen inloggen via een andere partij.
+    assert client.get("SupportedIdentityProviders", ["COGNITO"]) == ["COGNITO"]
+    assert client["PreventUserExistenceErrors"] == "ENABLED"
+    assert client["EnableTokenRevocation"] is True
+    assert client["GenerateSecret"] is False
+    assert client["RefreshTokenRotation"] == {"Feature": "ENABLED", "RetryGracePeriodSeconds": 30}
+    # Een uur voor het access- en id-token, een jaar voor het refresh-token.
+    assert client["AccessTokenValidity"] == 60
+    assert client["IdTokenValidity"] == 60
+    assert client["RefreshTokenValidity"] == 365 * 24 * 60
+    assert client["TokenValidityUnits"] == {"AccessToken": "minutes", "IdToken": "minutes", "RefreshToken": "minutes"}
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_eerste_factoren_en_wachtwoordbeleid(naam, test, prod):
+    """B1: Cognito laat een pool zonder PASSWORD niet toe. Dus: alleen PASSWORD en EMAIL_OTP, zelf aanmelden uit,
+    en een wachtwoordbeleid dat niemand per ongeluk haalt. Leden krijgen geen wachtwoord."""
+    pools = (test if naam == "test" else prod)["inloggen"].find_resources("AWS::Cognito::UserPool")
+    pool = next(iter(pools.values()))["Properties"]
+    assert pool["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"] is True
+    assert sorted(pool["Policies"]["SignInPolicy"]["AllowedFirstAuthFactors"]) == ["EMAIL_OTP", "PASSWORD"]
+    wachtwoord = pool["Policies"]["PasswordPolicy"]
+    assert wachtwoord["MinimumLength"] == 32
+    assert all(wachtwoord[v] is True for v in ("RequireLowercase", "RequireUppercase", "RequireNumbers", "RequireSymbols"))
+    assert wachtwoord["TemporaryPasswordValidityDays"] == 1
+    assert pool["MfaConfiguration"] == "OFF"
+
+
+def test_een_pool_zonder_wachtwoord_als_eerste_factor_kan_niet():
+    """Legt vast waarom B1 een wachtwoord laat staan. Verandert dit, dan kan PASSWORD uit de lijst."""
+    from aws_cdk import aws_cognito as cognito
+
+    stack = cdk.Stack(cdk.App())
+    with pytest.raises(Exception, match="password authentication cannot be disabled"):
+        cognito.UserPool(
+            stack,
+            "Pool",
+            feature_plan=cognito.FeaturePlan.ESSENTIALS,
+            sign_in_policy=cognito.SignInPolicy(
+                allowed_first_auth_factors=cognito.AllowedFirstAuthFactors(password=False, email_otp=True)
+            ),
+        )
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_csp_op_de_web_app_en_op_de_api(naam, test, prod):
+    """B6: één eigen headerbeleid, op het standaardgedrag én op /api/*, met een CSP zonder unsafe-."""
+    web = (test if naam == "test" else prod)["web"]
+    beleid = web.find_resources("AWS::CloudFront::ResponseHeadersPolicy")
+    assert len(beleid) == 1
+    sleutel, inhoud = next(iter(beleid.items()))
+    config = inhoud["Properties"]["ResponseHeadersPolicyConfig"]
+    csp = config["SecurityHeadersConfig"]["ContentSecurityPolicy"]["ContentSecurityPolicy"]
+    assert "unsafe-" not in csp
+    regels = dict(regel.split(" ", 1) for regel in csp.split("; "))
+    assert regels["default-src"] == "'self'"
+    assert regels["script-src"] == "'self'"
+    assert regels["style-src"] == "'self'"
+    assert regels["img-src"] == "'self' blob: data:"
+    assert regels["connect-src"] == "'self' https://cognito-idp.eu-west-1.amazonaws.com"
+    assert regels["frame-ancestors"] == "'none'"
+    assert regels["base-uri"] == "'self'"
+    assert regels["form-action"] == "'self'"
+    headers = {h["Header"]: h["Value"] for h in config["CustomHeadersConfig"]["Items"]}
+    assert "camera=(self)" in headers["Permissions-Policy"]
+    assert "microphone=(self)" in headers["Permissions-Policy"]
+    assert "geolocation=()" in headers["Permissions-Policy"]
+    distributie = next(iter(web.find_resources("AWS::CloudFront::Distribution").values()))["Properties"]["DistributionConfig"]
+    gedragingen = [distributie["DefaultCacheBehavior"], *distributie["CacheBehaviors"]]
+    assert len(gedragingen) == 2
+    for gedrag in gedragingen:
+        assert gedrag["ResponseHeadersPolicyId"] == {"Ref": sleutel}
+
+
+def test_de_vlag_api_aan_staat_standaard_uit():
+    def vlag(context):
+        app = cdk.App(context={"afzender_email": "noreply@voorbeeld.nl", **context})
+        return config.laad(app).api_aan
+
+    assert vlag({}) is False
+    assert vlag({"api_aan": "false"}) is False
+    assert vlag({"api_aan": "true"}) is True
+
+
 def test_aanbod_vraagt_een_token(test):
     test["api"].has_resource_properties(
         "AWS::ApiGatewayV2::Route", {"RouteKey": "GET /api/aanbod", "AuthorizationType": "JWT"}
