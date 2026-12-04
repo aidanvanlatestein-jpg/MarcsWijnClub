@@ -171,5 +171,6 @@ Kijk in het sjabloon of `profiel` geen rechten in Cognito heeft, en of `leden` a
 Dit plan raakt `infra/` (`api_stack.py`, misschien `config.py`), `tests/infra/test_stacks.py`, `functions/wijnclub/handlers/`, `domein/leden.py`, `tests/gedeeld/regels.json`, `Welkom.tsx`, `Beheer.tsx`, `bron.ts`, `voorbeeld.ts` en de route `#/beheer/leden`.
 
 - **Na** het inloggen via Cognito.
+- **Na** [bouwplan 21](21-beheer-op-de-pc.md), beheer op de pc. Zet `#/beheer/leden` in het zijmenu (`BeheerMenu.tsx`) en bouw het scherm ook voor de brede schil: op een breed scherm een tabel.
 - **Niet tegelijk met** ander werk aan de stacks, aan `bron.ts`, aan `Welkom.tsx` of aan `Beheer.tsx`. Dat geldt ook voor het etiket en bouwplan 16A en 24.
 - **Wel tegelijk met** werk dat alleen `domein/` met een eigen bestand raakt.
