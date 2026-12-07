@@ -1,5 +1,5 @@
 import { ArrowUpRight, CircleCheck } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Woordmerk } from '../onderdelen/Kop'
 import type { Ga } from '../route'
@@ -30,7 +30,10 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
   const echt = koppeling.soort === 'api'
   // Ingelogd bij Cognito maar de stap 18 of ouder nog niet gedaan op dit toestel: meteen naar die stap.
   const [stap, setStap] = useState<Stap>(inloggen?.isIngelogd() ? 'achttien' : 'email')
-  const [email, setEmail] = useState(echt ? '' : (voorbeeldLid.email ?? ''))
+  // Zolang het lid niets typte, volgt het veld de koppeling: config.json is pas na het eerste tekenen gelezen,
+  // en blijkt de vlag aan, dan staat er geen voorbeeldadres in het veld.
+  const [getypt, setEmail] = useState<string | null>(null)
+  const email = getypt ?? (echt ? '' : (voorbeeldLid.email ?? ''))
   const [code, setCode] = useState('')
   const [nee, setNee] = useState(false)
   const [bezig, setBezig] = useState(false)
@@ -38,10 +41,6 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
   const [opnieuw, setOpnieuw] = useState(false)
   const [pagina, setPagina] = useState<Pagina | null>(null)
   const invoer = useRef<HTMLInputElement>(null)
-  // config.json is pas na het eerste tekenen gelezen. Blijkt de vlag aan, dan geen voorbeeldadres in het veld.
-  useEffect(() => {
-    if (echt) setEmail((nu) => (nu === voorbeeldLid.email ? '' : nu))
-  }, [echt])
   const binnen = () => {
     if (echt) onthoudAchttien()
     dispatch({ type: 'inloggen' })
@@ -141,6 +140,7 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
           <p className="tekst gedempt">
             {opnieuw ? 'Opnieuw gestuurd' : 'Gestuurd'} naar {email}. Tik hieronder op de code, dan vult je telefoon hem in.
           </p>
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- een tik op het vak geeft het invoerveld de focus */}
           <div className="login-code" onClick={() => invoer.current?.focus()}>
             <label className="sr" htmlFor="code">Code uit de e-mail, zes cijfers</label>
             <input
@@ -150,6 +150,7 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={LENGTE}
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- het enige veld van deze stap; de telefoon vult de code in
               autoFocus
               readOnly={bezig}
               aria-invalid={fout ? true : undefined}

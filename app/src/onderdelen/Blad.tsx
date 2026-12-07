@@ -70,6 +70,7 @@ export function Blad({ titel, onSluit, children, vol = false }: Props) {
   }, [])
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- een tik ernaast; met het toetsenbord sluit Escape of ✕
     <div className="blad-achter" onClick={(e) => e.target === e.currentTarget && sluit.current()}>
       <div className={vol ? 'blad vol' : 'blad'} role="dialog" aria-modal="true" aria-label={titel} tabIndex={-1} ref={paneel}>
         <div className="blad-kop">

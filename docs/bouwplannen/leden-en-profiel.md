@@ -172,5 +172,5 @@ Dit plan raakt `infra/` (`api_stack.py`, misschien `config.py`), `tests/infra/te
 
 - **Na** het inloggen via Cognito.
 - **Na** [bouwplan 21](21-beheer-op-de-pc.md), beheer op de pc. Zet `#/beheer/leden` in het zijmenu (`BeheerMenu.tsx`) en bouw het scherm ook voor de brede schil: op een breed scherm een tabel.
-- **Niet tegelijk met** ander werk aan de stacks, aan `bron.ts`, aan `Welkom.tsx` of aan `Beheer.tsx`. Dat geldt ook voor het etiket en bouwplan 16A en 24.
+- **Niet tegelijk met** ander werk aan de stacks, aan `bron.ts`, aan `Welkom.tsx` of aan `Beheer.tsx`. Dat geldt ook voor het etiket en bouwplan 24. Bouwplan 16A (kenmerken per wijn) is gebouwd en verdwenen.
 - **Wel tegelijk met** werk dat alleen `domein/` met een eigen bestand raakt.

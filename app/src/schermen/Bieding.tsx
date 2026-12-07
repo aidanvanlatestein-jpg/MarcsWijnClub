@@ -291,6 +291,7 @@ function EenmaalAndermaal({ bieding: b, rest, ga, onTerug }: { bieding: BiedingS
   // De klok wordt niet elke seconde voorgelezen, alleen bij 1:00 en 0:30.
   const [voorlezen, setVoorlezen] = useState('')
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- de tekst blijft staan tot de volgende mijlpaal, zodat hij één keer wordt voorgelezen
     if (seconden === 60) setVoorlezen('Nog een minuut tot de hamer.')
     if (seconden === 30) setVoorlezen('Nog dertig seconden tot de hamer.')
   }, [seconden])

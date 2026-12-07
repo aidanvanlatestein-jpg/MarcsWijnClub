@@ -34,7 +34,7 @@ describe('vraag', () => {
   it('ververst bij een 401 één keer en probeert opnieuw met het nieuwe token', async () => {
     const s = sessie()
     const doeFetch = vi.fn(async (_: unknown, o?: RequestInit) =>
-      (o?.headers as Record<string, string>).Authorization === 'Bearer nieuw' ? json(200, { ok: 1 }) : json(401, { message: 'Unauthorized' }),
+      (o?.headers as Record<string, string> | undefined)?.Authorization === 'Bearer nieuw' ? json(200, { ok: 1 }) : json(401, { message: 'Unauthorized' }),
     )
     expect(await maakVraag({ api: '/api', sessie: s, doeFetch: doeFetch as typeof fetch })('/aanbod')).toEqual({ ok: true, waarde: { ok: 1 } })
     expect(s.ververs).toHaveBeenCalledTimes(1)

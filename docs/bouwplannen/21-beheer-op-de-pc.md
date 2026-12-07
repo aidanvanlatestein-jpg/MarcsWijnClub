@@ -159,4 +159,4 @@ Dit plan raakt `App.tsx`, `Beheer.tsx`, `Keuze.tsx`, een nieuw `BeheerMenu.tsx`,
 
 - **Voor** [leden-en-profiel.md](leden-en-profiel.md): dat plan zet `#/beheer/leden` in het zijmenu en bouwt het scherm in de brede schil.
 - **Niet tegelijk met** ander werk in `Beheer.tsx` of onderaan `app.css`: [24-flesicoon.md](24-flesicoon.md), [etiket-lezen.md](etiket-lezen.md) en [leden-en-profiel.md](leden-en-profiel.md). Dit plan verandert in `Beheer.tsx` vooral klassen en de omhullende `div`s, dus een conflict is klein, maar het raakt elk beheerscherm.
-- **Wel tegelijk met** [1a-claude-bedrock.md](1a-claude-bedrock.md), [inloggen-cognito.md](inloggen-cognito.md), [naden-voor-de-koppeling.md](naden-voor-de-koppeling.md) en alles in `functions/` en `infra/`.
+- **Wel tegelijk met** [inloggen-cognito.md](inloggen-cognito.md), [naden-voor-de-koppeling.md](naden-voor-de-koppeling.md) en alles in `functions/` en `infra/`.

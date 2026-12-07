@@ -12,10 +12,12 @@ export function Pushmelding() {
   }, [melding, dispatch])
   if (!melding) return null
   return (
-    <button type="button" className="push" role="status" onClick={() => dispatch({ type: 'melding', melding: null })}>
-      <span className="push-bron"><i aria-hidden>W</i>WIJNCLUB · nu</span>
-      <strong>{melding.kop}</strong>
-      <span>{melding.tekst}</span>
-    </button>
+    <div role="status">
+      <button type="button" className="push" onClick={() => dispatch({ type: 'melding', melding: null })}>
+        <span className="push-bron"><i aria-hidden>W</i>WIJNCLUB · nu</span>
+        <strong>{melding.kop}</strong>
+        <span>{melding.tekst}</span>
+      </button>
+    </div>
   )
 }

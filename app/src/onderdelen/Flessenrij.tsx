@@ -36,6 +36,7 @@ export function Flessenrij({ vrij, weg, gekozen, onKies, naam, groot = false, ui
         {Array.from({ length: teken }, (_, k) => {
           const i = k + 1
           const toestand = i <= gekozen ? 'gekozen' : i <= vrij ? 'vrij' : 'weg'
+          // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- tikken voor de telefoon; het toetsenbord gebruikt de knoppen min en plus
           return <span key={i} className={toestand === 'vrij' ? 'fles' : `fles ${toestand}`} onClick={i <= vrij ? () => tik(i) : undefined} />
         })}
         {meer > 0 && <span className="fles-meer">+ {meer}</span>}
