@@ -371,7 +371,7 @@ flowchart TB
     subgraph controles["Controles, gelijk bij elke trigger"]
         direction LR
         py["Python: ruff, pip-audit, mypy,<br/>pytest met dekking ≥ 95%"]
-        wa["Web-app: npm ci, npm audit,<br/>vitest, build met tsc"]
+        wa["Web-app: npm ci, npm audit, oxlint,<br/>vitest, build met tsc"]
         tf["Browsertests op telefoonformaat<br/>Chromium en WebKit"]
         cd["cdk synth voor test en prod"]
     end

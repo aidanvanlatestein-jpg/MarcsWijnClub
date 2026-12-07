@@ -41,6 +41,7 @@ export function Keuze({ label, opties, gekozen, onKies, vorm = 'split', uitgesch
     knop?.focus()
   }
   return (
+    // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- de focus gaat naar de gekozen optie (roving tabindex)
     <div className={vorm} role="radiogroup" aria-label={label} onKeyDown={toets}>
       {opties.map((o, i) => {
         const aan = o.id === gekozen

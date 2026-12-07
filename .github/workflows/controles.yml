@@ -59,6 +59,8 @@ jobs:
         run: npm ci
       - name: Bekende kwetsbaarheden (npm audit)
         run: npm audit --audit-level=high
+      - name: Stijl en fouten (oxlint)
+        run: npm run lint -- --format=github
       # De staat van het prototype, de hulpjes en de regels die ook in functions/wijnclub/domein staan.
       - name: Unit-tests (vitest)
         run: npm test

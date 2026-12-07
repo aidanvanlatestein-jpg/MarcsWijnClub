@@ -123,6 +123,7 @@ function HetAanbod({ ga }: { ga: Ga }) {
       return
     }
     lengte.current = staat.feed.length
+    // oxlint-disable-next-line react/set-state-in-effect -- reageert op de scrollpositie, buiten React
     if (window.scrollY > 400) setNieuw(true)
   }, [staat.feed.length])
   useEffect(() => {

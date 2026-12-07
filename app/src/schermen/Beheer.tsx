@@ -271,7 +271,7 @@ function NieuweFles({ ga }: { ga: Ga }) {
   }
 
   if (stap === 'klaar' && klaarGezet) {
-    const rij = [...gesorteerd(lijst.wijnen).filter((w) => !w.opTafelSinds)]
+    const rij = gesorteerd(lijst.wijnen).filter((w) => !w.opTafelSinds)
     const veilingen = staat.biedingen.filter((b) => b.biedingStatus === 'open' && !b.geopend)
     return (
       <>
@@ -477,6 +477,7 @@ function Segmenten<T extends string>({ label, opties, gekozen, onKies, twijfel =
   return (
     <div className={twijfel ? 'veld segment-veld twijfel' : 'veld segment-veld'}>
       <span>{label}{twijfel && <small>Klopt dit?</small>}</span>
+      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- de focus gaat naar de gekozen optie (roving tabindex) */}
       <div className="segmenten" role="radiogroup" aria-label={label} onKeyDown={toets}>
         {opties.map((o, i) => {
           const aan = o === gekozen

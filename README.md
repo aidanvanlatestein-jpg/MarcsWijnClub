@@ -56,7 +56,7 @@ De tests draaien lokaal en raken AWS niet. Ze controleren de regels voor bestell
 De web-app heeft eigen unit-tests (vitest), naast de code in `app/src`:
 
 ```bash
-cd app && npm test
+cd app && npm run lint && npm test
 ```
 
 Een paar regels staan zowel in `functions/wijnclub/domein` als in `app/src/regels.ts`. De gevallen in `tests/gedeeld/regels.json` toetsen beide kanten; verandert zo'n regel, voeg dan eerst daar een geval toe.
@@ -179,7 +179,7 @@ De pipeline draait in GitHub Actions. De workflows staan in `.github/workflows`.
 
 | Workflow | Wanneer | Wat |
 | --- | --- | --- |
-| `controles.yml` | Vanuit de andere workflows | ruff, pip-audit, mypy en pytest met de integratietests en de dekking van de functies (ondergrens 95%); npm audit, vitest en het bouwen van de web-app; de browsertests in Chromium en WebKit; `cdk synth` voor test en productie. Raakt AWS niet |
+| `controles.yml` | Vanuit de andere workflows | ruff, pip-audit, mypy en pytest met de integratietests en de dekking van de functies (ondergrens 95%); npm audit, oxlint, vitest en het bouwen van de web-app; de browsertests in Chromium en WebKit; `cdk synth` voor test en productie. Raakt AWS niet |
 | `pull-request.yml` | Elke pull request naar `main` | De controles, en `cdk diff` tegen productie in de samenvatting. Een pull request uit een fork krijgt geen toegang tot AWS |
 | `test.yml` | Elke push naar `main` | De controles, uitrol van `Wijnclub-test-*` met de vlag `api_aan` aan (echt inloggen via Cognito), en de rooktest uit `tests/smoke` |
 | `productie.yml` | Elke tag die met `v` begint | De controles, jouw goedkeuring, uitrol van `Wijnclub-prod-*` en de rooktest. Bij een fout zet hij de vorige tag terug |

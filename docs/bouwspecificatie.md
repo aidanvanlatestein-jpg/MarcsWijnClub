@@ -742,6 +742,7 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | `@fontsource/barlow-condensed` | 5.3.0 | Lettertype, vanaf het eigen domein in plaats van Google Fonts |
 | `@aws-sdk/client-cognito-identity-provider` | 3.1169.0 | Inloggen via Cognito in de web-app. Uitgebracht op 13 november 2026; `npm audit` meldde op 30 november 2026 geen kwetsbaarheden. Laadt alleen met de vlag `apiAan`, als eigen stuk van 168 kB (53 kB met gzip); het hoofdstuk van de bundel groeide 5 kB |
 | `vitest` | 5.1.0 | Unit-tests van de web-app |
+| `oxlint` | 1.96.0 | Stijl en fouten in de web-app, in de pipeline (`app/.oxlintrc.json`). Gekozen boven ESLint met typescript-eslint, dat TypeScript 7 nog niet ondersteunt. `npm audit` meldde bij het toevoegen geen kwetsbaarheden |
 | `ajv` | 8.20.0 | Alleen voor ontwikkeling: de voorbeeldbron toetsen aan `contract/`. Uitgebracht op 24 april 2026; de bekende kwetsbaarheid zit alleen in 6.x van vóór 6.12.3 |
 | `jsonschema` | 4.26.0 (niet op Python 3.9) | Alleen voor ontwikkeling: de handlers toetsen aan `contract/`. Op Python 3.9 slaat pytest de contracttests over, behalve met `WIJNCLUB_INTEGRATIE=verplicht` |
 | `moto` | 5.2.5 (niet op Python 3.9) | DynamoDB in het geheugen voor de integratietests |
@@ -796,6 +797,7 @@ Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan g
 | Gedeelde regelgevallen (`tests/gedeeld/regels.json`) voor de regels die in `domein/` en in `app/src/regels.ts` staan, getoetst aan beide kanten. `leesEuro` in de app las `10,-` niet en doet nu hetzelfde als `lees_euro` | Gebouwd | Week 4 |
 | Integratietests tegen DynamoDB in het geheugen (`tests/integratie`, moto), met de tabellen uit het sjabloon van de datastack: reserveren, uitverkocht, dezelfde poging twee keer, gesloten lijst, betaald zetten en dezelfde melding twee keer, verlopen, bieden en twee biedingen op dezelfde stand, verlenging, sluiten met de bon van de winnaar, een bod vlak voor de hamer, en de leesquery's in `opslag.py` met paginering. Gelijktijdigheid is nagespeeld als twee keer dezelfde stand lezen; twintig echt gelijktijdige biedingen en Mollie in testmodus volgen tegen de teststack | Gebouwd | Week 5 en 6 |
 | Typecontrole van de functies met mypy (`mypy.ini`), in de pipeline | Gebouwd | Week 4 |
+| Linting van de web-app met oxlint (`app/.oxlintrc.json`): de regels voor fouten, met de plug-ins voor React, hooks, toegankelijkheid (jsx-a11y) en vitest, in de pipeline. Een bewuste uitzondering staat in de code met de reden erbij | Gebouwd | Week 4 |
 | Tijdlijn per bestelling, de signalen en "Vraagt aandacht" bij afleveren | Nog niet | Week 7 |
 | End-to-end-tests tegen de teststack en de handtest op echte telefoons (M14) | Nog niet | Week 4 tot en met 7 |
 

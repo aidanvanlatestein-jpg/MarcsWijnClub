@@ -555,12 +555,13 @@ export function StaatProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(t)
   }, [dispatch])
   // config.json één keer lezen; daaruit volgen de bron en het inloggen.
-  const opzet = useMemo(zetOp, [])
+  const opzet = useMemo(() => zetOp(), [])
   // Eén plek kiest de gegevensbron: standaard de voorbeeldbron, de API alleen als config.json dat zegt.
   const bron = useMemo(
     () =>
       bronNaConfig(
         async () => (await opzet).config,
+        // oxlint-disable-next-line react/refs -- de bron leest de ref pas als hij wordt aangeroepen, niet tijdens het tekenen
         (soort, config) =>
           soort === 'api'
             ? maakApiBron({ api: config.api ?? '', sessie: sessieNa(opzet) })
@@ -653,7 +654,7 @@ export function useBron(): Bron {
 
 /** De huidige tijd in milliseconden, elke `ms` ververst. Voor de klok en "2 min". */
 export function useNu(ms = 1000): number {
-  const [nu, setNu] = useReducer((_: number, x: number) => x, Date.now())
+  const [nu, setNu] = useReducer((_: number, x: number) => x, 0, () => Date.now())
   useEffect(() => {
     const t = window.setInterval(() => setNu(Date.now()), ms)
     return () => window.clearInterval(t)

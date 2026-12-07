@@ -422,7 +422,7 @@ describe('het aanbod via de API-bron', () => {
     let token = 'oud'
     const sessie = { token: async () => token, ververs: vi.fn(async () => { token = 'nieuw'; return true }), uitloggen: vi.fn(async () => undefined) }
     const doeFetch = vi.fn(async (_: unknown, opties?: RequestInit) =>
-      (opties?.headers as Record<string, string>).Authorization === 'Bearer nieuw' ? antwoord(200, aanbod) : antwoord(401, { message: 'Unauthorized' }),
+      (opties?.headers as Record<string, string> | undefined)?.Authorization === 'Bearer nieuw' ? antwoord(200, aanbod) : antwoord(401, { message: 'Unauthorized' }),
     )
     expect(await maakApiBron({ api: '/api', sessie, doeFetch: doeFetch as typeof fetch }).aanbod()).toEqual(aanbod)
     expect(sessie.ververs).toHaveBeenCalledTimes(1)

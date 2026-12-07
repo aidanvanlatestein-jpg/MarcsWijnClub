@@ -59,7 +59,7 @@ pytest
 ```
 
 ```bash
-cd app && npm ci && npm test && npm run build
+cd app && npm ci && npm run lint && npm test && npm run build
 ```
 
 De integratietests en mypy vragen Python 3.10 of hoger. Op de lokale Python 3.9 slaat pytest de integratietests over en draait mypy niet; in de pipeline draaien ze altijd.
