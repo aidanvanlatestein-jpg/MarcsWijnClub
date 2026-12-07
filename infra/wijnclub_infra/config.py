@@ -32,8 +32,9 @@ class Omgeving:
     taalmodel: str = TAALMODEL_STANDAARD
     taalmodel_teksten: str = TAALMODEL_TEKSTEN_STANDAARD
     taalmodel_regios: Tuple[str, ...] = TAALMODEL_REGIOS
-    # De vlag apiAan in config.json van de web-app: echt inloggen via Cognito en de API. Standaard uit, zodat de
-    # uitgerolde site het prototype met voorbeeldgegevens blijft tonen. Aan met: -c api_aan=true
+    # De vlag apiAan in config.json van de web-app: echt inloggen via Cognito en de API. Standaard uit, zodat een
+    # uitgerolde site het prototype met voorbeeldgegevens toont. Aan met: -c api_aan=true. De pipeline zet hem aan
+    # voor test (test.yml) en niet voor productie (productie.yml); tests/infra/test_pijplijn.py houdt dat vast.
     api_aan: bool = False
 
     @property

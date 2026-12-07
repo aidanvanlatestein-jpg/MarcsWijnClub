@@ -1,4 +1,5 @@
 # Bij elke merge naar main: de controles, de uitrol naar de teststack en de rooktest daarop.
+# In test staat de vlag api_aan aan: de site logt echt in via Cognito en praat met de API. In productie niet.
 name: Uitrol naar test
 
 on:
@@ -50,6 +51,7 @@ jobs:
         run: |
           npx --yes aws-cdk@2.1149.0 deploy "Wijnclub-test-*" --require-approval never \
             -c omgeving=test -c regio="$AWS_REGIO" -c afzender_email="$AFZENDER_EMAIL" \
+            -c api_aan=true \
             --outputs-file "$RUNNER_TEMP/cdk-uitvoer.json"
       - name: Rooktest
         run: |
