@@ -25,8 +25,21 @@ class AuthStack(Stack):
             ),
             # Een code per e-mail vraagt het Essentials-plan en verzending via Amazon SES.
             feature_plan=cognito.FeaturePlan.ESSENTIALS,
+            # B1: een wachtwoord als eerste factor kan niet uit. Cognito vraagt PASSWORD in de lijst, en CDK
+            # weigert een pool zonder ("The password authentication cannot be disabled"). Daarom: leden zonder
+            # wachtwoord (AdminCreateUser zonder TemporaryPassword) en een wachtwoordbeleid dat niemand haalt
+            # zonder het bewust te kiezen. Zie hoofdstuk 6 van de bouwspecificatie.
             sign_in_policy=cognito.SignInPolicy(
                 allowed_first_auth_factors=cognito.AllowedFirstAuthFactors(password=True, email_otp=True)
+            ),
+            password_policy=cognito.PasswordPolicy(
+                min_length=32,
+                require_lowercase=True,
+                require_uppercase=True,
+                require_digits=True,
+                require_symbols=True,
+                # Een tijdelijk wachtwoord, als iemand er toch een zet, is één dag bruikbaar.
+                temp_password_validity=Duration.days(1),
             ),
             email=cognito.UserPoolEmail.with_ses(
                 from_email=omgeving.afzender_email,
@@ -47,6 +60,9 @@ class AuthStack(Stack):
             "Web",
             # USER_AUTH is de stroom waarin het lid met een code inlogt.
             auth_flows=cognito.AuthFlow(user=True),
+            # B2: geen OAuth. De app praat rechtstreeks met Cognito; zonder OAuth is er ook geen inlogpagina
+            # met een terugkeeradres om te misbruiken.
+            disable_o_auth=True,
             generate_secret=False,
             prevent_user_existence_errors=True,
             enable_token_revocation=True,
@@ -54,4 +70,8 @@ class AuthStack(Stack):
             id_token_validity=Duration.hours(1),
             # Een jaar, zodat een lid op zijn telefoon ingelogd blijft.
             refresh_token_validity=Duration.days(365),
+            # Elke verversing geeft een nieuw refresh-token en maakt het oude ongeldig (GetTokensFromRefreshToken).
+            # Een halve minuut speling, voor een tweede tabblad of een nieuwe poging na een haperend netwerk.
+            # Met rotatie aan valt REFRESH_TOKEN_AUTH weg: de client kent dan alleen USER_AUTH.
+            refresh_token_rotation_grace_period=Duration.seconds(30),
         )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { nuUtc, tijd } from '../opmaak'
 import type { Ga } from '../route'
-import { beginStaat, klaar, korteNaam, mandjeRegels, opTafel, useStaat, veilingVanAvond } from '../staat'
+import { beginStaat, isBinnen, klaar, korteNaam, mandjeRegels, opTafel, useKoppeling, useStaat, veilingVanAvond } from '../staat'
 import { Blad } from './Blad'
 
 interface Proef {
@@ -16,6 +16,7 @@ interface Proef {
  */
 export function Voorbeeldbalk({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const koppeling = useKoppeling()
   const [open, setOpen] = useState(false)
 
   const proeven: Proef[] = []
@@ -29,13 +30,21 @@ export function Voorbeeldbalk({ ga }: { ga: Ga }) {
   const lopend = veiling?.biedingStatus === 'open' ? veiling : undefined
   const volgende = klaar(staat)[0]
 
-  if (!staat.ingelogd) {
-    proeven.push({ label: 'Sla inloggen over', uitleg: 'Meteen naar de aankondiging', doe: () => { dispatch({ type: 'inloggen' }); ga({ scherm: 'aanbod' }) } })
+  if (!isBinnen(koppeling, staat)) {
+    // Met de vlag aan is inloggen echt: overslaan kan dan niet.
+    if (koppeling.soort !== 'api') {
+      proeven.push({ label: 'Sla inloggen over', uitleg: 'Meteen naar de aankondiging', doe: () => { dispatch({ type: 'inloggen' }); ga({ scherm: 'aanbod' }) } })
+    }
   } else {
     proeven.push({
       label: 'Log uit',
       uitleg: 'Het inloggen begint opnieuw bij je e-mailadres',
-      doe: () => { dispatch({ type: 'uitloggen' }); ga({ scherm: 'welkom' }) },
+      doe: () => {
+        // Met de vlag aan: het refresh-token intrekken bij Cognito en vergeten. Zonder netwerk toch uitgelogd.
+        if (koppeling.soort === 'api') void koppeling.inloggen?.uitloggen()
+        dispatch({ type: 'uitloggen' })
+        ga({ scherm: 'welkom' })
+      },
     })
   }
   if (lijst.fase !== 'gesloten') {

@@ -21,7 +21,9 @@ import {
   SERVER_VELDEN, UUR, VEILING_DUUR, VEILING_NA_BEGIN, zoekBieding, zoekWijn,
   type BiedingStaat, type Melding, type ServerStaat, type Uitvoer,
 } from './voorbeeldserver'
-import { bronNaConfig, laadConfig, maakVoorbeeldBron, nietGekoppeldeBron, type Bron } from './bron'
+import { bronNaConfig, kiesBron, laadConfig, maakApiBron, maakVoorbeeldBron, type Bron, type Config } from './bron'
+import type { Inloggen } from './inloggen'
+import { SLEUTEL, type Sessie } from './api'
 
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
@@ -479,6 +481,56 @@ type Waarde = readonly [Staat, (actie: Actie) => void]
 const StaatContext = createContext<Waarde | null>(null)
 const BronContext = createContext<Bron | null>(null)
 
+/**
+ * Hoe de app inlogt. Zolang config.json niet gelezen is: laden. Met de vlag apiAan uit: het nagebootste inloggen
+ * van het prototype (staat.ingelogd). Met de vlag aan: Cognito, en het lid komt uit het token.
+ */
+export type Koppeling =
+  | { soort: 'laden' }
+  | { soort: 'voorbeeld' }
+  | { soort: 'api'; inloggen: Inloggen | null; ingelogd: boolean; beheer: boolean }
+
+const KoppelingContext = createContext<Koppeling>({ soort: 'laden' })
+
+interface Opzet {
+  config: Config
+  inloggen: Inloggen | null
+}
+
+/**
+ * config.json één keer lezen. Met de vlag aan en de gegevens van Cognito erin: het inloggen. De client van
+ * Cognito laadt pas dan, als eigen stuk van de bundel; zonder de vlag haalt de app hem niet op.
+ */
+async function zetOp(): Promise<Opzet> {
+  const config = await laadConfig()
+  if (kiesBron(config) !== 'api' || !config.regio || !config.clientId) return { config, inloggen: null }
+  try {
+    const { maakInloggen } = await import('./inloggen')
+    return { config, inloggen: maakInloggen({ regio: config.regio, clientId: config.clientId }) }
+  } catch {
+    // Het stuk laadde niet (geen netwerk): dan kan het lid nu niet inloggen.
+    return { config, inloggen: null }
+  }
+}
+
+/** De sessie voor de API-bron: het inloggen zodra config.json gelezen is. */
+function sessieNa(opzet: Promise<Opzet>): Sessie {
+  return {
+    token: async () => (await opzet).inloggen?.token(),
+    ververs: async () => (await (await opzet).inloggen?.ververs()) ?? false,
+    uitloggen: async () => (await opzet).inloggen?.uitloggen(),
+  }
+}
+
+/** Staat er een refresh-token in deze browser? Dan wacht het scherm op het verversen in plaats van het inloggen te tonen. */
+export function heeftOpgeslagenSessie(): boolean {
+  try {
+    return window.localStorage.getItem(SLEUTEL) !== null
+  } catch {
+    return false
+  }
+}
+
 export function StaatProvider({ children }: { children: ReactNode }) {
   const [staat, zetStaat] = useState(laad)
   // De staat ook buiten React, en direct na elke actie bijgewerkt: de gegevensbron leest hem tussen twee
@@ -502,25 +554,88 @@ export function StaatProvider({ children }: { children: ReactNode }) {
     }, 1000)
     return () => window.clearInterval(t)
   }, [dispatch])
+  // config.json één keer lezen; daaruit volgen de bron en het inloggen.
+  const opzet = useMemo(zetOp, [])
   // Eén plek kiest de gegevensbron: standaard de voorbeeldbron, de API alleen als config.json dat zegt.
   const bron = useMemo(
     () =>
-      bronNaConfig(laadConfig, (soort) =>
-        soort === 'api'
-          ? nietGekoppeldeBron()
-          : maakVoorbeeldBron({
-              lees: () => serverDeel(laatste.current),
-              schrijf: (staat, melding) => dispatch({ type: 'server', staat, melding }),
-            }),
+      bronNaConfig(
+        async () => (await opzet).config,
+        (soort, config) =>
+          soort === 'api'
+            ? maakApiBron({ api: config.api ?? '', sessie: sessieNa(opzet) })
+            : maakVoorbeeldBron({
+                lees: () => serverDeel(laatste.current),
+                schrijf: (staat, melding) => dispatch({ type: 'server', staat, melding }),
+              }),
       ),
-    [dispatch],
+    [opzet, dispatch],
   )
+  const [koppeling, zetKoppeling] = useState<Koppeling>({ soort: 'laden' })
+  useEffect(() => {
+    let weg = false
+    let stop = () => {}
+    void opzet.then(async ({ config, inloggen }) => {
+      if (weg) return
+      if (kiesBron(config) !== 'api') {
+        zetKoppeling({ soort: 'voorbeeld' })
+        return
+      }
+      const werkBij = () => {
+        if (!weg) zetKoppeling({ soort: 'api', inloggen, ingelogd: inloggen?.isIngelogd() ?? false, beheer: inloggen?.isBeheer() ?? false })
+      }
+      if (inloggen) {
+        stop = inloggen.luister(werkBij)
+        // Bij het openen: met een refresh-token meteen naar binnen.
+        if (inloggen.heeftSessie() && !inloggen.isIngelogd()) await inloggen.ververs()
+      }
+      werkBij()
+    })
+    return () => {
+      weg = true
+      stop()
+    }
+  }, [opzet])
   const waarde = useMemo(() => [staat, dispatch] as const, [staat, dispatch])
   return (
-    <BronContext.Provider value={bron}>
-      <StaatContext.Provider value={waarde}>{children}</StaatContext.Provider>
-    </BronContext.Provider>
+    <KoppelingContext.Provider value={koppeling}>
+      <BronContext.Provider value={bron}>
+        <StaatContext.Provider value={waarde}>{children}</StaatContext.Provider>
+      </BronContext.Provider>
+    </KoppelingContext.Provider>
   )
+}
+
+/** Hoe de app inlogt: nagebootst of via Cognito. Zie Koppeling. */
+export function useKoppeling(): Koppeling {
+  return useContext(KoppelingContext)
+}
+
+/** Tot het profiel er is (bouwplan leden-en-profiel), onthoudt de app de stap 18 of ouder per toestel. */
+const ACHTTIEN = 'wijnclub-achttien'
+
+export function weetAchttien(): boolean {
+  try {
+    return window.localStorage.getItem(ACHTTIEN) === 'ja'
+  } catch {
+    return false
+  }
+}
+
+export function onthoudAchttien() {
+  try {
+    window.localStorage.setItem(ACHTTIEN, 'ja')
+  } catch {
+    // Geen opslag: dan vraagt de app het de volgende keer opnieuw.
+  }
+}
+
+/**
+ * Is het lid binnen? Nagebootst: staat.ingelogd. Met de vlag aan: met een token van Cognito, en na de stap 18 of
+ * ouder op dit toestel.
+ */
+export function isBinnen(koppeling: Koppeling, staat: Staat): boolean {
+  return koppeling.soort === 'api' ? koppeling.ingelogd && weetAchttien() : staat.ingelogd
 }
 
 export function useStaat(): Waarde {

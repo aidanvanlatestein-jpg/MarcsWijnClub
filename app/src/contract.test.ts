@@ -3,10 +3,10 @@
 // geven. pytest toetst de handlers aan dezelfde schema's (tests/contract).
 import Ajv2020 from 'ajv/dist/2020'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bronNaConfig, kiesBron, maakVoorbeeldBron, naarAanbod, nieuweSleutel, nietGekoppeldeBron, type Bron } from './bron'
+import { bronNaConfig, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, naarAanbod, nieuweSleutel, nietGekoppeldeBron, type Bron } from './bron'
 import { plus } from './regels'
 import * as server from './voorbeeldserver'
-import { beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
+import { API_FOUTCODES, beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
 
 const SCHEMAS = import.meta.glob<Record<string, unknown>>('../../contract/*.schema.json', { eager: true, import: 'default' })
 const BASIS = 'https://contract.wijnclub.invalid/'
@@ -70,8 +70,8 @@ describe('het contract', () => {
     expect(Object.keys(SCHEMAS).length).toBeGreaterThanOrEqual(10)
   })
 
-  it('kent elke foutcode van de voorbeeldserver', () => {
-    for (const code of FOUTCODES) {
+  it('kent elke foutcode van de voorbeeldserver en de API', () => {
+    for (const code of [...FOUTCODES, ...API_FOUTCODES]) {
       const extra = code === 'uitverkocht' ? { wijnen: ['w-1'] } : ['bod_te_laag', 'bod_te_hoog', 'al_hoogste'].includes(code) ? { minimaalVolgendBod: 100, hoogstToegestaan: 300 } : {}
       past('fout.schema.json', { fout: code, bericht: 'x', ...extra })
     }
@@ -288,7 +288,150 @@ describe('welke bron', () => {
     await expect(bron.aanbod()).rejects.toThrow()
   })
 
+  it('kiest met de vlag aan de API-bron, met het pad uit config.json', async () => {
+    const doeFetch = vi.fn(async () => new Response(JSON.stringify(HERKEND), { status: 200 }))
+    const bron = bronNaConfig(async () => ({ api: '/api', apiAan: true }), (soort, config) =>
+      soort === 'api' ? maakApiBron({ api: config.api ?? '', doeFetch }) : opzet(avond()).bron,
+    )
+    expect(await bron.herken('Wijn J Soave')).toEqual({ ok: true, waarde: HERKEND })
+    expect((doeFetch.mock.calls[0] as unknown as [string])[0]).toBe('/api/beheer/herken')
+  })
+
   it('maakt sleutels die het contract aanneemt', () => {
     past('bestelling-aanvraag.schema.json', { regels: [{ wijnId: 'w', aantal: 1 }], levering: 'halen', sleutel: nieuweSleutel() })
+  })
+})
+
+// ---- Herkennen ----
+
+/** Een antwoord zoals de handler het geeft; verzonnen. */
+const HERKEND = { naam: 'Soave Classico', producent: null, jaargang: 2023, aantal: 18, prijs: 1050, tekst: null, ontbreekt: ['producent', 'tekst'] }
+
+describe('herkennen via de voorbeeldbron', () => {
+  it('geeft de velden in de vorm van het contract', async () => {
+    const { bron } = opzet(avond())
+    const uit = await bron.herken('*Wijn J Soave Classico 2023*\nFris en strak, met amandel.\n18 flessen, € 10,50')
+    expect(uit).toEqual({
+      ok: true,
+      waarde: { naam: 'Soave Classico', producent: null, jaargang: 2023, aantal: 18, prijs: 1050, tekst: 'Fris en strak, met amandel.', ontbreekt: ['producent'] },
+    })
+    if (uit.ok) past('herkend.schema.json', uit.waarde)
+  })
+
+  it('zet wat niet in het bericht staat op null en in ontbreekt', async () => {
+    const uit = await opzet(avond()).bron.herken('Iets lekkers')
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('herkend.schema.json', uit.waarde)
+    expect(uit.waarde.ontbreekt).toEqual(['producent', 'jaargang', 'aantal', 'prijs', 'tekst'])
+  })
+
+  it.each([['een leeg bericht', '  '], ['een te lang bericht', 'x'.repeat(MAX_BERICHT + 1)]])('weigert %s zoals de handler', async (_, bericht) => {
+    const uit = await opzet(avond()).bron.herken(bericht)
+    expect(uit).toEqual({ ok: false, fout: { fout: 'ongeldig_bericht', bericht: 'De invoer klopt niet.' } })
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+  })
+
+  it('kent het voorbeeldbericht en de aanvraag uit het contract', () => {
+    past('herken-aanvraag.schema.json', { bericht: 'Wijn J Soave' })
+    expect(fouten('herken-aanvraag.schema.json', { bericht: '' })).not.toEqual([])
+    expect(fouten('herkend.schema.json', { ...HERKEND, prijs: 10.5 })).not.toEqual([])
+  })
+})
+
+describe('herkennen via de API-bron', () => {
+  const antwoord = (status: number, inhoud: unknown) => new Response(inhoud === undefined ? '' : JSON.stringify(inhoud), { status })
+
+  it('stuurt het bericht met het token naar POST /api/beheer/herken', async () => {
+    past('herkend.schema.json', HERKEND)
+    const doeFetch = vi.fn(async () => antwoord(200, HERKEND))
+    const bron = maakApiBron({ api: '/api/', token: async () => 'token-1', doeFetch })
+    expect(await bron.herken('Wijn J Soave')).toEqual({ ok: true, waarde: HERKEND })
+    const [pad, opties] = doeFetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(pad).toBe('/api/beheer/herken')
+    expect(opties.method).toBe('POST')
+    expect(opties.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer token-1' })
+    const verstuurd: unknown = JSON.parse(String(opties.body))
+    expect(verstuurd).toEqual({ bericht: 'Wijn J Soave' })
+    past('herken-aanvraag.schema.json', verstuurd)
+  })
+
+  it('stuurt zonder token geen Authorization mee', async () => {
+    const doeFetch = vi.fn(async () => antwoord(200, HERKEND))
+    await maakApiBron({ api: '/api', doeFetch }).herken('Wijn J Soave')
+    const [, opties] = doeFetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(opties.headers).toEqual({ 'Content-Type': 'application/json' })
+  })
+
+  it.each([
+    [400, { fout: 'ongeldig_bericht', bericht: 'De invoer klopt niet.' }],
+    [403, { fout: 'geen_toegang', bericht: 'Dit kan alleen Marc.' }],
+    [429, { fout: 'te_veel', bericht: 'Het model is vandaag genoeg gevraagd. Vul zelf in.' }],
+    [503, { fout: 'model_niet_beschikbaar', bericht: 'Het model geeft nu geen antwoord. Vul zelf in.' }],
+  ])('geeft de fout %i van de handler door', async (status, fout) => {
+    past('fout.schema.json', fout)
+    const bron = maakApiBron({ api: '/api', doeFetch: async () => antwoord(status, fout) })
+    expect(await bron.herken('Wijn J Soave')).toEqual({ ok: false, fout })
+  })
+
+  it('maakt van de 401 van API Gateway zelf een fout uit het contract', async () => {
+    const bron = maakApiBron({ api: '/api', doeFetch: async () => antwoord(401, { message: 'Unauthorized' }) })
+    const uit = await bron.herken('Wijn J Soave')
+    expect(uit).toEqual({ ok: false, fout: { fout: 'niet_ingelogd', bericht: 'Log opnieuw in.' } })
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+  })
+
+  it.each([
+    ['geen netwerk', async () => { throw new TypeError('Failed to fetch') }],
+    ['een 502 zonder JSON', async () => new Response('<html>Bad Gateway</html>', { status: 502 })],
+    ['een 200 zonder JSON', async () => new Response('', { status: 200 })],
+  ])('geeft bij %s een algemene fout zonder details', async (_, doeFetch) => {
+    const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as typeof fetch }).herken('Wijn J Soave')
+    expect(uit).toEqual({ ok: false, fout: { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
+  })
+
+  it('geeft voor de andere methoden een fout uit het contract tot hun route er is', async () => {
+    const doeFetch = vi.fn()
+    const bron = maakApiBron({ api: '/api', doeFetch })
+    const uit = await bron.bied('bieding-1', 25000)
+    expect(uit.ok).toBe(false)
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+    await expect(bron.mijnBestellingen()).rejects.toThrow()
+    expect(doeFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('het aanbod via de API-bron', () => {
+  const antwoord = (status: number, inhoud: unknown) => new Response(JSON.stringify(inhoud), { status })
+
+  it('vraagt GET /api/aanbod met het token en geeft de vorm uit het contract', async () => {
+    const aanbod = naarAanbod(avond())
+    past('aanbod.schema.json', aanbod)
+    const doeFetch = vi.fn(async () => antwoord(200, aanbod))
+    const bron = maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch })
+    expect(await bron.aanbod()).toEqual(aanbod)
+    const [pad, opties] = doeFetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(pad).toBe('/api/aanbod')
+    expect(opties.method).toBe('GET')
+    expect(opties.body).toBeUndefined()
+    expect(opties.headers).toEqual({ Authorization: 'Bearer token-1' })
+  })
+
+  it('ververst bij een 401 één keer het token en probeert opnieuw', async () => {
+    const aanbod = naarAanbod(avond())
+    let token = 'oud'
+    const sessie = { token: async () => token, ververs: vi.fn(async () => { token = 'nieuw'; return true }), uitloggen: vi.fn(async () => undefined) }
+    const doeFetch = vi.fn(async (_: unknown, opties?: RequestInit) =>
+      (opties?.headers as Record<string, string>).Authorization === 'Bearer nieuw' ? antwoord(200, aanbod) : antwoord(401, { message: 'Unauthorized' }),
+    )
+    expect(await maakApiBron({ api: '/api', sessie, doeFetch: doeFetch as typeof fetch }).aanbod()).toEqual(aanbod)
+    expect(sessie.ververs).toHaveBeenCalledTimes(1)
+    expect(sessie.uitloggen).not.toHaveBeenCalled()
+    expect(doeFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('weigert zonder token, met een fout zonder details', async () => {
+    const bron = maakApiBron({ api: '/api', doeFetch: async () => antwoord(401, { message: 'Unauthorized' }) })
+    await expect(bron.aanbod()).rejects.toThrow('Log opnieuw in.')
   })
 })

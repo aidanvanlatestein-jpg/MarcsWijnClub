@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/herkend.schema.json",
+  "title": "Antwoord 200 van POST /api/beheer/herken",
+  "description": "De velden uit het bericht. Wat het model niet in het bericht vond, is null en staat in ontbreekt.",
+  "type": "object",
+  "properties": {
+    "naam": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+    "producent": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+    "jaargang": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "aantal": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 },
+    "prijs": { "type": ["integer", "null"], "minimum": 1, "maximum": 100000, "description": "Hele centen." },
+    "tekst": { "type": ["string", "null"], "minLength": 1, "maxLength": 1000 },
+    "ontbreekt": {
+      "type": "array",
+      "items": { "enum": ["naam", "producent", "jaargang", "aantal", "prijs", "tekst"] },
+      "uniqueItems": true
+    }
+  },
+  "required": ["naam", "producent", "jaargang", "aantal", "prijs", "tekst", "ontbreekt"],
+  "additionalProperties": false
+}

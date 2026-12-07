@@ -6,9 +6,12 @@ from typing import Tuple
 
 OMGEVINGEN = ("test", "prod")
 
-# Het taalmodel: de id van een inference-profiel van Bedrock binnen de EU. Een ander model kan per
-# omgeving met: -c taalmodel=eu.anthropic.claude-sonnet-5-5
+# Het taalmodel: de id van een inference-profiel van Bedrock binnen de EU. Herkennen (en straks het
+# etiket) gebruikt Haiku, de tekstvoorstellen Sonnet: dat koos Aidan op 30 november 2026 na de test met
+# het echte model (tests/model). Een ander model kan per omgeving met
+#   -c taalmodel=eu.anthropic.claude-sonnet-5-5 -c taalmodel_teksten=eu.anthropic.claude-opus-5-5
 TAALMODEL_STANDAARD = "eu.anthropic.claude-haiku-5-5"
+TAALMODEL_TEKSTEN_STANDAARD = "eu.anthropic.claude-sonnet-5-5"
 
 # De regio's waar het EU-profiel de vraag heen kan sturen. Het recht op het model achter het profiel
 # geldt in elk ervan, alleen via het profiel. Nagekeken op 30 november 2026 in het account met
@@ -27,7 +30,12 @@ class Omgeving:
     regio: str
     afzender_email: str
     taalmodel: str = TAALMODEL_STANDAARD
+    taalmodel_teksten: str = TAALMODEL_TEKSTEN_STANDAARD
     taalmodel_regios: Tuple[str, ...] = TAALMODEL_REGIOS
+    # De vlag apiAan in config.json van de web-app: echt inloggen via Cognito en de API. Standaard uit, zodat een
+    # uitgerolde site het prototype met voorbeeldgegevens toont. Aan met: -c api_aan=true. De pipeline zet hem aan
+    # voor test (test.yml) en niet voor productie (productie.yml); tests/infra/test_pijplijn.py houdt dat vast.
+    api_aan: bool = False
 
     @property
     def is_prod(self) -> bool:
@@ -41,17 +49,29 @@ class Omgeving:
         """Naam van het geheim in Secrets Manager. De waarde staat nergens in de code."""
         return "wijnclub/{}/mollie-api-sleutel".format(self.naam)
 
-    @property
-    def taalmodel_basis(self) -> str:
-        """Het model achter het profiel: de id zonder `eu.`."""
-        return self.taalmodel[len("eu."):]
+
+def basis(profiel: str) -> str:
+    """Het model achter een EU-profiel: de id zonder `eu.`."""
+    return profiel[len("eu."):]
+
+
+def _eu_profiel(naam: str, waarde: str) -> str:
+    if not waarde.startswith("eu."):
+        raise ValueError(
+            "{} moet een inference-profiel binnen de EU zijn (begint met 'eu.'), niet '{}'".format(naam, waarde)
+        )
+    return waarde
 
 
 def laad(app) -> Omgeving:
     naam = app.node.try_get_context("omgeving") or "test"
     regio = app.node.try_get_context("regio") or "eu-west-1"
     afzender = app.node.try_get_context("afzender_email") or ""
-    taalmodel = app.node.try_get_context("taalmodel") or TAALMODEL_STANDAARD
+    taalmodel = _eu_profiel("taalmodel", app.node.try_get_context("taalmodel") or TAALMODEL_STANDAARD)
+    teksten = _eu_profiel(
+        "taalmodel_teksten", app.node.try_get_context("taalmodel_teksten") or TAALMODEL_TEKSTEN_STANDAARD
+    )
+    api_aan = str(app.node.try_get_context("api_aan") or "").lower() == "true"
     if naam not in OMGEVINGEN:
         raise ValueError("omgeving moet test of prod zijn, niet '{}'".format(naam))
     if "@" not in afzender:
@@ -60,8 +80,6 @@ def laad(app) -> Omgeving:
             "een geverifieerd afzenderadres nodig. Zet het in infra/cdk.json of geef het mee "
             "met: -c afzender_email=naam@jouwdomein.nl"
         )
-    if not taalmodel.startswith("eu."):
-        raise ValueError(
-            "taalmodel moet een inference-profiel binnen de EU zijn (begint met 'eu.'), niet '{}'".format(taalmodel)
-        )
-    return Omgeving(naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel)
+    return Omgeving(
+        naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel, taalmodel_teksten=teksten, api_aan=api_aan
+    )

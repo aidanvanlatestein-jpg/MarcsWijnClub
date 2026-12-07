@@ -21,6 +21,13 @@ from pathlib import Path
 
 import pytest
 
+from wijnclub_infra.headers import PERMISSIONS_POLICY, csp
+
+# Dezelfde headers als CloudFront (punt B6). Een overtreding van de CSP is een fout in de console, en die laat elke
+# test falen. Zo breekt een latere wijziging de CSP niet ongemerkt.
+REGIO = "eu-west-1"
+CSP = csp(REGIO)
+
 APP = Path(__file__).resolve().parents[2] / "app"
 DIST = APP / "dist"
 VERPLICHT = os.environ.get("WIJNCLUB_BROWSERTESTS") == "verplicht"
@@ -65,6 +72,11 @@ def nieuwer_dan_de_build(app=APP):
 
 class _StilleHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".webmanifest": "application/manifest+json"}
+
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Permissions-Policy", PERMISSIONS_POLICY)
+        super().end_headers()
 
     def log_message(self, *args):
         pass
@@ -119,7 +131,16 @@ def _niet_geladen(verzoek, fouten):
     fouten.append(f"niet geladen: {verzoek.url} ({reden})")
 
 
-def _nieuwe_pagina(browser, adres, maat):
+# Meldt elke overtreding van de CSP als fout in de console, ook waar de browser dat zelf niet doet.
+_CSP_WACHT = """
+document.addEventListener('securitypolicyviolation', (e) => {
+  console.error('CSP: ' + e.violatedDirective + ' ' + e.blockedURI)
+})
+"""
+
+
+def _nieuwe_pagina(browser, adres, maat, voor_laden=None):
+    """Een nieuwe telefoon. voor_laden(context) kan aanroepen onderscheppen voordat de app laadt."""
     breedte, hoogte = maat
     context = browser.new_context(
         viewport={"width": breedte, "height": hoogte},
@@ -129,6 +150,9 @@ def _nieuwe_pagina(browser, adres, maat):
         locale="nl-NL",
         timezone_id="Europe/Amsterdam",
     )
+    context.add_init_script(_CSP_WACHT)
+    if voor_laden:
+        voor_laden(context)
     pagina = context.new_page()
     fouten = []
     pagina.on("pageerror", lambda fout: fouten.append(str(fout)))
