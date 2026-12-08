@@ -545,7 +545,7 @@ Voor een spraakbericht staat de link M4A (AAC), MP3 en WebM toe, tot hoogstens 2
 
 ### Wat er nu draait
 
-Vastgelegd uit de code op 30 november 2026. De rest van dit hoofdstuk beschrijft wat het wordt; dit is wat een herbouw van de huidige stand moet opleveren.
+Vastgelegd uit de code op 30 november 2026 en bijgewerkt op 8 december 2026, na de ombouw naar Bedrock. De rest van dit hoofdstuk beschrijft wat het wordt; dit is wat een herbouw van de huidige stand moet opleveren.
 
 - **Elk antwoord** heeft `content-type: application/json; charset=utf-8` en `cache-control: no-store` (`antwoord.json_antwoord`).
 - **Het lid** is `sub` uit het token. De groepen komen uit `cognito:groups`; API Gateway geeft die lijst door als tekst, zoals `[beheer leden]`, en de functie haalt haken, komma's en spaties eruit (`antwoord.groepen`).
@@ -555,10 +555,10 @@ Vastgelegd uit de code op 30 november 2026. De rest van dit hoofdstuk beschrijft
   - Per wijn: `wijnId`, `letter`, `naam`, `producent`, `jaargang`, `druif`, `streek`, `tekst`, `spijs`, `drinken`, `foto`, `prijs`, `voorraad`, `volgorde`, `kleur`, `land` en `volheid`, in de volgorde van `lijst-index`.
   - `biedingen`: elke veiling met `biedingStatus` `open` en `eindtijd` na nu, van alle avonden, de eerst sluitende voorop. Per veiling de velden in `bieding.OPENBARE_VELDEN` en `mijnBodIsHoogste`. `hoogsteBieder` gaat nooit mee.
   - Een fout geeft `500` met `interne_fout`.
-- **`POST /api/beheer/herken` en `POST /api/beheer/teksten`** controleren in deze volgorde: `401`, `403` (geen `beheer`), `400` (invoer), `429` (de grens van 100), `503` (geen geheim of het model antwoordt niet), en `500` met `interne_fout`. `teksten` neemt de eerste drie voorstellen van het model en laat daarna vallen wat niet door de controle komt; er kunnen dus nul tot drie voorstellen terugkomen, ook nul met `200`. Een veld van de wijn van meer dan 120 tekens gaat niet mee naar het model en geeft geen fout.
+- **`POST /api/beheer/herken` en `POST /api/beheer/teksten`** controleren in deze volgorde: `401`, `403` (geen `beheer`), `400` (invoer), `429` (de grens van 100), `503` met `model_niet_beschikbaar` (het model antwoordt niet), en `500` met `interne_fout`. `teksten` neemt de eerste drie voorstellen van het model en laat daarna vallen wat niet door de controle komt; er kunnen dus nul tot drie voorstellen terugkomen, ook nul met `200`. Een veld van de wijn van meer dan 120 tekens gaat niet mee naar het model en geeft geen fout.
 - **Het model** krijgt hoogstens 8.000 tokens voor zijn antwoord (`MAX_TOKENS` in `model.py`).
 - **De namen van de tabellen** krijgt een functie als omgevingsvariabele `TABEL_<NAAM>`, zoals `TABEL_LIJSTEN`; alleen de tabellen die hij nodig heeft.
-- **`TAALMODEL`** zet de stack niet. De functie valt terug op `claude-haiku-5-5`.
+- **`TAALMODEL`** zet de stack per functie, uit de CDK-context `taalmodel` en `taalmodel_teksten` (`infra/wijnclub_infra/config.py`). Ontbreekt de variabele, dan valt de functie terug op `MODEL_STANDAARD` in `model.py`.
 
 ### Tellingen voor de roadmap
 
@@ -710,7 +710,7 @@ Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat 
   - **In `prod` blijft de gebruikerspool staan en is hij beschermd tegen verwijderen.** Een wijziging die CloudFormation dwingt de pool te vervangen, maakt een nieuwe, lege pool: alle leden zijn dan hun login kwijt. Lees bij elke wijziging aan `auth_stack.py` eerst `cdk diff` op het woord "replacement".
 - **Api.**
   - Geen standaardstage; één stage `$default` die vanzelf uitrolt. Elke route vraagt een token, tenzij de route anders zegt.
-  - Elke functie: Python 3.14, `arm64`, 256 MB, 10 seconden. De functies voor het taalmodel 30 seconden, met de laag erbij.
+  - Elke functie: Python 3.14, `arm64`, 256 MB, 10 seconden. De functies voor het taalmodel 30 seconden, zonder laag: ze gebruiken `boto3` uit de runtime.
   - Het logboek blijft 30 dagen en verdwijnt met de stack, ook in `prod`.
   - De API is ook rechtstreeks bereikbaar op zijn eigen adres, buiten CloudFront om (punt B5).
 - **Web.**
@@ -722,7 +722,6 @@ Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat 
   - De stack geeft `Adres` terug, het adres van CloudFront. De workflows lezen dat uit `--outputs-file` voor de rooktest.
   - `app/dist/index.html` moet bestaan vóór `cdk synth`, `cdk diff`, `cdk bootstrap` en `cdk deploy`; anders stopt de stack met een melding. Bouw dus eerst de web-app.
 - **Wijnclub-GitHub.** Een sessie duurt hoogstens 1 uur. De rollen mogen de rollen `deploy`, `file-publishing`, `image-publishing` en `lookup` van de CDK-bootstrap aannemen, met de standaardaanduiding `hnb659fds`. Een eigen bootstrap met `--qualifier` werkt pas als die aanduiding ook in `github_stack.py` staat.
-- **De laag** haalt bij `cdk synth` pakketten van PyPI; uitrollen vraagt dus internet.
 
 ### Afhankelijkheden
 
