@@ -199,5 +199,5 @@ Kijk in het sjabloon of de bucket niet publiek is, of CORS één herkomst heeft,
 Dit plan raakt `infra/` (`data_stack.py`, `api_stack.py`, misschien `web_stack.py` en `config.py`), `tests/infra/test_stacks.py`, `model.py`, `herkennen.py`, `tekst.py`, `Beheer.tsx`, `bron.ts` en `contract/`.
 
 - **Na** de naden; de route naar het model via Bedrock is er al (30 november 2026). Het bouwt op allebei.
-- **Niet tegelijk met** ander werk aan de stacks, aan `NieuweFles` in `Beheer.tsx` (bouwplan 16A en 24), of aan `herkennen.py`.
+- **Niet tegelijk met** ander werk aan de stacks, aan `NieuweFles` in `Beheer.tsx` (onderwerp 16 van de roadmap en bouwplan 24), of aan `herkennen.py`.
 - **Wel tegelijk met** werk dat alleen schermen voor leden of `domein/` met een eigen bestand raakt.

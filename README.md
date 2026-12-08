@@ -105,7 +105,7 @@ cd app && npm ci && npm run build
 cd infra && npx aws-cdk@2.1149.0 synth -c afzender_email=naam@jouwdomein.nl
 ```
 
-Dit maakt de sjablonen in `infra/cdk.out` en verandert niets in AWS. De laag voor het taalmodel haalt daarbij pakketten van PyPI.
+Dit maakt de sjablonen in `infra/cdk.out` en verandert niets in AWS.
 
 ## Voor de eerste uitrol
 
@@ -264,7 +264,7 @@ Wat je doet als er iets misgaat. Geen van deze stappen is geoefend; oefen ze in 
 3. Vergelijk de rijen en kopieer wat je nodig hebt terug naar de bestaande tabel. Wissel de tabellen niet om: de functies kennen de tabel bij zijn naam uit de stack, en een andere sleutel of naam betekent voor CloudFormation een nieuwe, lege tabel.
 4. Verwijder de teruggezette tabel als je klaar bent; hij kost geld en bevat gegevens van leden.
 
-**Een sleutel vervangen** (Mollie, Anthropic). Maak de nieuwe sleutel bij de partij, zet hem in Secrets Manager als nieuwe waarde van hetzelfde geheim, en trek daarna de oude in. Een functie leest het geheim één keer per opstart, dus een draaiende functie houdt de oude sleutel tot hij opnieuw start. Rol opnieuw uit met een wijziging aan de functies, of wacht tot Lambda ze ververst, voordat je de oude sleutel intrekt. Lekt een sleutel, trek hem dan meteen in: de aanroepen falen dan tot de functies de nieuwe hebben, en de app vangt dat op met `503`.
+**Een sleutel vervangen** (Mollie; het taalmodel heeft geen sleutel). Maak de nieuwe sleutel bij Mollie, zet hem in Secrets Manager als nieuwe waarde van hetzelfde geheim, en trek daarna de oude in. Een functie leest het geheim één keer per opstart, dus een draaiende functie houdt de oude sleutel tot hij opnieuw start. Rol opnieuw uit met een wijziging aan de functies, of wacht tot Lambda ze ververst, voordat je de oude sleutel intrekt. Lekt een sleutel, trek hem dan meteen in: betalen faalt dan tot de functies de nieuwe hebben. Wat een lid dan ziet, ligt vast zodra betalen gebouwd is.
 
 **Een omgeving afbreken.** In `test` verdwijnt alles met de stacks:
 
