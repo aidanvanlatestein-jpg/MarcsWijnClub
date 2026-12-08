@@ -28,7 +28,7 @@ def inloggen(pagina):
     pagina.reload()
     pagina.locator("#email").fill("lid-1@voorbeeld.nl")
     pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
-    pagina.locator("#code").fill("123456")
+    pagina.locator("#code").fill("12345678")
     pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I)).click()
     expect(pagina).not_to_have_url(re.compile(r"#/welkom$"))
 

@@ -1,7 +1,7 @@
 // De kleine hulpjes: adressen, bedragen en tijden, en wat Marc in het beheer intypt.
 import { describe, expect, it } from 'vitest'
 import { bedrag, euro, flessen, heelBedrag, klok, naamMetJaar, tijd, weekNummer } from './opmaak'
-import { herkenBericht, leesLetters } from './regels'
+import { CODELENGTE, herkenBericht, leesCode, leesLetters } from './regels'
 import { adres, leesRoute, type Route } from './route'
 
 describe('adressen', () => {
@@ -108,5 +108,24 @@ describe('wat Marc intypt', () => {
     const uit = leesLetters(invoer)
     expect(uit.regels).toEqual([])
     expect(uit.fout).not.toBeNull()
+  })
+})
+
+describe('de inlogcode', () => {
+  it('telt acht cijfers, zoals de code van Cognito', () => {
+    expect(CODELENGTE).toBe(8)
+  })
+
+  it.each([
+    ['12345678', '12345678'],
+    ['1234 5678', '12345678'],
+    ['1234-5678', '12345678'],
+    [' 12345678\n', '12345678'],
+    ['Je code is 48291736. Hij is 3 minuten geldig.', '48291736'],
+    ['123456789', '12345678'],
+    ['123', '123'],
+    ['abc', ''],
+  ])('haalt de code uit %j', (invoer, code) => {
+    expect(leesCode(invoer)).toBe(code)
   })
 })

@@ -1,6 +1,6 @@
 # Bouwspecificatie: Marcs wijnclub
 
-19 november 2026, bijgewerkt op 30 november 2026 · hoort bij [pilotplan-marcs-wijnclub.md](../pilotplan-marcs-wijnclub.md)
+19 november 2026, bijgewerkt op 8 december 2026 · hoort bij [pilotplan-marcs-wijnclub.md](../pilotplan-marcs-wijnclub.md)
 
 Dit document werkt het pilotplan uit tot bouwniveau: sleutels in DynamoDB, de levensloop van een avond en een bestelling, de bieding, de API-aanroepen en de indeling van het project. Het plan zegt wat er komt; dit document zegt hoe het in elkaar zit.
 
@@ -615,6 +615,8 @@ De pilot legt drie tellingen vast, zodat na acht weken te kiezen is tussen de on
 
 - **Code vragen:** `InitiateAuth` met `USER_AUTH`, het e-mailadres als `USERNAME` en `PREFERRED_CHALLENGE: EMAIL_OTP`. De `Session` blijft in het geheugen. Een onbekend adres gaat ook door naar de stap met de code; `prevent_user_existence_errors` staat aan, dus de app verraadt niet wie lid is.
 - **Code bevestigen:** `RespondToAuthChallenge` met `EMAIL_OTP` en `EMAIL_OTP_CODE`. Het scherm gaat pas verder als Cognito ja zegt. Een verkeerde code mag opnieuw met dezelfde sessie.
+- **De code telt acht cijfers.** Dat is de vaste lengte van een `EMAIL_OTP`-code van Cognito; hij is niet in te stellen. Het veld in `Welkom.tsx` neemt de lengte uit `CODELENGTE` in `app/src/regels.ts` en gaat bij acht cijfers vanzelf verder. Tot 8 december 2026 telde het veld zes cijfers, zodat een echte code niet in te voeren was.
+- **Code invoeren:** typen, plakken en de knop "Plak code" werken alle drie. Het veld heeft `inputMode="numeric"` en `autoComplete="one-time-code"`, en **geen** `maxLength`: die kapt geplakte tekst af voordat de app de code eruit haalt. `leesCode` in `regels.ts` haalt de code uit wat er binnenkomt: een los getal van precies acht cijfers als dat erin staat (zo werkt het plakken van de hele zin uit de mail), anders alle cijfers op volgorde, afgekapt op acht (zo vallen spaties en streepjes weg). Plakken vervangt wat er al in het veld stond. De knop "Plak code" leest het klembord met `navigator.clipboard.readText` en staat er alleen als de browser dat kent. Getoetst in `app/src/hulpjes.test.ts` en `tests/web/test_inloggen.py` (`test_de_code_plakken`).
 - **Waar de tokens staan (punt C1):** het refresh-token in `localStorage` onder de sleutel `wijnclub-sessie`, het access- en id-token alleen in het geheugen. Daar hoort de strenge Content-Security-Policy bij (punt B6). Verder staat alleen `wijnclub-achttien` in `localStorage`: de stap 18 of ouder, per toestel, tot het profiel die opslaat.
 - **Verversen:** bij het openen van de app, als het access-token binnen 5 minuten verloopt, en na een `401` van de API. De client heeft rotatie van het refresh-token aan, met 30 seconden speling: elke verversing via `GetTokensFromRefreshToken` geeft een nieuw refresh-token en maakt het oude ongeldig. Met rotatie bestaat `REFRESH_TOKEN_AUTH` niet meer op de client. De app ververst één keer tegelijk. Wijst Cognito het refresh-token af, dan is het lid uitgelogd. Zonder netwerk is het lid nu niet binnen, maar blijft het refresh-token staan voor de volgende keer.
 - **Uitloggen:** `RevokeToken` en de sleutel uit `localStorage`. Lukt het intrekken niet, bijvoorbeeld zonder netwerk, dan toch lokaal uitgelogd. Uitloggen staat in de voorbeeldbalk, waar het prototype het al nabootste.
@@ -622,7 +624,7 @@ De pilot legt drie tellingen vast, zodat na acht weken te kiezen is tussen de on
 - **Fouten:** een verkeerde of verlopen code geeft "Deze code klopt niet of is verlopen. Vraag een nieuwe aan.", te veel pogingen "Even wachten, probeer het over een paar minuten opnieuw.", al het andere een algemene fout. Nooit de foutcode van Cognito op het scherm, en nooit een token of e-mailadres in de console.
 - **Bij het openen** met een refresh-token ververst de app en gaat ze meteen naar binnen; anders opent het inloggen. Een diepe link, zoals `#/wijn/…` uit een melding, opent na het inloggen alsnog.
 - **iPhone op het beginscherm:** een app op het beginscherm heeft een eigen opslag, los van Safari. Een lid logt daar dus één keer opnieuw in.
-- **Met de vlag uit** blijft het inloggen nagebootst zoals in het prototype: elke code van zes cijfers werkt en er gaat niets naar Cognito.
+- **Met de vlag uit** blijft het inloggen nagebootst zoals in het prototype: elke code van acht cijfers werkt en er gaat niets naar Cognito.
 
 **Vooraf regelen:** een geverifieerd domein of adres in Amazon SES, en toegang buiten de proefomgeving van SES. In de proefomgeving kan SES alleen mailen naar adressen die je zelf hebt geverifieerd. Voorlopig is de afzender één los geverifieerd adres en draait de app op het adres van CloudFront; het eigen domein is onderwerp 13 op de [roadmap](roadmap.md) en moet af vóór de eerste uitnodiging (week 8 in het plan).
 
