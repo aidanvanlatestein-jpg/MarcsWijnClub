@@ -1,6 +1,6 @@
 # Roadmap: Marcs wijnclub
 
-Verhuisd uit het [pilotplan](../pilotplan-marcs-wijnclub.md) op 21 november 2026, met dezelfde nummers. Niets hiervan hoort in de pilot, behalve onderwerp 13 en 15 en stap A van onderwerp 19. Onderwerp 13 en 15 moeten af vóór de eerste uitnodiging aan een lid en staan in de planning van het plan, in week 8. Stap A van onderwerp 19 staat in week 7.
+Verhuisd uit het [pilotplan](../pilotplan-marcs-wijnclub.md) op 21 november 2026, met dezelfde nummers. Niets hiervan hoort in de pilot, behalve onderwerp 13, 15 en 27 en stap A van onderwerp 19. Onderwerp 13, 15 en 27 moeten af vóór de eerste uitnodiging aan een lid en staan in de planning van het plan, in week 8. Stap A van onderwerp 19 staat in week 7.
 
 Na een geslaagde pilot volgen uitbreidingen met een taalmodel: eerst Marcs tekst bij een fles (onderwerp 1) en het herkennen van de fles aan het etiket (onderwerp 26), daarna een assistent die vragen van leden beantwoordt. Die volgorde is bewust: de eerste twee bouwen voort op wat de pilot al doet en Marc keurt elke tekst goed. De assistent praat rechtstreeks met leden en vraagt meer waarborgen. Een derde uitbreiding staat los van het taalmodel: geplande campagnes, met een meting van het beste moment om leden te benaderen.
 
@@ -34,6 +34,8 @@ Onderwerp 25 komt uit een kritische blik op de bruikbaarheid en de drempel van d
 
 Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van Aidan. Onderwerp 1 gaat sindsdien over Marcs tekst: van spraak naar tekst en het leren van zijn stijl. Onderwerp 26 gaat over de fles zelf: een fles herkennen die Marc al verkocht, feiten over de maker opzoeken met bron (eerst stap 3 van onderwerp 1), en misschien een wijndatabase. Het is nog niet met Marc besproken en hoort niet in de pilot.
 
+Onderwerp 27 is een verbeterpunt van Aidan van 8 december 2026, na het rechtzetten van de code van acht cijfers: de mail met de inlogcode moet het kopiëren makkelijk maken. Een kopieerknop in de mail zelf kan niet, want mailprogramma's voeren geen JavaScript uit. Het hoort in de pilot, vóór de eerste uitnodiging, en staat in week 8.
+
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
 | 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
@@ -62,6 +64,7 @@ Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van 
 | 24. Het flesicoon | In lijsten, op de bon en bij de kavel herken je de fles in één oogopslag, als rechte stripfles in de kleuren van de echte fles. De grote foto blijft zoals Marc hem maakte. Gratis: alles gebeurt in de browser van Marc | Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Kan dan al in het prototype, met een [bouwplan](bouwplannen/24-flesicoon.md) |
 | 25. Verbeteringen voor het lid | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
 | 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
+| 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 
 ## 1. Van spraak naar tekst
 
@@ -909,6 +912,30 @@ Wat dat betekent:
 - Zou je bij het inkopen of prijzen een richtprijs uit een database willen zien?
 
 **Start als:** stap A zodra Marc in de pilot een wijn opnieuw inkoopt of zegt dat hij gegevens dubbel invoert; het is klein en kan na het etiket van week 4. Stap B als Marc in de pilot feiten over de maker zelf blijft intypen. Stap C pas na de proef met twintig etiketten bij een bron, en als onderwerp 6 of 16 om een richtprijs of druif vraagt.
+
+## 27. Een inlogmail waaruit je de code makkelijk overneemt
+
+Op 8 december 2026 kreeg het inlogscherm een veld voor acht cijfers en de knop "Plak code" (zie hoofdstuk 6 van de [bouwspecificatie](bouwspecificatie.md)). De mail zelf is nog de standaardmail van Cognito: een zin met de code erin. Een lid moet de code daaruit selecteren of overtypen. Dit onderwerp maakt de mail zelf makkelijker.
+
+- **Geen kopieerknop in de mail.** Gmail, Apple Mail en Outlook voeren geen JavaScript uit in een mail, dus een knop die de code naar het klembord zet, werkt daar niet. Wat wel werkt: de code zo neerzetten dat één tik hem helemaal selecteert, en zo dat de mailprogramma's hem herkennen. Gmail toont dan zelf een knop om de code te kopiëren, en Safari op iPhone biedt de code uit Mail aan boven het toetsenbord. Dat laatste gebruikt `autoComplete="one-time-code"`, dat het veld al heeft.
+- **De code in het onderwerp.** Bijvoorbeeld "Je inlogcode: 12345678". Het lid ziet de code dan al in de melding op de telefoon, zonder de mail te openen.
+- **De code los en groot.** In de mail staat de code op een eigen regel, groot, in een vast lettertype, zonder spaties of streepjes ertussen. Een dubbele tik selecteert hem dan helemaal. Een korte zin eronder zegt hoe lang de code geldig is en dat je hem niet doorstuurt.
+- **Eenvoudig, zonder huisstijl van Marc.** Een korte, neutrale mail in de kleuren van de app, zonder logo of naam van Marc. Zijn huisstijl of het logo van de club (onderwerp 20) komt er pas bij als Aidan daar apart om vraagt. Naast de HTML-versie is er een platte tekstversie.
+- **Hoe.** Een Lambda-functie als Custom message-trigger in `infra/wijnclub_infra/auth_stack.py` geeft het onderwerp en de tekst van de mail en zet de code op de plek van `{####}`. Cognito blijft de code maken, controleren en via SES versturen; er komt geen eigen inlogcode bij. De tekst van de mail is een regel zonder AWS in `functions/wijnclub/domein/`, met een test. Deze functie ziet het e-mailadres van het lid in de aanvraag: dat komt niet in het logboek, en de code ook niet.
+- **Eerst nagaan.** Of de Custom message-trigger ook afgaat bij de code van `EMAIL_OTP` bij het inloggen, onder welke `triggerSource`, en of de code in het onderwerp mag staan. Lukt dat laatste niet, dan valt alleen de code in het onderwerp af. De rest kan ook met de [Custom email sender-trigger](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-custom-email-sender.html), maar dan verstuurt de functie zelf via SES en heeft ze een sleutel in KMS nodig; dat is meer werk.
+- **Samen met onderwerp 13.** Het eigen afzenderadres en deze mail gaan over dezelfde mail en worden samen getest, in `test` met de testafzender.
+
+### Wat het niet doet
+
+- **Geen link die de code invult.** Een knop "Inloggen" die de app opent met de code erin, zet een inloggegeven in de URL; dat staat de beveiligingsregel niet toe. De sessie van Cognito staat bovendien in het tabblad waar het lid de code vroeg, en een link opent vaak een ander tabblad of de app op het beginscherm. Dan moet het inloggen zelf gebouwd worden. Wie zonder code wil inloggen: dat is de passkey van onderwerp 22.
+- Geen andere lengte of geldigheid van de code. Die bepaalt Cognito.
+
+### Risico's
+
+- **De code staat op het vergrendelscherm.** Wie de telefoon van een lid ziet, ziet de code ook. Hij is maar kort geldig en werkt alleen in de sessie die erom vroeg. Leg de afweging vast in [beveiliging.md](beveiliging.md), bij het inloggen.
+- Een mail in HTML valt eerder in de spam dan een platte mail. Test daarom met Gmail, Outlook en iCloud vóór de eerste uitnodiging, met DKIM van onderwerp 13 erbij.
+
+**Start als:** nu. Het hoort vóór de eerste uitnodiging af te zijn, in week 8 van het plan, samen met de afzender van onderwerp 13.
 
 ## Bewust niet
 
