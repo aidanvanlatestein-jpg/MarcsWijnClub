@@ -68,4 +68,5 @@ def grootte(sleutel: str) -> Optional[int]:
 
 def lees(sleutel: str) -> bytes:
     """De inhoud als bytes. Het bestand wordt nooit uitgevoerd of geopend, alleen gelezen."""
-    return _s3().get_object(Bucket=_bucket(), Key=sleutel)["Body"].read()
+    inhoud: bytes = _s3().get_object(Bucket=_bucket(), Key=sleutel)["Body"].read()
+    return inhoud
