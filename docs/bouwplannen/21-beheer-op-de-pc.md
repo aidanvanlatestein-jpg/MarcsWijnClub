@@ -127,7 +127,7 @@ De ledenschermen blijven op elk scherm de kolom van 430 px. Er komt geen route, 
 - Het voorraadoverzicht in één tabel, met sorteren en zoeken.
 - Een avond plannen en Leden. Die bestaan nog niet; ze bouwen straks in deze schil.
 - De ledenschermen breed, met de foto ernaast.
-- Een kortere sessie of een knop Uitloggen voor een gedeelde pc. Dat hoort bij [inloggen-cognito.md](inloggen-cognito.md).
+- Een kortere sessie of een knop Uitloggen voor een gedeelde pc. Dat hoort bij inloggen via Cognito, gebouwd; zie hoofdstuk 6 van de [bouwspecificatie](../bouwspecificatie.md).
 - Een echte bewerkweergave achter "Bewerk" op De avond.
 - Uitrollen. Geen `cdk deploy`.
 
@@ -159,4 +159,4 @@ Dit plan raakt `App.tsx`, `Beheer.tsx`, `Keuze.tsx`, een nieuw `BeheerMenu.tsx`,
 
 - **Voor** [leden-en-profiel.md](leden-en-profiel.md): dat plan zet `#/beheer/leden` in het zijmenu en bouwt het scherm in de brede schil.
 - **Niet tegelijk met** ander werk in `Beheer.tsx` of onderaan `app.css`: [24-flesicoon.md](24-flesicoon.md) en [leden-en-profiel.md](leden-en-profiel.md). Dit plan verandert in `Beheer.tsx` vooral klassen en de omhullende `div`s, dus een conflict is klein, maar het raakt elk beheerscherm.
-- **Wel tegelijk met** [inloggen-cognito.md](inloggen-cognito.md), [naden-voor-de-koppeling.md](naden-voor-de-koppeling.md) en alles in `functions/` en `infra/`.
+- **Wel tegelijk met** alles in `functions/` en `infra/`. Inloggen en de naden voor de koppeling zijn gebouwd.

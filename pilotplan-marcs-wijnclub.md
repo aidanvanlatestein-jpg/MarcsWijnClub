@@ -18,7 +18,7 @@ Spreken ze elkaar tegen, of staat iets nergens: vraag het na en pas het document
 
 Daarnaast, niet nodig voor de bouw van de pilot:
 
-- [docs/roadmap.md](docs/roadmap.md): wat er na de pilot kan komen, onderwerp 1 tot en met 26. Alleen onderwerp 13 (eigen domein) en 15 (beveiliging) moeten vóór de eerste uitnodiging af; ze staan in week 8. Stap A van onderwerp 19, de tijdlijn per bestelling, zit sinds 21 november 2026 in de pilot en staat in week 7.
+- [docs/roadmap.md](docs/roadmap.md): wat er na de pilot kan komen, onderwerp 1 tot en met 27. Alleen onderwerp 13 (eigen domein), 15 (beveiliging) en 27 (de inlogmail) moeten vóór de eerste uitnodiging af; ze staan in week 8. Stap A van onderwerp 19, de tijdlijn per bestelling, zit sinds 21 november 2026 in de pilot en staat in week 7.
 - [docs/beveiliging.md](docs/beveiliging.md): de verbeterpunten uit de beveiligingsscan van 20 november 2026, A1 tot en met E10.
 - [docs/marktonderzoek.md](docs/marktonderzoek.md): wie hetzelfde doet en wat dat betekent, van 19 november 2026.
 - [docs/bouwplannen/](docs/bouwplannen/): één plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie.
@@ -113,6 +113,7 @@ Vóór de koppeling met Mollie (week 5):
 Vóór de eerste uitnodiging aan een lid (week 8):
 
 - [ ] De naam van de club is gekozen en het eigen domein staat, met de club als afzender van de inlogcode (roadmap onderwerp 13). Een ander adres na de eerste uitnodiging dwingt elk lid de app opnieuw te installeren en opnieuw in te loggen
+- [ ] De mail met de inlogcode zet de code in het onderwerp en los en groot in de mail, zodat een lid hem met één tik overneemt (roadmap onderwerp 27)
 - [ ] Amazon SES mag buiten de proefomgeving mailen
 - [ ] Beveiliging groep A, B en E uit [docs/beveiliging.md](docs/beveiliging.md) is af
 - [ ] De stromen zijn met de hand nagelopen op een echte iPhone en een echte Android-telefoon

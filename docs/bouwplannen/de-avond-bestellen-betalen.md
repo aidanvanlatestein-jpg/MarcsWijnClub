@@ -6,9 +6,9 @@ Het plan heeft drie delen. Elk deel is een eigen sessie in een eigen worktree en
 
 | Deel | Wat | Na |
 | --- | --- | --- |
-| 1 | De avond: plannen, aankondigen, beginnen, op tafel, de feed, sluiten, `GET /api/aanbod` in de nieuwe vorm, taken in EventBridge Scheduler | [Naden](naden-voor-de-koppeling.md) en 1A (gebouwd) |
+| 1 | De avond: plannen, aankondigen, beginnen, op tafel, de feed, sluiten, `GET /api/aanbod` in de nieuwe vorm, taken in EventBridge Scheduler | De naden en 1A (beide gebouwd) |
 | 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 |
-| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, [inloggen](inloggen-cognito.md), [leden en profiel](leden-en-profiel.md) |
+| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen (gebouwd), [leden en profiel](leden-en-profiel.md) |
 
 De veiling (week 6) valt erbuiten, net als meldingen, namens een lid, afleveren en de signalen (week 7). Elk krijgt een eigen plan.
 
@@ -149,7 +149,7 @@ Een nieuwe tabel in `data_stack.py`: `feed`, met sleutel `lijstId` + `tijdstipId
 
 ## Deel 3: de web-app aan de API
 
-Na deel 2, na [inloggen](inloggen-cognito.md) (`api.ts`, `apiBron`) en na [leden en profiel](leden-en-profiel.md) (de bevestiging van 18 jaar, anders geeft bestellen `403`).
+Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na [leden en profiel](leden-en-profiel.md) (de bevestiging van 18 jaar, anders geeft bestellen `403`).
 
 - **`apiBron`** krijgt `aanbod`, `bestel`, `startBetaling`, `mijnBestellingen` en de bon (`bestelling`, `terug`). De voorbeeldbron blijft de standaard; de vlag in `config.json` kiest.
 - **Pollen:** elke 3 seconden zolang `document.visibilityState` `visible` is, met `sinds` het `tijdstip` van de laatste rij. De app laat rijen vallen waarvan ze de `tijdstipId` al kent. Bij terugkomst in de app vraagt ze meteen. Eén plek, een hook `usePollen`.
@@ -227,6 +227,4 @@ De drie delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_
 
 - **Niet tegelijk met:**
   - [leden en profiel](leden-en-profiel.md), want dat raakt ook `api_stack.py`;
-  - in deel 2: [inloggen](inloggen-cognito.md), want beide raken `web_stack.py`;
   - in deel 3: [beheer op de pc](21-beheer-op-de-pc.md), want dat raakt `Beheer.tsx`.
-- **Wel tegelijk met:** deel 1 met [inloggen](inloggen-cognito.md), dat `auth_stack.py`, `web_stack.py` en de app raakt, maar niet `api_stack.py`. Beide raken `tests/infra/test_stacks.py`; dat geeft hoogstens een klein conflict bij het samenvoegen.
