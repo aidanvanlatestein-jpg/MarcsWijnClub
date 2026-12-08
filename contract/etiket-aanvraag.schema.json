@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/etiket-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/etiket",
+  "description": "De foto die net via een uploadlink is geüpload. Alleen de groep beheer. Geen UUID, geen bestand, te groot of geen JPEG, PNG of WebP geeft 400 met ongeldig_bestand.",
+  "type": "object",
+  "properties": {
+    "uploadId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+  },
+  "required": ["uploadId"],
+  "additionalProperties": false
+}

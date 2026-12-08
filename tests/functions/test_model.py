@@ -14,7 +14,7 @@ from botocore.response import StreamingBody
 from botocore.stub import ANY, Stubber
 
 from wijnclub import model
-from wijnclub.domein import herkennen, tekst
+from wijnclub.domein import etiket, herkennen, tekst
 
 PROFIEL = "eu.anthropic.claude-haiku-5-5"
 
@@ -268,3 +268,46 @@ def test_het_logboek_houdt_alleen_de_soort(bedrock, caplog):
     with pytest.raises(model.ModelNietBeschikbaar):
         model.vraag_model(tekst.SCHEMA)("geheime instructie", "geheime vraag")
     assert "geheime" not in caplog.text
+
+
+# ---- Een foto meesturen (het etiket) ----
+
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 20
+
+
+def test_een_foto_gaat_als_blok_image_voor_de_vraag_in_hetzelfde_bericht(bedrock):
+    bedrock.goed('{"naam": null}')
+    uit = model.vraag_model_met_foto(etiket.SCHEMA)("de instructie", "lees het etiket", JPEG, "image/jpeg")
+
+    assert uit == '{"naam": null}'
+    vraag = bedrock.vraag()
+    assert vraag["system"] == "de instructie"
+    assert vraag["max_tokens"] == model.MAX_TOKENS
+    assert vraag["output_config"] == {"format": {"type": "json_schema", "schema": etiket.SCHEMA}}
+    assert vraag["messages"] == [{
+        "role": "user",
+        "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4DAwMDAwMDAwMDAwMDAwMDAwMDAw"}},
+            {"type": "text", "text": "lees het etiket"},
+        ],
+    }]
+
+
+def test_een_foto_deelt_de_fouten_van_de_tekstvraag(bedrock):
+    bedrock.goed(stop_reason="refusal")
+    with pytest.raises(model.ModelNietBeschikbaar) as fout:
+        model.vraag_model_met_foto(etiket.SCHEMA)("i", "v", JPEG, "image/jpeg")
+    assert fout.value.reden == "weigering"
+
+
+def test_een_onbekend_formaat_gaat_niet_naar_het_model(bedrock):
+    with pytest.raises(ValueError):
+        model.vraag_model_met_foto(etiket.SCHEMA)("i", "v", b"<svg/>", "image/svg+xml")
+    assert bedrock.gevraagd == []
+
+
+def test_het_logboek_houdt_geen_foto(bedrock, caplog):
+    bedrock.fout("ValidationException")
+    with pytest.raises(model.ModelNietBeschikbaar):
+        model.vraag_model_met_foto(etiket.SCHEMA)("i", "geheime vraag", JPEG, "image/jpeg")
+    assert "geheime" not in caplog.text and "/9j/" not in caplog.text

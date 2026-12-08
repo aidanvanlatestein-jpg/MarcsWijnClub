@@ -204,14 +204,18 @@ def test_csp_op_de_web_app_en_op_de_api(naam, test, prod):
     assert len(beleid) == 1
     sleutel, inhoud = next(iter(beleid.items()))
     config = inhoud["Properties"]["ResponseHeadersPolicyConfig"]
-    csp = config["SecurityHeadersConfig"]["ContentSecurityPolicy"]["ContentSecurityPolicy"]
+    # De CSP noemt de bucket voor uploads, met het accountnummer als verwijzing: in het sjabloon een Fn::Join.
+    csp = _arn(config["SecurityHeadersConfig"]["ContentSecurityPolicy"]["ContentSecurityPolicy"])
     assert "unsafe-" not in csp
     regels = dict(regel.split(" ", 1) for regel in csp.split("; "))
     assert regels["default-src"] == "'self'"
     assert regels["script-src"] == "'self'"
     assert regels["style-src"] == "'self'"
     assert regels["img-src"] == "'self' blob: data:"
-    assert regels["connect-src"] == "'self' https://cognito-idp.eu-west-1.amazonaws.com"
+    assert regels["connect-src"] == (
+        "'self' https://cognito-idp.eu-west-1.amazonaws.com "
+        "https://wijnclub-{}-uploads-<AWS::AccountId>-eu-west-1.s3.eu-west-1.amazonaws.com".format(naam)
+    )
     assert regels["frame-ancestors"] == "'none'"
     assert regels["base-uri"] == "'self'"
     assert regels["form-action"] == "'self'"
@@ -321,6 +325,9 @@ def test_onbekende_omgeving_wordt_geweigerd():
 # ---- Het taalmodel: herkennen en teksten ----
 
 MODELFUNCTIES = ("wijnclub.handlers.herken.handler", "wijnclub.handlers.teksten.handler")
+# Het etiket gebruikt ook het model (Haiku), maar mag daarnaast foto's lezen; zie de tests onderaan.
+ETIKET = "wijnclub.handlers.etiket.handler"
+UPLOADS = "wijnclub.handlers.uploads.handler"
 
 
 def _beleid_van(sjabloon, handler):
@@ -406,7 +413,7 @@ def test_modelfunctie_mag_alleen_het_eu_profiel_en_schrijft_alleen_in_tellers(na
 
 def test_alleen_de_modelfuncties_mogen_bij_bedrock(test):
     rollen = set()
-    for handler in MODELFUNCTIES:
+    for handler in (*MODELFUNCTIES, ETIKET):
         functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}}).values()))
         rollen.add(functie["Properties"]["Role"]["Fn::GetAtt"][0])
     for document in test["api"].find_resources("AWS::IAM::Policy").values():
@@ -490,3 +497,114 @@ def test_een_profiel_buiten_de_eu_wordt_geweigerd(sleutel, taalmodel):
     app = cdk.App(context={"afzender_email": "a@b.nl", sleutel: taalmodel})
     with pytest.raises(ValueError, match="EU"):
         config.laad(app)
+
+
+# ---- Uploads en het etiket ----
+
+def _uploads_bucket(sjabloon):
+    buckets = sjabloon["web"].find_resources("AWS::S3::Bucket", {"Properties": {"BucketName": Match.any_value()}})
+    assert len(buckets) == 1
+    return next(iter(buckets.values()))
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_de_bucket_voor_uploads_is_niet_publiek_eist_https_en_ruimt_op(naam, test, prod):
+    sjabloon = {"test": test, "prod": prod}[naam]
+    bucket = _uploads_bucket(sjabloon)["Properties"]
+    assert _arn(bucket["BucketName"]) == "wijnclub-{}-uploads-<AWS::AccountId>-eu-west-1".format(naam)
+    assert bucket["PublicAccessBlockConfiguration"] == {
+        "BlockPublicAcls": True, "BlockPublicPolicy": True, "IgnorePublicAcls": True, "RestrictPublicBuckets": True,
+    }
+    assert bucket["BucketEncryption"]["ServerSideEncryptionConfiguration"][0]["ServerSideEncryptionByDefault"] == {
+        "SSEAlgorithm": "AES256"
+    }
+    assert bucket["LifecycleConfiguration"]["Rules"] == [
+        {"Id": "uploads-7-dagen", "Prefix": "uploads/", "ExpirationInDays": 7, "Status": "Enabled"}
+    ]
+    # Geen website: de bucket serveert niets.
+    assert "WebsiteConfiguration" not in bucket
+    beleid = [
+        document["Properties"]["PolicyDocument"]["Statement"]
+        for document in sjabloon["web"].find_resources("AWS::S3::BucketPolicy").values()
+        if "Uploads" in json.dumps(document["Properties"]["Bucket"])
+    ]
+    assert len(beleid) == 1
+    assert any(
+        regel["Effect"] == "Deny" and regel["Condition"] == {"Bool": {"aws:SecureTransport": "false"}} for regel in beleid[0]
+    )
+    assert not any(regel["Effect"] == "Allow" and regel.get("Principal") == {"AWS": "*"} for regel in beleid[0])
+
+
+def test_de_bucket_voor_uploads_blijft_staan_in_prod(test, prod):
+    assert _uploads_bucket(prod)["DeletionPolicy"] == "Retain"
+    assert _uploads_bucket(test)["DeletionPolicy"] == "Delete"
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_cors_staat_alleen_post_toe_vanaf_de_site(naam, test, prod):
+    regels = _uploads_bucket({"test": test, "prod": prod}[naam])["Properties"]["CorsConfiguration"]["CorsRules"]
+    assert len(regels) == 1
+    regel = regels[0]
+    assert regel["AllowedMethods"] == ["POST"]
+    assert len(regel["AllowedOrigins"]) == 1
+    herkomst = json.dumps(regel["AllowedOrigins"][0])
+    assert "*" not in herkomst
+    assert "Distributie" in herkomst and "DomainName" in herkomst
+    assert "AllowedHeaders" not in regel
+
+
+def _s3_regels(sjabloon, handler):
+    return [regel for regel in _beleid_van(sjabloon, handler) if any(a.startswith("s3:") for a in _acties(regel))]
+
+
+def test_uploads_kan_alleen_schrijven_in_uploads(test):
+    regels = _s3_regels(test["api"], UPLOADS)
+    assert [_acties(regel) for regel in regels] == [["s3:PutObject"]]
+    assert _bronnen(regels[0]) == ["arn:aws:s3:::wijnclub-test-uploads-<AWS::AccountId>-eu-west-1/uploads/*"]
+    alle = {actie for regel in _beleid_van(test["api"], UPLOADS) for actie in _acties(regel)}
+    assert alle == {"s3:PutObject"}
+
+
+def test_etiket_kan_alleen_lezen_in_uploads_en_het_model_vragen(test, prod):
+    for sjabloon in (test, prod):
+        regels = _s3_regels(sjabloon["api"], ETIKET)
+        assert [_acties(regel) for regel in regels] == [["s3:GetObject"]]
+        assert _bronnen(regels[0])[0].endswith("-uploads-<AWS::AccountId>-eu-west-1/uploads/*")
+        alle = {actie for regel in _beleid_van(sjabloon["api"], ETIKET) for actie in _acties(regel)}
+        assert alle == {"s3:GetObject", "bedrock:InvokeModel", "dynamodb:UpdateItem"}
+        bedrock = _bedrock(_beleid_van(sjabloon["api"], ETIKET))
+        assert len(bedrock) == 2
+        assert "haiku" in json.dumps(bedrock) and "sonnet" not in json.dumps(bedrock)
+
+
+def test_geen_functie_komt_buiten_de_map_uploads(test):
+    for document in test["api"].find_resources("AWS::IAM::Policy").values():
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            if any(a.startswith("s3:") for a in _acties(regel)):
+                assert all(bron.endswith("/uploads/*") for bron in _bronnen(regel))
+
+
+def test_etiket_heeft_30_seconden_512_mb_en_alleen_zijn_eigen_variabelen(test):
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": ETIKET}}).values()))
+    eigenschappen = functie["Properties"]
+    assert eigenschappen["Timeout"] == 30
+    assert eigenschappen["MemorySize"] == 512
+    variabelen = eigenschappen["Environment"]["Variables"]
+    assert set(variabelen) == {"BUCKET_UPLOADS", "TABEL_TELLERS", "TAALMODEL"}
+    assert variabelen["TAALMODEL"] == PROFIEL
+    assert _arn(variabelen["BUCKET_UPLOADS"]) == "wijnclub-test-uploads-<AWS::AccountId>-eu-west-1"
+    uploads = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": UPLOADS}}).values()))
+    assert uploads["Properties"]["Timeout"] == 10
+    assert uploads["Properties"]["Environment"]["Variables"] == {"BUCKET_UPLOADS": variabelen["BUCKET_UPLOADS"]}
+
+
+@pytest.mark.parametrize("route", ["POST /api/beheer/uploads", "POST /api/beheer/etiket"])
+def test_uploads_en_etiket_vragen_een_token(test, route):
+    test["api"].has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+
+
+def test_de_naam_van_de_bucket_is_overal_dezelfde():
+    assert config.uploads_bucket("test", "123456789012", "eu-west-1") == "wijnclub-test-uploads-123456789012-eu-west-1"
+    assert config.uploads_adres("b", "eu-west-1") == "https://b.s3.eu-west-1.amazonaws.com"
+    # S3 staat hoogstens 63 tekens toe.
+    assert len(config.uploads_bucket("prod", "123456789012", "eu-central-2")) <= 63

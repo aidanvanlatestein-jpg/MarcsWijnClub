@@ -96,6 +96,41 @@ class ApiStack(Stack):
                 integration=HttpLambdaIntegration("{}Integratie".format(naam), functie),
             )
 
+        # Het etiket: een uploadlink voor één foto, en het lezen ervan. De bucket staat in de webstack, met een
+        # vaste naam (config.uploads_bucket). Elke functie mag alleen bij uploads/*: Uploads alleen schrijven (dat
+        # recht is nodig om de link te ondertekenen), Etiket alleen lezen.
+        uploads_bucket = omgeving.uploads_bucket(self.account)
+        uploads_map = "arn:{}:s3:::{}/uploads/*".format(self.partition, uploads_bucket)
+
+        uploads = self._functie("Uploads", "wijnclub.handlers.uploads.handler", {"BUCKET_UPLOADS": uploads_bucket})
+        uploads.add_to_role_policy(iam.PolicyStatement(actions=["s3:PutObject"], resources=[uploads_map]))
+        self.api.add_routes(
+            path="/api/beheer/uploads",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=HttpLambdaIntegration("UploadsIntegratie", uploads),
+        )
+
+        etiket = self._functie(
+            "Etiket",
+            "wijnclub.handlers.etiket.handler",
+            {
+                "BUCKET_UPLOADS": uploads_bucket,
+                "TABEL_TELLERS": tabellen["tellers"].table_name,
+                "TAALMODEL": omgeving.taalmodel,
+            },
+            tijdslimiet=Duration.seconds(30),
+            geheugen=512,
+        )
+        etiket.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject"], resources=[uploads_map]))
+        for recht in self._modelrechten(omgeving, omgeving.taalmodel):
+            etiket.add_to_role_policy(recht)
+        tabellen["tellers"].grant(etiket, "dynamodb:UpdateItem")
+        self.api.add_routes(
+            path="/api/beheer/etiket",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=HttpLambdaIntegration("EtiketIntegratie", etiket),
+        )
+
     def _modelrechten(self, omgeving: Omgeving, taalmodel: str) -> List[iam.PolicyStatement]:
         """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:
         het profiel zelf, en het model erachter in elke regio van het profiel, maar alleen via dat profiel.
@@ -122,6 +157,7 @@ class ApiStack(Stack):
         omgevingsvariabelen: Dict[str, str],
         *,
         tijdslimiet: Optional[Duration] = None,
+        geheugen: int = 256,
     ) -> lambda_.Function:
         return lambda_.Function(
             self,
@@ -130,7 +166,7 @@ class ApiStack(Stack):
             architecture=lambda_.Architecture.ARM_64,
             handler=handler,
             code=self._code,
-            memory_size=256,
+            memory_size=geheugen,
             timeout=tijdslimiet or Duration.seconds(10),
             environment=omgevingsvariabelen,
             log_group=logs.LogGroup(

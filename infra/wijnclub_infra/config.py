@@ -41,6 +41,9 @@ class Omgeving:
     def is_prod(self) -> bool:
         return self.naam == "prod"
 
+    def uploads_bucket(self, account: str) -> str:
+        return uploads_bucket(self.naam, account, self.regio)
+
     def stacknaam(self, deel: str) -> str:
         return "Wijnclub-{}-{}".format(self.naam, deel)
 
@@ -48,6 +51,21 @@ class Omgeving:
     def mollie_geheim(self) -> str:
         """Naam van het geheim in Secrets Manager. De waarde staat nergens in de code."""
         return "wijnclub/{}/mollie-api-sleutel".format(self.naam)
+
+
+def uploads_bucket(omgeving: str, account: str, regio: str) -> str:
+    """De vaste naam van de bucket voor uploads. De webstack maakt hem; de API-stack kent hem zo zonder verwijzing.
+
+    Een vaste naam, omdat de bucket naast de distributie moet staan (CORS kent alleen dat adres) en de functies in
+    de API-stack staan, die vóór de webstack komt. Een verwijzing tussen die twee zou een kring maken. Het
+    accountnummer en de regio maken de naam uniek in heel S3.
+    """
+    return "wijnclub-{}-uploads-{}-{}".format(omgeving, account, regio)
+
+
+def uploads_adres(bucket: str, regio: str) -> str:
+    """Het adres van de bucket in de eigen regio: waar de web-app de foto heen stuurt, en wat de CSP toestaat."""
+    return "https://{}.s3.{}.amazonaws.com".format(bucket, regio)
 
 
 def basis(profiel: str) -> str:

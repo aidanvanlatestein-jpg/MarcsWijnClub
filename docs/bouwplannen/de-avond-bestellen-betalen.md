@@ -69,7 +69,7 @@ Een nieuwe tabel in `data_stack.py`: `feed`, met sleutel `lijstId` + `tijdstipId
 | `GET /api/beheer/lijsten`, `GET /api/beheer/lijsten/{lijstId}` | `handlers/beheer_lijsten.py` | Ook `concept`. De tellers komen in deel 2 |
 | `POST /api/beheer/lijsten`, `PUT /api/beheer/lijsten/{lijstId}` | `handlers/beheer_lijsten.py` | Aankondigen zet de taken (1.4). `409` als er al een avond aangekondigd of open is |
 | `POST /api/beheer/lijsten/{lijstId}/feed` | `handlers/beheer_lijsten.py` | |
-| `POST /api/beheer/wijnen`, `PUT /api/beheer/wijnen/{wijnId}` | `handlers/beheer_wijnen.py` | Alleen soort `vast` in dit deel. `letter` en `volgorde` geeft de app. Nog geen `foto`: die verwijst naar een `uploadId` uit het [etiket](etiket-lezen.md). Is dat er al, controleer dan de foto zoals dat plan zegt |
+| `POST /api/beheer/wijnen`, `PUT /api/beheer/wijnen/{wijnId}` | `handlers/beheer_wijnen.py` | Alleen soort `vast` in dit deel. `letter` en `volgorde` geeft de app. Nog geen `foto`: die verwijst naar een `uploadId` uit het etiket (gebouwd, zie Uploads zijn een risico in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)). Neemt de wijn een foto over, controleer dan de foto zoals daar staat: `is_upload_id` en `herken_type` uit `domein/uploads.py` |
 | `POST /api/beheer/wijnen/{wijnId}/op-tafel` | `handlers/beheer_wijnen.py` | |
 
 - **Eén controle voor beheer** (punt C3): `antwoord.vereis_beheer(event)`, die elke beheerhandler als eerste aanroept. Elke route onder `/api/beheer` krijgt een test waarin een gewoon lid `403` met `geen_toegang` krijgt.
@@ -226,7 +226,7 @@ Sluit daarna de avond en kijk of de taak op `openTot` niets meer doet.
 De drie delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
 
 - **Niet tegelijk met:**
-  - het [etiket](etiket-lezen.md) en [leden en profiel](leden-en-profiel.md), want die raken allebei `api_stack.py`;
+  - [leden en profiel](leden-en-profiel.md), want dat raakt ook `api_stack.py`;
   - in deel 2: [inloggen](inloggen-cognito.md), want beide raken `web_stack.py`;
   - in deel 3: [beheer op de pc](21-beheer-op-de-pc.md), want dat raakt `Beheer.tsx`.
 - **Wel tegelijk met:** deel 1 met [inloggen](inloggen-cognito.md), dat `auth_stack.py`, `web_stack.py` en de app raakt, maar niet `api_stack.py`. Beide raken `tests/infra/test_stacks.py`; dat geeft hoogstens een klein conflict bij het samenvoegen.

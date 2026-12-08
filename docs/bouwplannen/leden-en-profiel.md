@@ -89,7 +89,7 @@ Zonder AWS, met tests. Gebruik in tests alleen verzonnen leden, zoals `lid-1` en
   - lezen en schrijven in `leden`, en verwijderen in `weergaven` en `tikken` als die er zijn;
   - `ses:SendEmail`, alleen vanaf het afzenderadres, met de voorwaarde `ses:FromAddress`.
 - **Functie `profiel`:** lezen en schrijven in `leden`, verder niets. Geen rechten in Cognito.
-- **Omgevingsvariabelen:** de id van de gebruikerspool, het afzenderadres en het adres van de site voor de link. Het adres van de site kent de API-stack nog niet, want CloudFront komt later. Gebruik dezelfde oplossing als bij CORS in het [etiket](etiket-lezen.md): het adres als context, of de keuze die daar gemaakt is.
+- **Omgevingsvariabelen:** de id van de gebruikerspool, het afzenderadres en het adres van de site voor de link. Het adres van de site kent de API-stack nog niet, want CloudFront komt later. Bij het etiket is de bucket voor uploads in de webstack gezet, met een vaste naam die de API-stack zelf opbouwt (Uploads zijn een risico in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)). Voor het adres van CloudFront kan dat niet: dat kiest AWS. Kies hier het adres als CDK-context, of een eigen domein.
 - **Stacktests in `tests/infra/test_stacks.py`:**
   - `profiel` heeft geen rechten in Cognito of SES;
   - `leden` heeft alleen de vier admin-acties op de eigen pool, en SES met de voorwaarde op de afzender;

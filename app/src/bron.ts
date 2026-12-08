@@ -3,11 +3,12 @@
 // antwoorden van de voorbeeldbron daaraan (contract.test.ts), pytest de handlers (tests/contract).
 //
 // Een Promise, ook in de voorbeeldbron: de schermen wachten nu al en tonen een fout, net als straks met de API.
-// De API-bron kent nu aanbod en herken; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
+// De API-bron kent nu aanbod, herken en leesEtiket; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
 // api.ts, met het access-token uit inloggen.ts.
 import type { Bestelling as AppBestelling, LeverSoort, Levering } from './types'
 import { herkenBericht, hoogsteToegestaneBod } from './regels'
 import { maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
+import { voorbeeldEtiket } from './voorbeeld'
 import * as server from './voorbeeldserver'
 import { iso, LID, type BiedingStaat, type Fout, type Melding, type ServerStaat } from './voorbeeldserver'
 
@@ -108,6 +109,36 @@ export interface HerkendBericht {
 /** Zo lang mag een bericht zijn (domein/herkennen.py: MAX_BERICHT). */
 export const MAX_BERICHT = 2000
 
+/** contract/etiket.schema.json: de velden van het etiket op de foto. Wat het model niet las, is null en staat in ontbreekt. */
+export interface Etiket {
+  naam: string | null
+  producent: string | null
+  jaargang: number | null
+  streek: string | null
+  kleur: 'rood' | 'wit' | 'rosé' | 'bubbels' | 'zoet' | null
+  land: string | null
+  /** Onderwerp 16, stap A: alleen de voorbeeldbron, achter de schakelaar KENMERKEN. */
+  volheid?: 'licht' | 'midden' | 'vol'
+  ontbreekt: ('naam' | 'producent' | 'jaargang' | 'streek' | 'kleur' | 'land')[]
+}
+
+/** contract/upload.schema.json: een ondertekende POST naar S3 voor één bestand. */
+export interface Upload {
+  uploadId: string
+  url: string
+  velden: Record<string, string>
+}
+
+/** Wat de server als foto aanneemt (domein/uploads.py). De web-app stuurt altijd een verkleinde JPEG. */
+export const FOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const MAX_FOTO = 5 * 1024 * 1024
+
+/** Alleen een adres van S3 in een regio, zoals de handler het geeft; elders gaat een foto nooit heen. */
+const S3_ADRES = /^https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\/$/
+
+const ONGELDIGE_FOTO: Fout = { fout: 'ongeldig_bestand', bericht: 'Deze foto kan de app niet lezen. Vul zelf in.' }
+const UPLOAD_MISLUKT: Fout = { fout: 'interne_fout', bericht: 'De foto kwam niet aan. Vul zelf in.' }
+
 export type { Uitkomst } from './api'
 
 export interface Bron {
@@ -125,6 +156,11 @@ export interface Bron {
   mijnBestellingen(): Promise<Bestelling[]>
   /** POST /api/beheer/herken: de velden uit Marcs WhatsApp-bericht. Alleen voor de groep beheer. */
   herken(bericht: string): Promise<Uitkomst<HerkendBericht>>
+  /**
+   * Het etiket op een foto lezen. Alleen voor de groep beheer. Met de API drie stappen: een uploadlink vragen
+   * (POST /api/beheer/uploads), de foto rechtstreeks naar S3 sturen en lezen (POST /api/beheer/etiket).
+   */
+  leesEtiket(foto: Blob): Promise<Uitkomst<Etiket>>
 }
 
 // ---- Van de voorbeeldserver naar het contract ----
@@ -250,7 +286,7 @@ function nuUtc(): string {
  * De bron achter de schermen zolang er geen API is: hij roept de voorbeeldserver aan voor het ingelogde
  * lid en geeft de vorm uit het contract terug. Het nagebootste betalen houdt zijn eigen pagina.
  */
-export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc): Bron {
+export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wacht: (ms: number) => Promise<void> = wachtEven): Bron {
   // Dezelfde sleutel nog eens geeft dezelfde bestelling terug, zonder nieuwe betaling.
   const pogingen = new Map<string, string>()
   const uitkomst = <T, U>(uit: server.Uitvoer<T>, vorm: (antwoord: T) => U): Uitkomst<U> => {
@@ -292,6 +328,33 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc): B
     async herken(bericht) {
       return herkenMetRegel(bericht)
     },
+    async leesEtiket(foto) {
+      // Zelfde grenzen als de handler; het model kijkt niet echt. Even wachten, zoals het model ook doet.
+      if (!(FOTO_TYPES as readonly string[]).includes(foto.type) || foto.size === 0 || foto.size > MAX_FOTO) return { ok: false, fout: ONGELDIGE_FOTO }
+      await wacht(VOORBEELD_LEESTIJD)
+      return { ok: true, waarde: voorbeeldEtiketUitkomst() }
+    },
+  }
+}
+
+/** Zo lang doet de voorbeeldbron over het etiket: lang genoeg om "Ik lees het etiket…" te zien. */
+export const VOORBEELD_LEESTIJD = 600
+
+function wachtEven(ms: number): Promise<void> {
+  return new Promise((klaar) => setTimeout(klaar, ms))
+}
+
+/** Het voorbeeldetiket in de vorm van het contract: naam en jaargang komen uit het bericht. */
+export function voorbeeldEtiketUitkomst(): Etiket {
+  return {
+    naam: null,
+    producent: voorbeeldEtiket.producent,
+    jaargang: null,
+    streek: voorbeeldEtiket.streek,
+    kleur: voorbeeldEtiket.kleur,
+    land: voorbeeldEtiket.land,
+    volheid: voorbeeldEtiket.volheid,
+    ontbreekt: ['naam', 'jaargang'],
   }
 }
 
@@ -326,6 +389,7 @@ export function nietGekoppeldeBron(): Bron {
     kiesLevering: nee,
     mijnBestellingen: () => Promise.reject(new Error(fout.bericht)),
     herken: nee,
+    leesEtiket: nee,
   }
 }
 
@@ -343,12 +407,13 @@ export interface ApiOpties {
 }
 
 /**
- * De bron die met de API praat. Nu aanbod en herken; de andere methoden geven "nog niet gekoppeld" tot hun route
+ * De bron die met de API praat. Nu aanbod, herken en leesEtiket; de andere methoden geven "nog niet gekoppeld" tot hun route
  * aangesloten is. Een fout gaat nooit als uitzondering naar het scherm, en nooit met details van het netwerk.
  * Alleen aanbod() en mijnBestellingen() weigeren hun Promise, zoals de voorbeeldbron.
  */
 export function maakApiBron({ api, sessie, token, doeFetch }: ApiOpties): Bron {
   const vraag = maakVraag({ api, sessie: sessie ?? (token ? { ...ZONDER_SESSIE, token } : ZONDER_SESSIE), doeFetch })
+  const naarS3 = doeFetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
   return {
     ...nietGekoppeldeBron(),
     async aanbod() {
@@ -357,6 +422,29 @@ export function maakApiBron({ api, sessie, token, doeFetch }: ApiOpties): Bron {
       return uit.waarde
     },
     herken: (bericht) => vraag<HerkendBericht>('/beheer/herken', { method: 'POST', inhoud: { bericht } }),
+    async leesEtiket(foto) {
+      if (!(FOTO_TYPES as readonly string[]).includes(foto.type) || foto.size === 0 || foto.size > MAX_FOTO) return { ok: false, fout: ONGELDIGE_FOTO }
+      // 1. Een uploadlink. De server kiest de naam.
+      const link = await vraag<Upload>('/beheer/uploads', { method: 'POST', inhoud: { soort: 'foto', type: foto.type } })
+      if (!link.ok) return link
+      const { uploadId, url, velden } = link.waarde
+      if (typeof uploadId !== 'string' || typeof url !== 'string' || !S3_ADRES.test(url) || !velden || typeof velden !== 'object') {
+        return { ok: false, fout: UPLOAD_MISLUKT }
+      }
+      // 2. De foto rechtstreeks naar S3, zonder token: de handtekening in de velden is de toestemming. Het
+      // bestand komt als laatste veld, zoals S3 vraagt.
+      try {
+        const formulier = new FormData()
+        for (const [sleutel, waarde] of Object.entries(velden)) formulier.append(sleutel, String(waarde))
+        formulier.append('file', foto)
+        const antwoord = await naarS3(url, { method: 'POST', body: formulier })
+        if (!antwoord.ok) return { ok: false, fout: UPLOAD_MISLUKT }
+      } catch {
+        return { ok: false, fout: UPLOAD_MISLUKT }
+      }
+      // 3. Lezen.
+      return vraag<Etiket>('/beheer/etiket', { method: 'POST', inhoud: { uploadId } })
+    },
   }
 }
 
@@ -392,6 +480,7 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     kiesLevering: async (bestellingId, levering) => (await gekozen).kiesLevering(bestellingId, levering),
     mijnBestellingen: async () => (await gekozen).mijnBestellingen(),
     herken: async (bericht) => (await gekozen).herken(bericht),
+    leesEtiket: async (foto) => (await gekozen).leesEtiket(foto),
   }
 }
 

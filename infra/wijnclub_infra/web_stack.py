@@ -1,4 +1,4 @@
-"""De web-app op S3 achter CloudFront, met de API onder /api/* op hetzelfde adres."""
+"""De web-app op S3 achter CloudFront, met de API onder /api/* op hetzelfde adres, en de bucket voor uploads."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,6 +12,7 @@ from aws_cdk import aws_s3_deployment as s3deploy
 from constructs import Construct
 
 from .config import Omgeving
+from .config import uploads_adres as uploads_adres_van
 from .headers import PERMISSIONS_POLICY, csp
 
 # De gebouwde web-app: npm run build in app/ schrijft naar app/dist.
@@ -50,6 +51,25 @@ class WebStack(Stack):
             auto_delete_objects=not omgeving.is_prod,
         )
 
+        # De foto's die Marc uploadt (punt C4 in docs/beveiliging.md). Een eigen bucket: de uitrol hieronder ruimt
+        # in de bucket van de web-app alles op wat niet in de build staat. Niet publiek, alleen via HTTPS, en
+        # serveert niets. De naam is vast (config.uploads_bucket), zodat de functies in de API-stack hem kennen.
+        uploads_naam = omgeving.uploads_bucket(self.account)
+        self.uploads = s3.Bucket(
+            self,
+            "Uploads",
+            bucket_name=uploads_naam,
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            encryption=s3.BucketEncryption.S3_MANAGED,
+            enforce_ssl=True,
+            object_ownership=s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+            # Een upload verdwijnt na 7 dagen, tenzij een wijn hem eerder overneemt.
+            lifecycle_rules=[s3.LifecycleRule(id="uploads-7-dagen", prefix="uploads/", expiration=Duration.days(7))],
+            removal_policy=RemovalPolicy.RETAIN if omgeving.is_prod else RemovalPolicy.DESTROY,
+            auto_delete_objects=not omgeving.is_prod,
+        )
+        uploads_adres = uploads_adres_van(uploads_naam, omgeving.regio)
+
         # B6: de beveiligingsheaders van SECURITY_HEADERS, plus een strenge CSP en een Permissions-Policy.
         # Op de web-app én op /api/*. De CSP staat in headers.py, zodat de browsertests dezelfde gebruiken.
         headers = cloudfront.ResponseHeadersPolicy(
@@ -59,7 +79,8 @@ class WebStack(Stack):
             comment="Wijnclub {}: beveiligingsheaders met CSP".format(omgeving.naam),
             security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
                 content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
-                    content_security_policy=csp(omgeving.regio), override=True
+                    # De web-app stuurt een foto rechtstreeks naar de bucket voor uploads, met een ondertekende POST.
+                    content_security_policy=csp(omgeving.regio, [uploads_adres]), override=True
                 ),
                 content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
                 frame_options=cloudfront.ResponseHeadersFrameOptions(
@@ -107,6 +128,14 @@ class WebStack(Stack):
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
             http_version=cloudfront.HttpVersion.HTTP2_AND_3,
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
+        )
+
+        # CORS: alleen POST, alleen vanaf het adres van de site. Nooit "*". De browser stuurt bij een POST met
+        # FormData geen eigen headers, dus er zijn geen toegestane headers nodig.
+        self.uploads.add_cors_rule(
+            allowed_methods=[s3.HttpMethods.POST],
+            allowed_origins=["https://{}".format(self.distributie.distribution_domain_name)],
+            max_age=3000,
         )
 
         s3deploy.BucketDeployment(

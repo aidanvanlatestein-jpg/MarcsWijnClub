@@ -74,7 +74,7 @@ export const FOUTCODES = [
 ] as const
 
 /** De foutcodes die alleen de echte API geeft: inloggen, toegang en het taalmodel. Ook die staan in het contract. */
-export const API_FOUTCODES = ['niet_ingelogd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar'] as const
+export const API_FOUTCODES = ['niet_ingelogd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar', 'ongeldig_bestand'] as const
 
 export type FoutCode = (typeof FOUTCODES)[number] | (typeof API_FOUTCODES)[number]
 

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/etiket.schema.json",
+  "title": "Antwoord 200 van POST /api/beheer/etiket",
+  "description": "De velden van het etiket. Wat het model niet las of wat buiten de grenzen viel, is null en staat in ontbreekt. Aantal en prijs staan niet op een etiket.",
+  "type": "object",
+  "properties": {
+    "naam": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+    "producent": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
+    "jaargang": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "streek": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 },
+    "kleur": { "enum": ["rood", "wit", "rosé", "bubbels", "zoet", null] },
+    "land": { "type": ["string", "null"], "minLength": 1, "maxLength": 40 },
+    "volheid": {
+      "description": "Onderwerp 16 van de roadmap, stap A: een voorstel voor licht tot vol. De handler geeft het nog niet; alleen de voorbeeldbron, achter de schakelaar KENMERKEN.",
+      "enum": ["licht", "midden", "vol"]
+    },
+    "ontbreekt": {
+      "type": "array",
+      "items": { "enum": ["naam", "producent", "jaargang", "streek", "kleur", "land"] },
+      "uniqueItems": true
+    }
+  },
+  "required": ["naam", "producent", "jaargang", "streek", "kleur", "land", "ontbreekt"],
+  "additionalProperties": false
+}
