@@ -1,5 +1,5 @@
 import { ArrowUpRight, CircleCheck } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ClipboardEvent } from 'react'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Woordmerk } from '../onderdelen/Kop'
 import type { Ga } from '../route'
@@ -7,17 +7,18 @@ import { onthoudAchttien, useKoppeling, useStaat, weetAchttien } from '../staat'
 import { voorbeeldLid } from '../voorbeeld'
 import { Avatar } from '../onderdelen/Avond'
 import { ClubBlad, type Pagina } from './Marc'
+import { CODELENGTE as LENGTE, leesCode } from '../regels'
 
-const LENGTE = 6
-/** De code die "Open mail" in het voorbeeld invult. Elke code van zes cijfers werkt. */
-const VOORBEELDCODE = '482917'
+/** De code die "Open mail" in het voorbeeld invult. Elke code van acht cijfers werkt. */
+const VOORBEELDCODE = '48291736'
 
 type Stap = 'email' | 'code' | 'achttien'
 
 /**
  * Inloggen (design-v4, schermen 01 tot en met 03): e-mailadres, de code uit de mail, 18 of ouder.
  * Met de vlag apiAan doet Cognito dit met een eenmalige code per e-mail (inloggen.ts); inloggen wordt
- * niet zelf gebouwd. Zonder de vlag is het nagebootst: elke code van zes cijfers werkt.
+ * niet zelf gebouwd. Zonder de vlag is het nagebootst: elke code van acht cijfers werkt.
+ * De code telt acht cijfers, net als die van Cognito. Typen, plakken en de knop Plak code werken alle drie.
  * Een passkey ("Face ID") valt buiten de pilot: zie onderwerp 22 in docs/roadmap.md.
  *
  * blijfHier: het scherm staat in plaats van een ander scherm, zoals een diepe link uit een melding. Na het
@@ -91,12 +92,27 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
 
   const zetCode = (waarde: string) => {
     if (bezig) return
-    const schoon = waarde.replace(/\D/g, '').slice(0, LENGTE)
+    const schoon = leesCode(waarde)
     setCode(schoon)
     if (schoon.length < LENGTE) return
-    // Je gaat automatisch verder zodra de code klopt. In het voorbeeld klopt elke code van zes cijfers.
+    // Je gaat automatisch verder zodra de code klopt. In het voorbeeld klopt elke code van acht cijfers.
     if (echt) void bevestig(schoon)
     else window.setTimeout(() => setStap('achttien'), 350)
+  }
+
+  // Plakken vervangt wat er al stond, ook de hele zin uit de mail: leesCode haalt de code eruit.
+  const plak = (e: ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    zetCode(e.clipboardData.getData('text'))
+  }
+  // De knop Plak code leest het klembord zelf. De browser vraagt daar soms eerst toestemming voor.
+  const kanPlakken = typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
+  const plakKnop = async () => {
+    try {
+      zetCode(await navigator.clipboard.readText())
+    } catch {
+      invoer.current?.focus()
+    }
   }
 
   return (
@@ -130,7 +146,7 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
           <Hoofdknop type="submit" disabled={!email.includes('@') || bezig} aria-busy={bezig || undefined}>
             {bezig ? 'Even geduld…' : 'Stuur mij een code'}
           </Hoofdknop>
-          <p className="tekst klein gedempt">Geen wachtwoord nodig. Je krijgt een code van 6 cijfers in je mail.</p>
+          <p className="tekst klein gedempt">Geen wachtwoord nodig. Je krijgt een code van 8 cijfers in je mail.</p>
         </form>
       )}
 
@@ -142,23 +158,24 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
           </p>
           {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- een tik op het vak geeft het invoerveld de focus */}
           <div className="login-code" onClick={() => invoer.current?.focus()}>
-            <label className="sr" htmlFor="code">Code uit de e-mail, zes cijfers</label>
+            <label className="sr" htmlFor="code">Code uit de e-mail, acht cijfers</label>
             <input
               id="code"
               ref={invoer}
               value={code}
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={LENGTE}
+              // Geen maxLength: die kapt geplakte tekst af voordat leesCode de code eruit kan halen.
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- het enige veld van deze stap; de telefoon vult de code in
               autoFocus
               readOnly={bezig}
               aria-invalid={fout ? true : undefined}
               aria-describedby={fout ? 'login-fout' : undefined}
               onChange={(e) => zetCode(e.target.value)}
+              onPaste={plak}
             />
             <span className={code ? 'login-cijfers' : 'login-cijfers leeg'} aria-hidden>
-              {(code.padEnd(LENGTE, '·')).replace(/^(.{3})/, '$1 ')}
+              {(code.padEnd(LENGTE, '·')).replace(/^(.{4})/, '$1 ')}
             </span>
             {code.length === LENGTE && (
               <span className="login-ingevuld" aria-live="polite">
@@ -168,6 +185,11 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
           </div>
           {fout && <p id="login-fout" className="fout" role="alert">{fout}</p>}
           <div className="login-links">
+            {kanPlakken && (
+              <button type="button" className="tekstlink zonder-lijn" disabled={bezig} onClick={() => void plakKnop()}>
+                Plak code
+              </button>
+            )}
             {echt ? (
               <button type="button" className="tekstlink zonder-lijn" disabled={bezig} onClick={() => void stuurCode(true)}>
                 Opnieuw sturen
@@ -182,7 +204,7 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
             </button>
           </div>
           <p className="tekst klein gedempt">Je gaat automatisch verder zodra de code klopt.</p>
-          {!echt && <p className="uitleg-voorbeeld">Voorbeeld: er gaat geen mail weg. Elke code van zes cijfers werkt; Open mail vult er een in.</p>}
+          {!echt && <p className="uitleg-voorbeeld">Voorbeeld: er gaat geen mail weg. Elke code van acht cijfers werkt; Open mail vult er een in.</p>}
         </div>
       )}
 

@@ -114,12 +114,12 @@ describe('de code bevestigen', () => {
     const gemeld = vi.fn()
     inloggen.luister(gemeld)
     await inloggen.vraagCode(EMAIL)
-    expect(await inloggen.bevestigCode('482917')).toEqual({ ok: true })
+    expect(await inloggen.bevestigCode('48291736')).toEqual({ ok: true })
     expect((verzonden[1] as RespondToAuthChallengeCommand).input).toEqual({
       ClientId: 'client-1',
       ChallengeName: 'EMAIL_OTP',
       Session: 'sessie-1',
-      ChallengeResponses: { USERNAME: EMAIL, EMAIL_OTP_CODE: '482917' },
+      ChallengeResponses: { USERNAME: EMAIL, EMAIL_OTP_CODE: '48291736' },
     })
     expect(inloggen.isIngelogd()).toBe(true)
     expect(gemeld).toHaveBeenCalled()
@@ -148,7 +148,7 @@ describe('de code bevestigen', () => {
     })
     await inloggen.vraagCode(EMAIL)
     await inloggen.bevestigCode('000000')
-    expect(await inloggen.bevestigCode('482917')).toEqual({ ok: true })
+    expect(await inloggen.bevestigCode('48291736')).toEqual({ ok: true })
     expect((verzonden[2] as RespondToAuthChallengeCommand).input.Session).toBe('sessie-1')
   })
 
@@ -203,7 +203,7 @@ describe('verversen', () => {
       { opslag, nu: () => nu },
     )
     await inloggen.vraagCode(EMAIL)
-    await inloggen.bevestigCode('482917')
+    await inloggen.bevestigCode('48291736')
     const eerste = await inloggen.token()
     nu = NU + 3600 * 1000 - MARGE - 1000
     expect(await inloggen.token()).toBe(eerste)
@@ -246,7 +246,7 @@ describe('uitloggen', () => {
   async function ingelogd(intrekken: Antwoord) {
     const o = opzet({ start: () => CHALLENGE, code: () => ({ AuthenticationResult: resultaat(1) }), intrekken })
     await o.inloggen.vraagCode(EMAIL)
-    await o.inloggen.bevestigCode('482917')
+    await o.inloggen.bevestigCode('48291736')
     return o
   }
 
@@ -277,7 +277,7 @@ describe('isBeheer', () => {
     const { inloggen } = opzet({ start: () => CHALLENGE, code: () => ({ AuthenticationResult: resultaat(1, { groepen }) }) })
     expect(inloggen.isBeheer()).toBe(false)
     await inloggen.vraagCode(EMAIL)
-    await inloggen.bevestigCode('482917')
+    await inloggen.bevestigCode('48291736')
     expect(inloggen.isBeheer()).toBe(verwacht)
   })
 

@@ -38,16 +38,17 @@ Bron: `app/src/schermen/Welkom.tsx`. Route: `#/welkom`. Wie niet is ingelogd, zi
 | Label van het veld | Welk e-mailadres gaf je aan Marc? | Stap 1 |
 | Veld, vooraf ingevuld | Voorbeeldtekst, zie `app/src/voorbeeld.ts`; niet hier overgenomen. Het e-mailadres van het verzonnen lid | Stap 1, alleen in het prototype |
 | Hoofdknop | Stuur mij een code | Stap 1. Uitgeschakeld zolang er geen @ in het adres staat |
-| Toelichting | Geen wachtwoord nodig. Je krijgt een code van 6 cijfers in je mail. | Stap 1 |
+| Toelichting | Geen wachtwoord nodig. Je krijgt een code van 8 cijfers in je mail. | Stap 1 |
 | Kop | De code staat in je mail | Stap 2, code |
 | Tekst | Gestuurd naar `<e-mailadres>`. Tik hieronder op de code, dan vult je telefoon hem in. | Stap 2 |
-| Label voor schermlezers | Code uit de e-mail, zes cijfers | Stap 2 |
-| Lege cijfers | ··· ··· | Stap 2. Elke plek zonder cijfer is een punt op halve hoogte; na het derde teken staat een spatie |
-| Status | Ingevuld | Stap 2, de code telt zes cijfers |
+| Label voor schermlezers | Code uit de e-mail, acht cijfers | Stap 2 |
+| Lege cijfers | ···· ···· | Stap 2. Elke plek zonder cijfer is een punt op halve hoogte; na het vierde teken staat een spatie |
+| Status | Ingevuld | Stap 2, de code telt acht cijfers |
+| Tekstlink | Plak code | Stap 2. Plakt de code van het klembord; alleen als de browser het klembord kan lezen |
 | Tekstlink | Open mail | Stap 2. In het prototype vult de link een code in |
 | Tekstlink | Ander adres / opnieuw | Stap 2 |
 | Toelichting | Je gaat automatisch verder zodra de code klopt. | Stap 2 |
-| Uitleg bij het voorbeeld | Voorbeeld: er gaat geen mail weg. Elke code van zes cijfers werkt; Open mail vult er een in. | Stap 2, alleen in het prototype |
+| Uitleg bij het voorbeeld | Voorbeeld: er gaat geen mail weg. Elke code van acht cijfers werkt; Open mail vult er een in. | Stap 2, alleen in het prototype |
 | Kop | Welkom, `<naam>`. | Stap 3, 18 of ouder |
 | Tekst boven de vraag | In de stem van Marc; niet hier overgenomen. Een zin die de vraag naar de leeftijd inleidt (`Welkom.tsx:110`) | Stap 3 |
 | Vraag | Ben je 18 of ouder? | Stap 3 |

@@ -773,7 +773,7 @@ main { flex: 1; display: block; }
 .login-invoer:focus { outline: none; border-bottom-color: var(--gold); }
 .login-code { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid var(--gold); min-height: 76px; }
 .login-code input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; caret-color: transparent; }
-.login-cijfers { font-size: min(64px, 16vw); font-weight: 700; line-height: 1; letter-spacing: 2px; white-space: pre; }
+.login-cijfers { font-size: min(52px, 11vw); font-weight: 700; line-height: 1; letter-spacing: 2px; white-space: pre; }
 .login-cijfers.leeg { color: var(--line); }
 .login-ingevuld { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; font-size: 14px; font-weight: 700; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; }
 .login-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

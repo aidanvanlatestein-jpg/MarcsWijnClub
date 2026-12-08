@@ -123,3 +123,16 @@ export function leesLetters(invoer: string): { regels: LetterRegel[]; fout: stri
   }
   return { regels: [...totaal].map(([letter, aantal]) => ({ letter, aantal })), fout: null }
 }
+
+/** Cognito stuurt bij inloggen met EMAIL_OTP een code van acht cijfers (bouwspecificatie, hoofdstuk 6). */
+export const CODELENGTE = 8
+
+/**
+ * De inlogcode uit wat een lid typt of plakt. Plakken mag de hele zin uit de mail zijn ("Je code is 1234 5678"):
+ * staat er een los getal van precies acht cijfers in, dan is dat de code. Anders tellen alle cijfers op volgorde,
+ * afgekapt op acht: zo vallen spaties en streepjes tussen de cijfers weg.
+ */
+export function leesCode(invoer: string): string {
+  const los = new RegExp(`(?<!\\d)\\d{${CODELENGTE}}(?!\\d)`).exec(invoer)
+  return los ? los[0] : invoer.replace(/\D/g, '').slice(0, CODELENGTE)
+}

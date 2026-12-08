@@ -14,7 +14,7 @@ from conftest import CSP, GEWOON, REGIO, _nieuwe_pagina
 from playwright.sync_api import expect
 
 EMAIL = "lid-1@voorbeeld.nl"
-CODE = "482917"
+CODE = "48291736"
 COGNITO = "https://cognito-idp.{}.amazonaws.com/".format(REGIO)
 CONFIG = {"regio": REGIO, "userPoolId": REGIO + "_voorbeeld", "clientId": "client-1", "api": "/api", "apiAan": True}
 CORS = {
@@ -150,7 +150,7 @@ def test_inloggen_in_drie_stappen(echte_telefoon):
     pagina.locator("#email").fill(EMAIL)
     pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
     expect(pagina.locator("#code")).to_be_visible()
-    expect(pagina.get_by_text("Elke code van zes cijfers werkt")).to_have_count(0)
+    expect(pagina.get_by_text("Elke code van acht cijfers werkt")).to_have_count(0)
     expect(pagina.get_by_role("button", name="Opnieuw sturen")).to_be_visible()
     pagina.locator("#code").fill(CODE)
     pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I)).click()
@@ -170,7 +170,7 @@ def test_een_verkeerde_code(echte_telefoon):
     pagina.goto(pagina.adres + "/#/")
     pagina.locator("#email").fill(EMAIL)
     pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
-    pagina.locator("#code").fill("000000")
+    pagina.locator("#code").fill("00000000")
     expect(pagina.get_by_role("alert")).to_have_text("Deze code klopt niet of is verlopen. Vraag een nieuwe aan.")
     expect(pagina.locator("#code")).to_have_value("")
     assert _opslag(pagina) == {}
@@ -179,6 +179,25 @@ def test_een_verkeerde_code(echte_telefoon):
     expect(pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I))).to_be_visible()
     # De 400 van Cognito is hier de bedoeling; de browser meldt hem als fout in de console.
     pagina.fouten[:] = [f for f in pagina.fouten if "400" not in f and "cognito-idp" not in f]
+
+
+def test_de_code_plakken(echte_telefoon):
+    """Een lid knipt de code uit de mail, of de hele zin, en plakt hem in het veld. Ook over een halve code heen."""
+    pagina = echte_telefoon
+    pagina.goto(pagina.adres + "/#/")
+    pagina.locator("#email").fill(EMAIL)
+    pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
+    code = pagina.locator("#code")
+    assert code.get_attribute("maxlength") is None
+    code.press_sequentially("12")
+    # Een echte plakactie, zoals Cmd+V of Plakken uit het menu, geeft de browser een ClipboardEvent met de tekst.
+    code.evaluate(
+        "(veld, tekst) => { const d = new DataTransfer(); d.setData('text/plain', tekst);"
+        " veld.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) }",
+        "Je code is {} {}.".format(CODE[:4], CODE[4:]),
+    )
+    expect(pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I))).to_be_visible()
+    assert pagina.cognito.aanroepen == ["InitiateAuth", "RespondToAuthChallenge"]
 
 
 def test_opnieuw_openen_en_ingelogd_blijven(echte_telefoon):
@@ -239,8 +258,8 @@ def test_zonder_vlag_blijft_het_inloggen_nagebootst(telefoon):
     telefoon.on("request", lambda v: naar_cognito.append(v.url) if "cognito-idp" in v.url else None)
     telefoon.goto(telefoon.adres + "/#/welkom")
     telefoon.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
-    expect(telefoon.get_by_text("Elke code van zes cijfers werkt", exact=False)).to_be_visible()
-    telefoon.locator("#code").fill("123456")
+    expect(telefoon.get_by_text("Elke code van acht cijfers werkt", exact=False)).to_be_visible()
+    telefoon.locator("#code").fill("12345678")
     telefoon.get_by_role("button", name=re.compile("Ja, kom binnen", re.I)).click()
     expect(telefoon.locator(".login")).to_have_count(0)
     assert naar_cognito == []
