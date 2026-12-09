@@ -1,5 +1,5 @@
 import { Camera, Check, ClipboardPaste, Mic, Pencil, Send, Truck, X, ZapOff } from 'lucide-react'
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { LiveBalk } from '../onderdelen/Avond'
 import { BonRegels } from '../onderdelen/Bon'
 import { Blad } from '../onderdelen/Blad'
@@ -8,7 +8,8 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { adresRegel, bedrag, dagDatum, euro, kortTijdvak, naamMetJaar, naarInvoer, nuUtc, tijd, vanInvoer, weekdag } from '../opmaak'
-import type { HerkendBericht } from '../bron'
+import type { Etiket, HerkendBericht } from '../bron'
+import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { herkenBericht, leesEuro, leesLetters } from '../regels'
 import type { BeheerTab, Ga } from '../route'
 import { gesorteerd, klaar, korteNaam, levermomenten, opTafel, plus, roepNaam, tellers, useBron, useStaat, veilingVanAvond, volgendeLetter, type Staat } from '../staat'
@@ -63,9 +64,6 @@ type Stap = 'foto' | 'na' | 'soort' | 'klaar'
 const KLEUREN: Kleur[] = ['rood', 'wit', 'rosé', 'bubbels', 'zoet']
 const VOLHEDEN: Volheid[] = ['licht', 'midden', 'vol']
 
-/** Wat de bouwspecificatie als foto toestaat. Een camera levert JPEG. */
-const FOTO_SOORTEN = ['image/jpeg', 'image/png', 'image/webp']
-
 function NieuweFles({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
   const bron = useBron()
@@ -73,6 +71,8 @@ function NieuweFles({ ga }: { ga: Ga }) {
   const [stap, setStap] = useState<Stap>('foto')
   const [bezig, setBezig] = useState(false)
   const [foto, setFoto] = useState<string | undefined>()
+  /** De foto waarvan de app nu het etiket leest. */
+  const [leest, setLeest] = useState<string | undefined>()
   const [plakken, setPlakken] = useState(false)
   const [bericht, setBericht] = useState(voorbeeldBericht)
   const [form, setForm] = useState<Formulier | null>(null)
@@ -83,34 +83,39 @@ function NieuweFles({ ga }: { ga: Ga }) {
   const [klaarGezet, setKlaarGezet] = useState<{ naam: string; kort: string; tekst: string; foto?: string; regel: string } | null>(null)
   const dag = weekdag(lijst.begin)
 
-  // Een gekozen foto blijft alleen in deze browser. Ruim het tijdelijke adres op als hij vervangen wordt.
+  // Een gekozen foto blijft alleen in deze browser. Ruim het tijdelijke adres op als hij vervangen wordt, behalve
+  // als een klaargezette wijn hem nog toont.
+  const bewaard = useRef(new Set<string>())
   useEffect(() => () => {
-    if (foto?.startsWith('blob:')) URL.revokeObjectURL(foto)
+    if (foto?.startsWith('blob:') && !bewaard.current.has(foto)) URL.revokeObjectURL(foto)
   }, [foto])
 
   /**
-   * Lees de WhatsApp-tekst via de bron: met de API het taalmodel (POST /api/beheer/herken), in het voorbeeld een
-   * eenvoudige regel. Lukt het niet, dan gaat Marc toch door en vult hij zelf in. Het etiket is nog nagebootst.
+   * Lees de WhatsApp-tekst en het etiket via de bron, tegelijk. Met de API leest het taalmodel ze
+   * (POST /api/beheer/herken en, na de upload, POST /api/beheer/etiket); in het voorbeeld een eenvoudige regel en
+   * het voorbeeldetiket. Het bericht wint, het etiket vult aan. Lukt iets niet, dan gaat Marc toch door en vult
+   * hij zelf in.
    */
-  const herken = async (metFoto: string | undefined) => {
+  const herken = async (metFoto?: { adres: string; foto: Blob }) => {
     if (bezig) return
-    let h: HerkendBericht | undefined
-    let melding: string | null = null
-    if (bericht.trim()) {
-      setBezig(true)
-      const uit = await bron.herken(bericht)
-      setBezig(false)
-      if (uit.ok) h = uit.waarde
-      else melding = uit.fout.bericht
-    }
+    setBezig(true)
+    setLeest(metFoto?.adres)
+    const [uitBericht, uitEtiket] = await Promise.all([
+      bericht.trim() ? bron.herken(bericht) : undefined,
+      metFoto ? bron.leesEtiket(metFoto.foto) : undefined,
+    ])
+    setBezig(false)
+    setLeest(undefined)
+    const h: HerkendBericht | undefined = uitBericht?.ok ? uitBericht.waarde : undefined
+    const etiket: Etiket | undefined = uitEtiket?.ok ? uitEtiket.waarde : undefined
+    const melding = (uitBericht && !uitBericht.ok ? uitBericht.fout.bericht : null) ?? (uitEtiket && !uitEtiket.ok ? uitEtiket.fout.bericht : null)
     setPlakken(false)
-    const etiket = metFoto ? voorbeeldEtiket : undefined
-    setFoto(metFoto)
+    setFoto(metFoto?.adres)
     setForm({
       producent: h?.producent ?? etiket?.producent ?? '',
-      naam: h?.naam ?? '',
-      jaar: h?.jaargang ? String(h.jaargang) : '',
-      druif: etiket?.druif ?? '',
+      naam: h?.naam ?? etiket?.naam ?? '',
+      jaar: String(h?.jaargang ?? etiket?.jaargang ?? ''),
+      druif: '',
       streek: etiket?.streek ?? '',
       kleur: etiket?.kleur ?? '',
       land: etiket?.land ?? '',
@@ -126,24 +131,55 @@ function NieuweFles({ ga }: { ga: Ga }) {
       herkomst: '',
       bewaring: '',
     })
-    // Het jaar op het etiket en in het bericht verschillen vaak: dat vraagt de app na. Kleur, land en licht tot
-    // vol stelt het model voor; Marc kijkt ze na.
-    const voorgesteld: (keyof Formulier)[] = etiket ? ['kleur', 'land', ...(KENMERKEN ? ['volheid' as const] : [])] : []
-    setTwijfel(new Set([...(h?.jaargang ? ['jaar' as const] : []), ...voorgesteld]))
+    // Het jaar en de naam vraagt de app na: op het etiket en in het bericht verschillen ze vaak. Kleur, land en
+    // licht tot vol stelt het model voor; Marc kijkt ze na.
+    const anders = (a: unknown, b: unknown) => a != null && b != null && String(a).toLocaleLowerCase('nl') !== String(b).toLocaleLowerCase('nl')
+    const voorgesteld: (keyof Formulier)[] = [
+      ...(h?.jaargang || etiket?.jaargang ? ['jaar' as const] : []),
+      ...(anders(h?.naam, etiket?.naam) ? ['naam' as const] : []),
+      ...(etiket?.kleur ? ['kleur' as const] : []),
+      ...(etiket?.land ? ['land' as const] : []),
+      ...(KENMERKEN && etiket?.volheid ? ['volheid' as const] : []),
+    ]
+    setTwijfel(new Set(voorgesteld))
     setFout(melding)
     setStap('na')
   }
   /**
-   * Een foto uit de camera of de fotorol. Let op: dit is een bestand van de gebruiker. Het prototype toont het
-   * alleen als afbeelding in deze browser en stuurt het nergens heen. De echte upload volgt de regels uit de
-   * bouwspecificatie: verkleinen, opnieuw wegschrijven als JPEG en het type controleren aan de inhoud.
+   * Een foto uit de camera of de fotorol. Let op: dit is een bestand van de gebruiker. Eerst een ruwe controle,
+   * dan opnieuw geschreven als JPEG van hoogstens 1600 px (foto.ts): zo verdwijnen locatie en andere gegevens.
+   * Alleen die verkleinde foto gaat naar de bron; de server controleert het type nog eens aan de inhoud.
    */
+  const leesFoto = async (bestand: Blob, toon?: string) => {
+    if (bezig) return
+    const melding = controleerKeuze(bestand)
+    if (melding) return setFout(melding)
+    setFout(null)
+    let klein: Blob
+    try {
+      klein = await verklein(bestand)
+    } catch (f) {
+      return setFout(f instanceof FotoFout ? f.message : KAN_NIET_OPENEN)
+    }
+    await herken({ adres: toon ?? URL.createObjectURL(klein), foto: klein })
+  }
   const kiesFoto = (e: ChangeEvent<HTMLInputElement>) => {
     const bestand = e.target.files?.[0]
     e.target.value = ''
-    if (!bestand) return
-    if (!FOTO_SOORTEN.includes(bestand.type) || bestand.size > 10_000_000) return setFout('Kies een JPEG, PNG of WebP van hoogstens 10 MB.')
-    herken(URL.createObjectURL(bestand))
+    if (bestand) void leesFoto(bestand)
+  }
+  /**
+   * Zonder camera bij de hand: de voorbeeldfoto gaat door dezelfde stappen als een eigen foto. Op het scherm en
+   * bij de wijn staat zijn vaste adres, zodat hij na opnieuw laden nog te zien is.
+   */
+  const gebruikVoorbeeldfoto = async () => {
+    try {
+      const antwoord = await fetch(voorbeeldEtiket.foto)
+      if (!antwoord.ok) throw new Error('geen voorbeeldfoto')
+      await leesFoto(await antwoord.blob(), voorbeeldEtiket.foto)
+    } catch {
+      setFout(KAN_NIET_OPENEN)
+    }
   }
   const zet = (veld: keyof Formulier) => (waarde: string) => {
     setForm((f) => (f ? { ...f, [veld]: waarde } : f))
@@ -215,6 +251,7 @@ function NieuweFles({ ga }: { ga: Ga }) {
       })
       setKlaarGezet({ naam: naamMetJaar({ naam, jaargang }), kort: form.naam.trim() || naam, tekst: form.tekst.trim(), foto, regel: `Veiling · startbod ${euro(startbod, { heel: true })}` })
     }
+    if (foto) bewaard.current.add(foto)
     setFout(null)
     setStap('klaar')
     window.scrollTo(0, 0)
@@ -223,7 +260,8 @@ function NieuweFles({ ga }: { ga: Ga }) {
   if (stap === 'foto') {
     return (
       <main className="camera">
-        <img className="camera-beeld" src={voorbeeldEtiket.foto} alt="" />
+        {/* Tijdens het lezen staat de gemaakte foto in beeld, waar anders de zoeker staat. */}
+        <img className="camera-beeld" src={leest ?? voorbeeldEtiket.foto} alt={leest ? 'Je foto' : ''} />
         <span className="camera-donker boven" aria-hidden />
         <span className="camera-donker onder" aria-hidden />
         <header className="camera-kop">
@@ -235,17 +273,18 @@ function NieuweFles({ ga }: { ga: Ga }) {
           <span className="camera-knop" aria-hidden><ZapOff size={20} /></span>
         </header>
         <div className="camera-kader" aria-hidden><i /><i /><i /><i /></div>
-        <p className="camera-hint">Fles rechtop, etiket naar je toe</p>
+        <p className="camera-hint" role={leest ? 'status' : undefined}>{leest ? 'Ik lees het etiket…' : 'Fles rechtop, etiket naar je toe'}</p>
         <div className="camera-bediening">
           <label className="camera-zij">
             <img src="/voorbeeld/candido.jpg" alt="" />
             Fotorol
-            <input type="file" accept={FOTO_SOORTEN.join(',')} onChange={kiesFoto} />
+            {/* Elke foto, ook HEIC: de app schrijft hem opnieuw als JPEG, of meldt dat hij hem niet kan openen. */}
+            <input type="file" accept="image/*" disabled={bezig} onChange={kiesFoto} />
           </label>
           {/* De sluiter opent de camera van de telefoon, aan de achterkant. Een computer zonder camera opent de bestandskiezer. */}
           <label className="sluiter">
             <span aria-hidden />
-            <input type="file" accept="image/*" capture="environment" aria-label="Maak de foto" onChange={kiesFoto} />
+            <input type="file" accept="image/*" capture="environment" aria-label="Maak de foto" disabled={bezig} onChange={kiesFoto} />
           </label>
           <button type="button" className="camera-zij" onClick={() => setPlakken(true)}>
             <span className="camera-plak"><ClipboardPaste size={24} aria-hidden /></span>
@@ -253,17 +292,17 @@ function NieuweFles({ ga }: { ga: Ga }) {
           </button>
         </div>
         {fout && <p className="fout" role="alert" style={{ textAlign: 'center' }}>{fout}</p>}
-        {bezig && <p className="camera-voet" role="status">Bezig met lezen…</p>}
+        {bezig && !leest && <p className="camera-voet" role="status">Bezig met lezen…</p>}
         <p className="camera-voet">De app leest je WhatsApp-tekst en het etiket. Jij kijkt het na.</p>
         <p className="uitleg-voorbeeld camera-voet">
-          Voorbeeld: je foto blijft op dit toestel en de app leest het etiket niet echt.{' '}
-          <button type="button" className="tekstlink gedempt" onClick={() => herken(voorbeeldEtiket.foto)}>Gebruik de voorbeeldfoto</button>
+          Voorbeeld: de app verkleint je foto, maar leest het etiket niet echt.{' '}
+          <button type="button" className="tekstlink gedempt" disabled={bezig} onClick={() => void gebruikVoorbeeldfoto()}>Gebruik de voorbeeldfoto</button>
         </p>
         {plakken && (
           <Blad titel="Plak je WhatsApp-bericht" onSluit={() => setPlakken(false)}>
             <label className="sr" htmlFor="bericht">Je WhatsApp-bericht</label>
             <textarea id="bericht" className="invoer-groot" value={bericht} onChange={(e) => setBericht(e.target.value)} placeholder="*Wijn J Soave Classico 2023* …" />
-            <Hoofdknop disabled={!bericht.trim() || bezig} onClick={() => herken(undefined)}>{bezig ? 'Bezig met lezen…' : 'Lees het bericht'}</Hoofdknop>
+            <Hoofdknop disabled={!bericht.trim() || bezig} onClick={() => void herken()}>{bezig ? 'Bezig met lezen…' : 'Lees het bericht'}</Hoofdknop>
           </Blad>
         )}
       </main>

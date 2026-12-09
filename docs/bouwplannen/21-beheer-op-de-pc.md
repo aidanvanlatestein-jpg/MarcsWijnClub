@@ -158,5 +158,5 @@ En op telefoonbreedte, 375 × 667: loop dezelfde vier schermen na. Er mag niets 
 Dit plan raakt `App.tsx`, `Beheer.tsx`, `Keuze.tsx`, een nieuw `BeheerMenu.tsx`, `app.css`, `tokens.css`, `tests/web/conftest.py`, een nieuw `tests/web/test_breed.py`, `controles.yml`, het pilotplan, de bouwspecificatie, `DESIGN.md` en de roadmap. Het raakt niets in `functions/` of `infra/`.
 
 - **Voor** [leden-en-profiel.md](leden-en-profiel.md): dat plan zet `#/beheer/leden` in het zijmenu en bouwt het scherm in de brede schil.
-- **Niet tegelijk met** ander werk in `Beheer.tsx` of onderaan `app.css`: [24-flesicoon.md](24-flesicoon.md), [etiket-lezen.md](etiket-lezen.md) en [leden-en-profiel.md](leden-en-profiel.md). Dit plan verandert in `Beheer.tsx` vooral klassen en de omhullende `div`s, dus een conflict is klein, maar het raakt elk beheerscherm.
+- **Niet tegelijk met** ander werk in `Beheer.tsx` of onderaan `app.css`: [24-flesicoon.md](24-flesicoon.md) en [leden-en-profiel.md](leden-en-profiel.md). Dit plan verandert in `Beheer.tsx` vooral klassen en de omhullende `div`s, dus een conflict is klein, maar het raakt elk beheerscherm.
 - **Wel tegelijk met** alles in `functions/` en `infra/`. Inloggen en de naden voor de koppeling zijn gebouwd.

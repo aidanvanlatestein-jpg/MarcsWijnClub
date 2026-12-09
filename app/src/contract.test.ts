@@ -3,7 +3,7 @@
 // geven. pytest toetst de handlers aan dezelfde schema's (tests/contract).
 import Ajv2020 from 'ajv/dist/2020'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bronNaConfig, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, naarAanbod, nieuweSleutel, nietGekoppeldeBron, type Bron } from './bron'
+import { bronNaConfig, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, naarAanbod, nieuweSleutel, nietGekoppeldeBron, VOORBEELD_LEESTIJD, type Bron } from './bron'
 import { plus } from './regels'
 import * as server from './voorbeeldserver'
 import { API_FOUTCODES, beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
@@ -433,5 +433,137 @@ describe('het aanbod via de API-bron', () => {
   it('weigert zonder token, met een fout zonder details', async () => {
     const bron = maakApiBron({ api: '/api', doeFetch: async () => antwoord(401, { message: 'Unauthorized' }) })
     await expect(bron.aanbod()).rejects.toThrow('Log opnieuw in.')
+  })
+})
+
+// ---- Het etiket ----
+
+const JPEG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' })
+const UPLOAD_ID = '0b5c8c1e-6a43-4b8e-9d1a-2f0a8f6c1e2d'
+/** Antwoorden zoals de handlers ze geven; verzonnen. */
+const UPLOAD = {
+  uploadId: UPLOAD_ID,
+  url: 'https://wijnclub-test-uploads-123456789012-eu-west-1.s3.eu-west-1.amazonaws.com/',
+  velden: { key: `uploads/${UPLOAD_ID}`, 'Content-Type': 'image/jpeg', policy: 'cG9saWN5', 'x-amz-signature': 'abc' },
+}
+const ETIKET = { naam: 'Soave Classico', producent: 'Cantina Voorbeeld', jaargang: 2023, streek: 'Soave', kleur: 'wit', land: 'Italië', ontbreekt: [] }
+
+describe('het etiket via de voorbeeldbron', () => {
+  it('wacht even en geeft het voorbeeldetiket in de vorm van het contract', async () => {
+    const { bron } = opzet(avond())
+    const belofte = bron.leesEtiket(JPEG)
+    await vi.advanceTimersByTimeAsync(VOORBEELD_LEESTIJD)
+    const uit = await belofte
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('etiket.schema.json', uit.waarde)
+    expect(uit.waarde.ontbreekt).toEqual(['naam', 'jaargang'])
+  })
+
+  it.each([
+    ['een SVG', new Blob(['<svg/>'], { type: 'image/svg+xml' })],
+    ['een leeg bestand', new Blob([], { type: 'image/jpeg' })],
+    ['een te groot bestand', new Blob([new Uint8Array(MAX_FOTO + 1)], { type: 'image/jpeg' })],
+  ])('weigert %s zoals de handler', async (_, foto) => {
+    const uit = await opzet(avond()).bron.leesEtiket(foto)
+    expect(uit).toEqual({ ok: false, fout: { fout: 'ongeldig_bestand', bericht: expect.stringContaining('Vul zelf in') } })
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+  })
+
+  it('kent de aanvragen en antwoorden uit het contract', () => {
+    past('upload-aanvraag.schema.json', { soort: 'foto', type: 'image/jpeg' })
+    past('upload.schema.json', UPLOAD)
+    past('etiket-aanvraag.schema.json', { uploadId: UPLOAD_ID })
+    past('etiket.schema.json', ETIKET)
+    expect(fouten('upload-aanvraag.schema.json', { soort: 'foto', type: 'image/svg+xml' })).not.toEqual([])
+    expect(fouten('etiket-aanvraag.schema.json', { uploadId: '../web/index.html' })).not.toEqual([])
+    expect(fouten('etiket.schema.json', { ...ETIKET, kleur: 'oranje' })).not.toEqual([])
+    expect(fouten('etiket.schema.json', { ...ETIKET, prijs: 1050 })).not.toEqual([])
+    expect(fouten('upload.schema.json', { ...UPLOAD, url: 'https://voorbeeld.nl/' })).not.toEqual([])
+  })
+})
+
+describe('het etiket via de API-bron', () => {
+  const json = (status: number, inhoud: unknown) => new Response(JSON.stringify(inhoud), { status })
+
+  /** Een fetch die de drie stappen naspeelt en onthoudt wat hij kreeg. */
+  function nagebootst({ upload = json(200, UPLOAD), s3 = new Response(null, { status: 204 }) as Response | 'geen netwerk', etiket = json(200, ETIKET) } = {}) {
+    return vi.fn(async (pad: string, _opties?: RequestInit) => {
+      if (pad === '/api/beheer/uploads') return upload
+      if (pad === UPLOAD.url && s3 === 'geen netwerk') throw new TypeError('Failed to fetch')
+      if (pad === UPLOAD.url) return s3
+      if (pad === '/api/beheer/etiket') return etiket
+      throw new Error(`onverwacht: ${pad}`)
+    })
+  }
+
+  it('vraagt een link, stuurt de foto naar S3 zonder token en leest dan het etiket', async () => {
+    const doeFetch = nagebootst()
+    const bron = maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch: doeFetch as unknown as typeof fetch })
+    expect(await bron.leesEtiket(JPEG)).toEqual({ ok: true, waarde: ETIKET })
+
+    const [[pad1, opties1], [pad2, opties2], [pad3, opties3]] = doeFetch.mock.calls as unknown as [string, RequestInit][]
+    expect(pad1).toBe('/api/beheer/uploads')
+    const aanvraag1: unknown = JSON.parse(String(opties1.body))
+    expect(aanvraag1).toEqual({ soort: 'foto', type: 'image/jpeg' })
+    past('upload-aanvraag.schema.json', aanvraag1)
+
+    expect(pad2).toBe(UPLOAD.url)
+    expect(opties2.method).toBe('POST')
+    expect(opties2.headers).toBeUndefined()
+    const formulier = opties2.body as FormData
+    expect([...formulier.keys()]).toEqual([...Object.keys(UPLOAD.velden), 'file'])
+    expect(formulier.get('key')).toBe(`uploads/${UPLOAD_ID}`)
+    expect((formulier.get('file') as Blob).size).toBe(JPEG.size)
+
+    expect(pad3).toBe('/api/beheer/etiket')
+    expect(opties3.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer token-1' })
+    const aanvraag3: unknown = JSON.parse(String(opties3.body))
+    expect(aanvraag3).toEqual({ uploadId: UPLOAD_ID })
+    past('etiket-aanvraag.schema.json', aanvraag3)
+  })
+
+  it('stuurt een foto nooit naar een ander adres dan S3', async () => {
+    const doeFetch = nagebootst({ upload: json(200, { ...UPLOAD, url: 'https://voorbeeld.nl/' }) })
+    const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(JPEG)
+    expect(uit.ok).toBe(false)
+    expect(doeFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['een te groot bestand bij S3', { s3: new Response('<Error><Code>EntityTooLarge</Code></Error>', { status: 400 }) }],
+    ['geen netwerk naar S3', { s3: 'geen netwerk' as const }],
+  ])('geeft bij %s een fout uit het contract en leest niet', async (_, anders) => {
+    const doeFetch = nagebootst(anders)
+    const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(JPEG)
+    expect(uit).toEqual({ ok: false, fout: { fout: 'interne_fout', bericht: 'De foto kwam niet aan. Vul zelf in.' } })
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+    expect(doeFetch.mock.calls.map(([pad]) => pad)).not.toContain('/api/beheer/etiket')
+  })
+
+  it.each([
+    [403, { fout: 'geen_toegang', bericht: 'Dit kan alleen Marc.' }],
+    [400, { fout: 'ongeldig_bestand', bericht: 'Kies een JPEG, PNG of WebP.' }],
+  ])('geeft de fout %i van de uploadlink door', async (status, fout) => {
+    past('fout.schema.json', fout)
+    const doeFetch = nagebootst({ upload: json(status, fout) })
+    expect(await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(JPEG)).toEqual({ ok: false, fout })
+  })
+
+  it.each([
+    [400, { fout: 'ongeldig_bestand', bericht: 'Deze foto kan de app niet lezen. Vul zelf in.' }],
+    [429, { fout: 'te_veel', bericht: 'Het model is vandaag genoeg gevraagd. Vul zelf in.' }],
+    [503, { fout: 'model_niet_beschikbaar', bericht: 'Het model geeft nu geen antwoord. Vul zelf in.' }],
+  ])('geeft de fout %i van het etiket door', async (status, fout) => {
+    past('fout.schema.json', fout)
+    const doeFetch = nagebootst({ etiket: json(status, fout) })
+    expect(await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(JPEG)).toEqual({ ok: false, fout })
+  })
+
+  it('vraagt geen link voor iets anders dan een foto', async () => {
+    const doeFetch = nagebootst()
+    const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(new Blob(['<svg/>'], { type: 'image/svg+xml' }))
+    expect(uit.ok).toBe(false)
+    expect(doeFetch).not.toHaveBeenCalled()
   })
 })

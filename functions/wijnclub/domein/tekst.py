@@ -21,7 +21,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, List, Mapping, Optional
 
-from .herkennen import _lees_json, _woorden
+from .modelantwoord import lees_json as _lees_json
+from .modelantwoord import woorden as _woorden
 
 MAX_NOTITIE = 500
 MAX_VOORSTEL = 600

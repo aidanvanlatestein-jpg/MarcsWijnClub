@@ -171,3 +171,58 @@ def test_herken_past_bij_het_contract(past, monkeypatch, antwoord_model):
     uit = herken.handler(_beheer({"bericht": bericht}), None)
     assert uit["statusCode"] == 200
     past("herkend.schema.json", body(uit))
+
+
+# ---- Uploads en het etiket ----
+
+UPLOAD_ID = "0b5c8c1e-6a43-4b8e-9d1a-2f0a8f6c1e2d"
+
+
+@pytest.mark.parametrize("type_", ["image/jpeg", "image/png", "image/webp"])
+def test_uploads_past_bij_het_contract(past, monkeypatch, type_):
+    from wijnclub import uploadopslag
+    from wijnclub.handlers import uploads
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "verzonnen")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "verzonnen")
+    monkeypatch.setenv("AWS_REGION", "eu-west-1")
+    monkeypatch.setenv("BUCKET_UPLOADS", "wijnclub-test-uploads-123456789012-eu-west-1")
+    monkeypatch.setattr(uploadopslag, "_client", None)
+
+    aanvraag_ = {"soort": "foto", "type": type_}
+    past("upload-aanvraag.schema.json", aanvraag_)
+    uit = uploads.handler(_beheer(aanvraag_), None)
+    assert uit["statusCode"] == 200
+    past("upload.schema.json", body(uit))
+
+
+@pytest.mark.parametrize("antwoord_model", [
+    {"naam": "Soave Classico", "producent": "Cantina Voorbeeld", "jaargang": 2023, "streek": "Soave", "kleur": "wit", "land": "Italië"},
+    {"naam": None, "producent": None, "jaargang": None, "streek": None, "kleur": None, "land": None},
+    {"naam": "x" * 200, "producent": "", "jaargang": 1700, "streek": "s" * 70, "kleur": "paars", "land": "l" * 50},
+])
+def test_etiket_past_bij_het_contract(past, monkeypatch, antwoord_model):
+    from wijnclub import model, uploadopslag
+    from wijnclub.handlers import etiket
+
+    foto = b"\xff\xd8\xff\xe0" + b"0" * 50
+    past("etiket-aanvraag.schema.json", {"uploadId": UPLOAD_ID})
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(uploadopslag, "grootte", lambda sleutel: len(foto))
+    monkeypatch.setattr(uploadopslag, "lees", lambda sleutel: foto)
+    monkeypatch.setattr(model, "vraag_model_met_foto", lambda schema: lambda *_: json.dumps(antwoord_model))
+    uit = etiket.handler(_beheer({"uploadId": UPLOAD_ID}), None)
+    assert uit["statusCode"] == 200
+    past("etiket.schema.json", body(uit))
+
+
+def test_etiket_met_een_vreemd_bestand_past_bij_het_contract(past, monkeypatch):
+    from wijnclub import uploadopslag
+    from wijnclub.handlers import etiket
+
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(uploadopslag, "grootte", lambda sleutel: 10)
+    monkeypatch.setattr(uploadopslag, "lees", lambda sleutel: b"<svg></svg>")
+    uit = etiket.handler(_beheer({"uploadId": UPLOAD_ID}), None)
+    assert uit["statusCode"] == 400
+    past("fout.schema.json", body(uit))
