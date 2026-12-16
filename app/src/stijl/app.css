@@ -919,3 +919,47 @@ main { flex: 1; display: block; }
   .bestel-keuze .uitleg-voorbeeld { display: none; }
 }
 .rij-veld-waarde input, .rij-veld > input { min-height: 44px; }
+
+/* Beheer: het menu, de voorraad en een avond plannen */
+.beheer-menu { display: flex; border-bottom: 1px solid var(--line); }
+.beheer-menu a {
+  flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+  text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.beheer-menu a[aria-current='page'] { color: var(--gold); border-bottom-color: var(--gold); }
+.beheer-menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.zoek-veld { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 0 12px; color: var(--muted); }
+.zoek-veld input { flex: 1; min-width: 0; min-height: 48px; background: transparent; border: 0; font-size: 16px; color: var(--ink); }
+.zoek-veld input:focus { outline: none; }
+.zoek-veld:focus-within { border-color: var(--outline); }
+.kaart-lijst { display: flex; flex-direction: column; gap: 0; }
+.kaart-knop { width: 100%; text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.kaart-knop:disabled { opacity: 0.5; }
+.kaart-knop:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.beheer-wijn > div > span.goud { color: var(--gold); }
+.avond-keuze { display: flex; flex-direction: column; gap: 8px; }
+.avond-keuze button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 8px 14px;
+  border: 1px solid var(--line); text-align: left;
+}
+.avond-keuze button strong { font-size: 17px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.avond-keuze button span { font-size: 16px; color: var(--muted); }
+.avond-keuze button[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: #000; }
+.avond-keuze button[aria-checked='true'] span { color: #333; }
+.leden-keuze button[aria-pressed='true'] { background: var(--ink); color: #000; border-color: var(--ink); }
+.velden { display: flex; flex-direction: column; gap: 12px; }
+.rij-velden.zonder-marge { padding: 0; }
+.volgorde-rij { gap: 10px; }
+.volgorde-letter {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ink);
+  font-size: 18px; font-weight: 700;
+}
+.knop-pijl { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); }
+.knop-pijl:disabled { opacity: 0.3; }
+.nog-te-doen { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.nog-te-doen li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; color: var(--gold); }
+.controle-regel { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.controle-regel span { flex: none; font-size: 14px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.controle-regel strong { font-size: 16px; font-weight: 600; text-align: right; }
+.beheer-wijn .tekstlink { flex: none; min-width: 44px; justify-content: flex-end; }

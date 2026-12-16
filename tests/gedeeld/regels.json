@@ -35,5 +35,35 @@
     { "soort": "lijst", "aangemaakt": "2026-11-19T15:40:00Z", "betaalVoor": "2026-11-19T15:55:00Z" },
     { "soort": "namens", "aangemaakt": "2026-11-19T15:40:00Z", "betaalVoor": "2026-11-21T15:40:00Z" },
     { "soort": "bieding", "aangemaakt": "2026-11-19T23:59:00Z", "betaalVoor": "2026-11-21T23:59:00Z" }
+  ],
+  "waaromNietAankondigen": [
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 3 },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": []
+    },
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 3 },
+      "andereOpen": true, "nu": "2026-12-08T12:00:00Z", "redenen": ["andere_avond"]
+    },
+    {
+      "avond": { "titel": "", "levering": {}, "wijnen": 0 },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["geen_titel", "geen_tijd", "geen_levering", "geen_wijn"]
+    },
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T18:00:00Z", "levering": { "halen": { "van": "2026-12-19T09:00:00Z", "tot": "2026-12-19T11:00:00Z", "waar": "bij Marc" } }, "wijnen": 1 },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["tijd_omgekeerd"]
+    },
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-08T11:59:00Z", "openTot": "2026-12-08T21:00:00Z", "levering": { "brengen": { "van": "2026-12-10T17:00:00Z", "tot": "2026-12-10T19:00:00Z" } }, "wijnen": 1 },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["begin_voorbij"]
+    },
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 2, "veilingEindtijd": "2026-12-15T18:30:00Z" },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["hamer_buiten_avond"]
+    },
+    {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 2, "veilingEindtijd": "2026-12-15T20:00:00Z" },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": []
+    }
   ]
 }

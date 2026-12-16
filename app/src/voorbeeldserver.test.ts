@@ -221,3 +221,138 @@ describe('de veiling', () => {
     expect(server.leveringBieding(s, { lidId: 'lid-2', bestellingId: id, levering: 'halen' }).fout?.fout).toBe('niet_gevonden')
   })
 })
+
+describe('de voorraad en een avond plannen', () => {
+  const NU = '2026-11-22T18:00:00Z'
+  const kaart = { kaartId: 'kaart-soave', naam: 'Soave Classico', jaargang: 2023, kleur: 'wit', tekst: 'Fris en rond.', aangemaakt: NU }
+  const volgendeWeek = { titel: 'Lijst van de week', openVan: '2026-11-29T18:30:00Z', openTot: '2026-11-29T21:00:00Z' }
+  const brengen = { brengen: { van: '2026-12-01T17:00:00Z', tot: '2026-12-01T19:00:00Z' } }
+
+  /** Een nieuw concept met de Soave erop, en de lopende avond gesloten. */
+  function gepland(): ServerStaat {
+    let s = server.nieuweKaart(beginServer(), kaart)
+    s = server.nieuwConcept(s, { lijstId: 'lijst-49', nu: NU })
+    s = server.wijzigConcept(s, 'lijst-49', { ...volgendeWeek, levering: brengen })
+    return server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-soave', wijnId: 'wijn-soave', prijs: 1050, aantal: 18 })
+  }
+
+  function gesloten(s: ServerStaat): ServerStaat {
+    return server.sluitLijst(server.beginAvond(s, BEGIN).staat, op(60)).staat
+  }
+
+  it('het voorbeeld heeft de wijnen van de avond in de voorraad, een kaart die nergens op staat en een concept', () => {
+    const s = beginServer()
+    expect(s.lijst.wijnen.every((w) => w.kaartId && server.zoekKaart(s, w.kaartId))).toBe(true)
+    expect(server.zoekKaart(s, 'kaart-bieding-1')?.naam).toBe('Barolo Cannubi')
+    expect(server.waarStaatKaart(s, 'kaart-montepulciano')).toEqual([])
+    expect(s.concepten).toHaveLength(1)
+    expect(server.waarStaatKaart(s, 'kaart-wijn-g').map((x) => x.lijstId)).toEqual(['lijst-47', 'lijst-48'])
+  })
+
+  it('een kaart zonder naam of met een bestaand nummer komt er niet bij', () => {
+    const s = beginServer()
+    expect(server.nieuweKaart(s, { ...kaart, naam: ' ' })).toBe(s)
+    const met = server.nieuweKaart(s, kaart)
+    expect(server.nieuweKaart(met, { ...kaart, naam: 'Anders' })).toBe(met)
+  })
+
+  it('klaarzetten kopieert de kaart en voegt prijs, aantal en letter toe', () => {
+    const w = server.zoekConcept(gepland(), 'lijst-49')!.wijnen[0]
+    expect(w).toMatchObject({ wijnId: 'wijn-soave', kaartId: 'kaart-soave', naam: 'Soave Classico', jaargang: 2023, kleur: 'wit', prijs: 1050, voorraad: 18, partij: 18, letter: 'A', volgorde: 1 })
+    expect(w.opTafelSinds).toBeUndefined()
+  })
+
+  it('een kaart wijzigen laat een wijn die al klaarstaat ongemoeid', () => {
+    const s = server.wijzigKaart(gepland(), 'kaart-soave', { tekst: 'Nieuwe tekst.' })
+    expect(server.zoekKaart(s, 'kaart-soave')?.tekst).toBe('Nieuwe tekst.')
+    expect(server.zoekConcept(s, 'lijst-49')!.wijnen[0].tekst).toBe('Fris en rond.')
+  })
+
+  it('dezelfde kaart staat hoogstens één keer op een avond, en prijs en aantal zijn hele getallen van minstens 1', () => {
+    const s = gepland()
+    expect(server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-soave', wijnId: 'wijn-x', prijs: 1050, aantal: 1 })).toBe(s)
+    expect(server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-montepulciano', wijnId: 'wijn-x', prijs: 0, aantal: 1 })).toBe(s)
+    expect(server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-montepulciano', wijnId: 'wijn-x', prijs: 900, aantal: 1.5 })).toBe(s)
+    expect(server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-onbekend', wijnId: 'wijn-x', prijs: 900, aantal: 1 })).toBe(s)
+  })
+
+  it('verschuiven en weghalen houden de letters op volgorde', () => {
+    let s = server.zetKlaar(gepland(), { lijstId: 'lijst-49', kaartId: 'kaart-montepulciano', wijnId: 'wijn-mp', prijs: 900, aantal: 6 })
+    s = server.zetKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-wijn-h', wijnId: 'wijn-jn', prijs: 1350, aantal: 6 })
+    const rij = (x: ServerStaat) => server.zoekConcept(x, 'lijst-49')!.wijnen.map((w) => `${w.letter}:${w.wijnId}`)
+    expect(rij(s)).toEqual(['A:wijn-soave', 'B:wijn-mp', 'C:wijn-jn'])
+    s = server.verschuif(s, 'lijst-49', 'wijn-jn', -1)
+    expect(rij(s)).toEqual(['A:wijn-soave', 'B:wijn-jn', 'C:wijn-mp'])
+    expect(server.verschuif(s, 'lijst-49', 'wijn-soave', -1)).toBe(s)
+    s = server.haalVanAvond(s, 'lijst-49', 'wijn-soave')
+    expect(rij(s)).toEqual(['A:wijn-jn', 'B:wijn-mp'])
+  })
+
+  it('prijs en aantal van een klaargezette wijn zijn te wijzigen, op tafel niet meer', () => {
+    let s = server.wijzigKlaargezet(gepland(), 'lijst-49', 'wijn-soave', { prijs: 1100, aantal: 12 })
+    expect(server.zoekConcept(s, 'lijst-49')!.wijnen[0]).toMatchObject({ prijs: 1100, voorraad: 12, partij: 12 })
+    s = avond()
+    expect(server.wijzigKlaargezet(s, 'lijst-47', 'wijn-f', { prijs: 100, aantal: 1 })).toBe(s)
+    s = server.wijzigKlaargezet(s, 'lijst-47', 'wijn-g', { prijs: 1700, aantal: 4 })
+    expect(zoekWijn(s, 'wijn-g')).toMatchObject({ prijs: 1700, voorraad: 4 })
+  })
+
+  it('op de lopende avond komt een kaart klaar te staan met de volgende letter, en zonder tweede veiling', () => {
+    let s = server.nieuweKaart(avond(), kaart)
+    s = server.zetKlaar(s, { lijstId: 'lijst-47', kaartId: 'kaart-soave', wijnId: 'wijn-soave', prijs: 1050, aantal: 18 })
+    expect(zoekWijn(s, 'wijn-soave')).toMatchObject({ letter: 'J', volgorde: 5 })
+    expect(server.heeftVeiling(s, 'lijst-47')).toBe(true)
+    const veiling = { lijstId: 'lijst-47', kaartId: 'kaart-soave', wijnId: 'bieding-2', startbod: 5000, minimaleVerhoging: 500, eindtijd: op(90) }
+    expect(server.zetVeilingKlaar(s, veiling)).toBe(s)
+  })
+
+  it('een concept krijgt hoogstens één veiling; een nieuwe vervangt de vorige', () => {
+    const veiling = { lijstId: 'lijst-49', kaartId: 'kaart-bieding-1', wijnId: 'bieding-49', startbod: 20000, minimaleVerhoging: 1000, eindtijd: '2026-11-29T20:00:00Z', herkomst: ' Uit mijn kelder. ' }
+    let s = server.zetVeilingKlaar(gepland(), veiling)
+    expect(server.zoekConcept(s, 'lijst-49')!.veiling).toMatchObject({ naam: 'Barolo Cannubi', startbod: 20000, minimaalVolgendBod: 20000, herkomst: 'Uit mijn kelder.', biedingStatus: 'open' })
+    s = server.zetVeilingKlaar(s, { ...veiling, kaartId: 'kaart-montepulciano', wijnId: 'bieding-49b' })
+    expect(server.zoekConcept(s, 'lijst-49')!.veiling?.wijnId).toBe('bieding-49b')
+    s = server.haalVanAvond(s, 'lijst-49', 'bieding-49b')
+    expect(server.zoekConcept(s, 'lijst-49')!.veiling).toBeUndefined()
+  })
+
+  it('aankondigen kan niet zolang er een avond aangekondigd of open is', () => {
+    const s = gepland()
+    expect(server.redenenVoorConcept(s, server.zoekConcept(s, 'lijst-49')!, NU)).toEqual(['andere_avond'])
+    expect(server.kondigAan(s, 'lijst-49', NU)).toBe(s)
+  })
+
+  it('een onvolledig concept zegt wat er ontbreekt', () => {
+    const s = gesloten(server.nieuwConcept(beginServer(), { lijstId: 'lijst-49', nu: NU }))
+    expect(server.redenenVoorConcept(s, server.zoekConcept(s, 'lijst-49')!, NU)).toEqual(['geen_titel', 'geen_tijd', 'geen_levering', 'geen_wijn'])
+  })
+
+  it('aankondigen maakt van het concept de avond die leden zien, met een lege feed en de veiling', () => {
+    let s = gesloten(gepland())
+    s = server.zetVeilingKlaar(s, { lijstId: 'lijst-49', kaartId: 'kaart-bieding-1', wijnId: 'bieding-49', startbod: 20000, minimaleVerhoging: 1000, eindtijd: '2026-11-29T20:00:00Z' })
+    s = server.kondigAan(s, 'lijst-49', NU)
+    expect(s.lijst).toMatchObject({ lijstId: 'lijst-49', titel: 'Lijst van de week', status: 'open', fase: 'aangekondigd', begin: '2026-11-29T18:30:00Z', veilingBegin: '2026-11-29T19:00:00Z', aankondigingOp: NU })
+    expect(s.lijst.wijnen.map((w) => w.wijnId)).toEqual(['wijn-soave'])
+    expect(server.zoekConcept(s, 'lijst-49')).toBeUndefined()
+    expect(s.feed).toEqual([])
+    expect(server.veilingVanAvond(s)?.wijnId).toBe('bieding-49')
+    // Het andere concept blijft staan.
+    expect(s.concepten.map((c) => c.lijstId)).toEqual(['lijst-48'])
+  })
+
+  it('op de aangekondigde avond verloopt de avond zoals altijd: beginnen, op tafel, bestellen', () => {
+    let s = server.kondigAan(gesloten(gepland()), 'lijst-49', NU)
+    s = server.beginAvond(s, '2026-11-29T18:30:00Z').staat
+    s = server.zetOpTafel(s, 'wijn-soave', '2026-11-29T18:31:00Z')
+    const uit = server.bestel(s, { lidId: 'lid-1', regels: [{ wijnId: 'wijn-soave', aantal: 2 }], levering: 'brengen', door: 'lid', nu: '2026-11-29T18:32:00Z' })
+    expect(uit.fout).toBeUndefined()
+    expect(uit.antwoord).toMatchObject({ lijstId: 'lijst-49', totaal: 2100 })
+    expect(zoekWijn(uit.staat, 'wijn-soave')?.voorraad).toBe(16)
+  })
+
+  it('een concept weggooien laat de kaarten in de voorraad', () => {
+    const s = server.verwijderConcept(gepland(), 'lijst-49')
+    expect(server.zoekConcept(s, 'lijst-49')).toBeUndefined()
+    expect(server.zoekKaart(s, 'kaart-soave')).toBeDefined()
+  })
+})

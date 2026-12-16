@@ -16,6 +16,8 @@ Aidan heeft drie dingen gekozen. Ze wijken af van wat bij onderwerp 21 staat; pa
 - **Dit plan legt de indeling vast.** Er zijn geen brede frames in `design-v4/`. De indeling staat hieronder in tekst en komt in `DESIGN.md`. Er komen geen nieuwe kleuren, letters of vormen bij.
 - **Dit eerst, daarna Leden.** Het wacht niet op de zes beheerschermen van de pilot. [leden-en-profiel.md](leden-en-profiel.md) bouwt `#/beheer/leden` daarna meteen in de brede schil.
 
+**Bijgewerkt op 8 december 2026.** Beheer heeft nu een menu (`BeheerMenu.tsx`), ook op de telefoon: bovenaan, met De avond, Voorraad, Plannen en Afleveren. De tekstlinks tussen de schermen zijn weg. Nieuwe fles en Namens een lid zitten niet in het menu: Nieuwe fles is de hoofdknop van de voorraad, Namens een lid een link bij afleveren. Dit plan maakt van dat menu breed het zijmenu, en geeft ook Voorraad (`Voorraad.tsx`: kaarten links, de gekozen kaart rechts) en Plannen (`Plannen.tsx`: de stappen links, de controle rechts) een brede indeling. Het klaarzetpaneel (`Klaarzetten.tsx`) is een Blad en wordt breed een venster.
+
 Nog niet met Marc besproken. Het blijft een verwachting van Aidan dat Marc achter de pc voorbereidt. Zet dat zo in de PR.
 
 ## Wat er komt
@@ -23,7 +25,9 @@ Nog niet met Marc besproken. Het blijft een verwachting van Aidan dat Marc achte
 | Onderdeel | Telefoon, tot 900 px | Breed, vanaf 900 px |
 | --- | --- | --- |
 | Schil | Kolom van 430 px, zoals nu | Zijmenu van 220 px links, werkvlak rechts, samen hoogstens 1200 px, gecentreerd op zwart |
-| Weg tussen de schermen | Tekstlinks, zoals nu | Het zijmenu; de tekstlinks zijn verborgen |
+| Weg tussen de schermen | Het menu bovenaan, zoals nu | Hetzelfde menu als zijmenu |
+| Voorraad | Kaarten onder elkaar | Kaarten links, de gekozen kaart rechts |
+| Plannen | Stappen als tabbladen | Stappen links, de controle rechts |
 | De avond | Blokken onder elkaar | Twee kolommen |
 | Nieuwe fles | Camera en één kolom | Sleepvlak, en foto naast de velden |
 | Afleveren | Kaarten | Rijen met kolommen en een kopregel |
@@ -47,10 +51,10 @@ De ledenschermen blijven op elk scherm de kolom van 430 px. Er komt geen route, 
 
 ## 2. Het zijmenu: `app/src/onderdelen/BeheerMenu.tsx`
 
-- Een `nav` met `aria-label="Beheer"` en vier links: De avond, Nieuwe fles, Afleveren, Namens een lid. Het gebruikt `adres()` uit [route.ts](../../app/src/route.ts) en `ga`, zoals de tekstlinks nu.
+- Het menu bestaat al: een `nav` met `aria-label="Beheer"` en vier links, De avond, Voorraad, Plannen en Afleveren. Breed wordt het een zijmenu. Het gebruikt `adres()` uit [route.ts](../../app/src/route.ts) en `ga`, zoals de tekstlinks nu.
 - De link van het huidige scherm krijgt `aria-current="page"` en de gouden kleur van Marc uit de live-balk.
 - Bovenaan het woordmerk met "Beheer" (`Woordmerk` uit [Kop.tsx](../../app/src/onderdelen/Kop.tsx)). Breed verdwijnt de `.kop` uit het werkvlak, zodat het er niet twee keer staat.
-- Het menu staat altijd in de DOM en is tot 900 px `display: none`. De tekstlinks "+ Nieuwe fles", "Afleveren →", "← De avond" en "+ Bestelling namens een lid" krijgen de klasse `.alleen-smal` en zijn breed verborgen.
+- Het menu staat al in de DOM, tot 900 px als rij bovenaan.
 - Het menu is `position: sticky; top: 0` en blijft staan bij scrollen.
 - Een nieuw beheerscherm, zoals Leden, voegt hier één regel toe.
 

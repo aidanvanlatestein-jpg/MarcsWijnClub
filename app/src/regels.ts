@@ -136,3 +136,36 @@ export function leesCode(invoer: string): string {
   const los = new RegExp(`(?<!\\d)\\d{${CODELENGTE}}(?!\\d)`).exec(invoer)
   return los ? los[0] : invoer.replace(/\D/g, '').slice(0, CODELENGTE)
 }
+
+// ---- Een avond aankondigen (domein/avond.py: waarom_niet_aankondigen) ----
+
+/** Waarom een concept nog niet aangekondigd kan worden, in de volgorde waarin het scherm ze toont. */
+export type Reden =
+  | 'andere_avond' | 'geen_titel' | 'geen_tijd' | 'tijd_omgekeerd' | 'begin_voorbij' | 'geen_levering' | 'geen_wijn' | 'hamer_buiten_avond'
+
+export interface AvondVoorAankondigen {
+  titel?: string
+  openVan?: string
+  openTot?: string
+  levering: { brengen?: unknown; halen?: unknown }
+  /** Het aantal wijnen op de lijst. Een veiling telt niet mee. */
+  wijnen: number
+  veilingEindtijd?: string
+}
+
+/** Leeg: aankondigen mag. `andereOpen`: er is al een avond aangekondigd of open; er is er hoogstens één tegelijk. */
+export function waaromNietAankondigen(avond: AvondVoorAankondigen, andereOpen: boolean, nu: string): Reden[] {
+  const redenen: Reden[] = []
+  if (andereOpen) redenen.push('andere_avond')
+  if (!avond.titel?.trim()) redenen.push('geen_titel')
+  const { openVan: van, openTot: tot } = avond
+  if (!van || !tot) redenen.push('geen_tijd')
+  else {
+    if (tot <= van) redenen.push('tijd_omgekeerd')
+    if (van <= nu) redenen.push('begin_voorbij')
+  }
+  if (!avond.levering.brengen && !avond.levering.halen) redenen.push('geen_levering')
+  if (avond.wijnen < 1) redenen.push('geen_wijn')
+  if (avond.veilingEindtijd && van && avond.veilingEindtijd <= van) redenen.push('hamer_buiten_avond')
+  return redenen
+}

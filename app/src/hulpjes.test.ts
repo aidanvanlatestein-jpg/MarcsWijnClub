@@ -20,6 +20,10 @@ describe('adressen', () => {
     { scherm: 'beheer' },
     { scherm: 'beheer', tab: 'nieuw' },
     { scherm: 'beheer', tab: 'afleveren' },
+    { scherm: 'beheer', tab: 'voorraad' },
+    { scherm: 'beheer', tab: 'plannen' },
+    { scherm: 'beheer', tab: 'plannen', lijstId: 'lijst-48' },
+    { scherm: 'beheer', tab: 'nieuw', lijstId: 'lijst 48/b' },
     { scherm: 'namens' },
   ]
 
@@ -45,6 +49,7 @@ describe('adressen', () => {
     ['#/beheer/wijn', { scherm: 'beheer', tab: 'nieuw' }],
     ['#/beheer/bestellingen', { scherm: 'beheer', tab: 'afleveren' }],
     ['#/beheer/avond', { scherm: 'beheer' }],
+    ['#/beheer/voorraad/lijst-48', { scherm: 'beheer', tab: 'voorraad' }],
     ['#/wijn', { scherm: 'aanbod' }],
   ])('oud of vreemd adres %s', (hash, route) => {
     expect(leesRoute(hash)).toEqual(route)

@@ -652,7 +652,8 @@ De telefoon blijft het uitgangspunt: daar gebruiken vrijwel alle leden de app, e
 
 - **Wat het is.** De app werkt in de gangbare browsers op telefoon en pc: Safari en Chrome op de telefoon, en Chrome, Safari, Edge en Firefox op de pc. Vanaf een breedte van ongeveer 900 px krijgen de schermen waar het helpt een bredere indeling. Het blijft één web-app op één adres, met dezelfde aanroepen.
 - **Beheer eerst.** Een avond plannen, Nieuwe fles, Leden en Afleveren krijgen op een breed scherm een tabel of twee kolommen: de lijst links, de gekozen fles, avond of bestelling rechts. Tussen de beheerschermen komt een vast menu aan de zijkant. De avond blijft gemaakt voor de telefoon, want Marc staat dan aan tafel.
-- **Voorraad in één overzicht.** Op de pc ziet Marc alle flessen in één tabel: klaargezet, op tafel, verkocht en nog beschikbaar, te sorteren en te doorzoeken. De pilot heeft dat overzicht niet; daar zet Marc flessen één voor één klaar. Dit raakt onderwerp 5, het inkoopoverzicht.
+- **Wat er al is.** Sinds 8 december 2026 heeft beheer in het prototype een vast menu (De avond, Voorraad, Plannen, Afleveren), een voorraad als kaartenbak en een avond plannen in vier stappen. Op de telefoon staat het menu bovenaan; de brede indeling volgt in [bouwplan 21](bouwplannen/21-beheer-op-de-pc.md).
+- **Voorraad in één overzicht.** De kaartenbak van de pilot kent geen flessen: prijs en aantal horen bij een avond. Op de pc ziet Marc alle flessen in één tabel: klaargezet, op tafel, verkocht en nog beschikbaar, te sorteren en te doorzoeken. De pilot heeft dat overzicht niet; daar zet Marc flessen één voor één klaar. Dit raakt onderwerp 5, het inkoopoverzicht.
 - **Voor leden.** Het aanbod, de bon en de veiling blijven dezelfde kolom, met op een breed scherm de foto ernaast in plaats van erboven. Meer niet: een lid bestelt op zijn telefoon.
 - **Muis en toetsenbord.** Alles is te bedienen met het toetsenbord, met een zichtbare focus. Vegen heeft altijd een knop of het muiswiel als tweede weg, zoals de biedladder nu al. Een foto van een fles kiest Marc op de pc uit een map of sleept hij erin; de camera blijft voor de telefoon. Voor zo'n bestand gelden dezelfde regels als voor elke upload; zie "Uploads zijn een risico" in de bouwspecificatie, hoofdstuk 5.
 - **Inloggen op de pc.** In de pilot logt iedereen in met de code per e-mail, ook op de pc. Komt er een passkey (onderwerp 22), dan werkt die van een iPhone of Android-telefoon via de sleutelhanger van Apple of Google, of via de telefoon naast de pc. Zoek uit wat Cognito hier toelaat voordat het ontwerp vastligt. Op een gedeelde pc blijft niemand een jaar ingelogd: daar hoort een kortere sessie of een duidelijke knop Uitloggen bij.
@@ -660,7 +661,7 @@ De telefoon blijft het uitgangspunt: daar gebruiken vrijwel alle leden de app, e
 - **Wat het kost.** Naar schatting drie tot vijf dagen: één voor de brede indeling van de bestaande schermen en het menu, twee tot drie voor het voorraadoverzicht, en één voor de tests en de handtest op de pc.
 - **Wat het niet doet.** Geen aparte app voor de pc, geen functie die alleen op de pc bestaat behalve het overzicht, en geen eisen voor de telefoon die soepeler worden.
 
-**Start als** de zes beheerschermen van de pilot gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet. Vraag het hem bij zijn oordeel over het prototype. Tot dan toont een pc de smalle kolom. Dat is in de pilot alleen in Chromium en WebKit op telefoonformaat getest, niet op een pc en niet in Firefox.
+**Start als** de beheerschermen van de pilot gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet. Vraag het hem bij zijn oordeel over het prototype. Tot dan toont een pc de smalle kolom. Dat is in de pilot alleen in Chromium en WebKit op telefoonformaat getest, niet op een pc en niet in Firefox.
 
 ## 22. Inloggen met een passkey ("Face ID")
 
@@ -838,7 +839,7 @@ Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het et
 
 ### Stap A: een fles die Marc al eens verkocht
 
-- Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de wijnen die Marc eerder klaarzette. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
+- Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de kaarten in Marcs voorraad (`wijnkaarten`, sinds 8 december 2026 in het plan). Is er een kaart, dan opent de app die in plaats van een nieuwe te maken. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
 - **Dezelfde fles** (zelfde naam, producent en jaargang): de app meldt wanneer Marc hem eerder verkocht, en hij kan foto, tekst, druif, `spijs`, `drinken`, kleur, land en korte naam overnemen. Prijs, aantal en avond neemt de app nooit over; die zet Marc opnieuw.
 - **Dezelfde wijn, een andere jaargang:** de tekst en de kenmerken komen als voorstel, de foto niet. Marc kijkt na, want een andere jaargang kan anders smaken.
 - **Twijfel:** geen voorstel. Liever een gemiste dan een verkeerde fles.

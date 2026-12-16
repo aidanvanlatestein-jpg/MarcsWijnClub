@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import bestelling, bieding, geld, tijd
+from wijnclub.domein import avond, bestelling, bieding, geld, tijd
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
-REGELS = {"leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor"}
+REGELS = {"leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen"}
 
 
 def test_elke_regel_in_het_bestand_heeft_een_test():
@@ -38,3 +38,9 @@ def test_nieuwe_eindtijd(geval):
 def test_betaal_voor(geval):
     uit = bestelling.betaal_voor(soort=geval["soort"], aangemaakt=tijd.lees(geval["aangemaakt"]))
     assert tijd.iso(uit) == geval["betaalVoor"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["waaromNietAankondigen"], ids=lambda g: ",".join(g["redenen"]) or "mag")
+def test_waarom_niet_aankondigen(geval):
+    uit = avond.waarom_niet_aankondigen(geval["avond"], andere_open=geval["andereOpen"], nu=tijd.lees(geval["nu"]))
+    assert uit == geval["redenen"]

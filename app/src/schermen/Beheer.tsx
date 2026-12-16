@@ -1,21 +1,26 @@
-import { Camera, Check, ClipboardPaste, Mic, Pencil, Send, Truck, X, ZapOff } from 'lucide-react'
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Camera, Check, ClipboardPaste, Send, Truck, X, ZapOff } from 'lucide-react'
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { BeheerBlok, Segmenten, Stap, Veld } from '../onderdelen/Beheervelden'
 import { LiveBalk } from '../onderdelen/Avond'
+import { BeheerMenu } from '../onderdelen/BeheerMenu'
+import { avondKeuzes, KlaarzetPaneel } from '../onderdelen/Klaarzetten'
 import { BonRegels } from '../onderdelen/Bon'
 import { Blad } from '../onderdelen/Blad'
 import { Duim } from '../onderdelen/Foto'
 import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
-import { adresRegel, bedrag, dagDatum, euro, kortTijdvak, naamMetJaar, naarInvoer, nuUtc, tijd, vanInvoer, weekdag } from '../opmaak'
+import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
 import type { HerkendBericht } from '../bron'
-import { herkenBericht, leesEuro, leesLetters } from '../regels'
+import { leesLetters } from '../regels'
 import type { BeheerTab, Ga } from '../route'
-import { gesorteerd, klaar, korteNaam, levermomenten, opTafel, plus, roepNaam, tellers, useBron, useStaat, veilingVanAvond, volgendeLetter, type Staat } from '../staat'
+import { avondLoopt, gesorteerd, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
 import { KENMERKEN } from '../schakelaars'
-import type { Bestelling, Kleur, LeverSoort, Volheid } from '../types'
+import type { Bestelling, Kleur, LeverSoort, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLeden, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
+import { Plannen } from './Plannen'
+import { Voorraad } from './Voorraad'
 
 function lid(lidId: string) {
   return voorbeeldLeden.find((l) => l.lidId === lidId)
@@ -26,12 +31,15 @@ function lidNaam(lidId: string): string {
 }
 
 /**
- * Beheer (design-v4): een nieuwe fles klaarzetten (camera, nakijken, lijst of veiling, klaar), de avond
- * presenteren, en na de avond afleveren. In de echte app alleen voor de groep beheer.
+ * Beheer: de avond presenteren, de voorraad, avonden plannen en afleveren, met een menu ertussen. Een nieuwe fles
+ * (camera, nakijken, klaar) komt in de voorraad; daarna zet Marc hem op een avond. In de echte app alleen voor de
+ * groep beheer.
  */
-export function Beheer({ ga, tab }: { ga: Ga; tab: BeheerTab }) {
-  if (tab === 'nieuw') return <NieuweFles ga={ga} />
+export function Beheer({ ga, tab, lijstId }: { ga: Ga; tab: BeheerTab; lijstId?: string }) {
+  if (tab === 'nieuw') return <NieuweFles ga={ga} lijstId={lijstId} />
   if (tab === 'afleveren') return <Afleveren ga={ga} />
+  if (tab === 'voorraad') return <Voorraad ga={ga} />
+  if (tab === 'plannen') return <Plannen ga={ga} lijstId={lijstId} />
   return <BeheerLive ga={ga} />
 }
 
@@ -46,19 +54,12 @@ interface Formulier {
   kleur: Kleur | ''
   land: string
   volheid: Volheid | ''
-  prijs: string
-  aantal: string
   tekst: string
   spijs: string
   drinken: string
-  startbod: string
-  verhoging: string
-  hamer: string
-  herkomst: string
-  bewaring: string
 }
 
-type Stap = 'foto' | 'na' | 'soort' | 'klaar'
+type Stap = 'foto' | 'na' | 'klaar'
 
 const KLEUREN: Kleur[] = ['rood', 'wit', 'rosé', 'bubbels', 'zoet']
 const VOLHEDEN: Volheid[] = ['licht', 'midden', 'vol']
@@ -66,10 +67,14 @@ const VOLHEDEN: Volheid[] = ['licht', 'midden', 'vol']
 /** Wat de bouwspecificatie als foto toestaat. Een camera levert JPEG. */
 const FOTO_SOORTEN = ['image/jpeg', 'image/png', 'image/webp']
 
-function NieuweFles({ ga }: { ga: Ga }) {
+/**
+ * Een nieuwe fles in de voorraad: foto of WhatsApp-bericht, nakijken, klaar. Prijs en aantal horen bij een avond:
+ * die kiest Marc daarna, of meteen als hij hier vanuit een avond kwam (#/beheer/nieuw/{lijstId}).
+ */
+function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
   const [staat, dispatch] = useStaat()
   const bron = useBron()
-  const { lijst } = staat
+  const voorAvond = lijstId ? avondKeuzes(staat).find((k) => k.lijstId === lijstId) : undefined
   const [stap, setStap] = useState<Stap>('foto')
   const [bezig, setBezig] = useState(false)
   const [foto, setFoto] = useState<string | undefined>()
@@ -77,11 +82,11 @@ function NieuweFles({ ga }: { ga: Ga }) {
   const [bericht, setBericht] = useState(voorbeeldBericht)
   const [form, setForm] = useState<Formulier | null>(null)
   const [twijfel, setTwijfel] = useState<Set<keyof Formulier>>(new Set())
-  const [soort, setSoort] = useState<'lijst' | 'veiling'>('lijst')
-  const [spraak, setSpraak] = useState(false)
+  const [voorstel, setVoorstel] = useState<{ prijs?: number; aantal?: number }>({})
   const [fout, setFout] = useState<string | null>(null)
-  const [klaarGezet, setKlaarGezet] = useState<{ naam: string; kort: string; tekst: string; foto?: string; regel: string } | null>(null)
-  const dag = weekdag(lijst.begin)
+  const [kaart, setKaart] = useState<Wijnkaart | null>(null)
+  const [zetten, setZetten] = useState(false)
+  const [gezet, setGezet] = useState<string | null>(null)
 
   // Een gekozen foto blijft alleen in deze browser. Ruim het tijdelijke adres op als hij vervangen wordt.
   useEffect(() => () => {
@@ -115,17 +120,12 @@ function NieuweFles({ ga }: { ga: Ga }) {
       kleur: etiket?.kleur ?? '',
       land: etiket?.land ?? '',
       volheid: KENMERKEN ? etiket?.volheid ?? '' : '',
-      prijs: h?.prijs ? bedrag(h.prijs) : '',
-      aantal: h?.aantal ? String(h.aantal) : '',
       tekst: h?.tekst ?? '',
       spijs: '',
       drinken: '',
-      startbod: '',
-      verhoging: '10',
-      hamer: naarInvoer(veilingVanAvond(staat)?.eindtijd ?? plus(lijst.begin, 90 * 60_000)),
-      herkomst: '',
-      bewaring: '',
     })
+    // Prijs en aantal uit het bericht gaan mee als voorstel als Marc de fles op een avond zet.
+    setVoorstel({ prijs: h?.prijs ?? undefined, aantal: h?.aantal ?? undefined })
     // Het jaar op het etiket en in het bericht verschillen vaak: dat vraagt de app na. Kleur, land en licht tot
     // vol stelt het model voor; Marc kijkt ze na.
     const voorgesteld: (keyof Formulier)[] = etiket ? ['kleur', 'land', ...(KENMERKEN ? ['volheid' as const] : [])] : []
@@ -157,68 +157,34 @@ function NieuweFles({ ga }: { ga: Ga }) {
     setStap('foto')
     setForm(null)
     setFoto(undefined)
-    setSoort('lijst')
-    setSpraak(false)
+    setKaart(null)
+    setGezet(null)
     setFout(null)
   }
 
-  const naarSoort = () => {
+  /** POST /api/beheer/kaarten: de fles komt in de voorraad. */
+  const bewaar = () => {
     if (!form) return
     const jaargang = form.jaar ? Number(form.jaar) : undefined
     if (!form.naam.trim()) return setFout('Vul de naam van de wijn in.')
     if (jaargang !== undefined && !(Number.isInteger(jaargang) && jaargang > 1900 && jaargang < 2100)) return setFout('Het jaar klopt niet.')
-    setFout(null)
-    setStap('soort')
-  }
-
-  const opslaan = () => {
-    if (!form) return
-    const naam = [form.producent.trim(), form.naam.trim()].filter(Boolean).join(' ')
-    const jaargang = form.jaar ? Number(form.jaar) : undefined
-    if (soort === 'lijst') {
-      const aantal = Number(form.aantal)
-      const prijs = leesEuro(form.prijs)
-      if (lijst.status !== 'open') return setFout('De avond is gesloten. Zet de wijn klaar voor de volgende avond.')
-      if (!Number.isInteger(aantal) || aantal < 1) return setFout('Het aantal moet minstens 1 fles zijn.')
-      if (!prijs) return setFout('De prijs klopt niet. Schrijf hem als 10,50.')
-      const letter = herkenBericht(bericht).letter
-      dispatch({
-        type: 'nieuweWijn',
-        wijn: {
-          wijnId: `wijn-${Date.now()}`,
-          letter: letter && !lijst.wijnen.some((w) => w.letter === letter) ? letter : volgendeLetter(staat),
-          naam, korteNaam: form.naam.trim() || undefined, producent: form.producent.trim() || undefined, jaargang,
-          druif: form.druif.trim() || undefined, streek: form.streek.trim() || undefined,
-          kleur: form.kleur || undefined, land: form.land.trim() || undefined, volheid: (KENMERKEN && form.volheid) || undefined,
-          tekst: form.tekst.trim(), spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined, foto,
-          prijs, voorraad: aantal, partij: aantal, volgorde: lijst.wijnen.reduce((m, w) => Math.max(m, w.volgorde), 0) + 1,
-        },
-      })
-      setKlaarGezet({ naam: naamMetJaar({ naam, jaargang }), kort: form.naam.trim() || naam, tekst: form.tekst.trim(), foto, regel: `${euro(prijs)} / fles · ${aantal} flessen` })
-    } else {
-      const startbod = leesEuro(form.startbod)
-      const verhoging = leesEuro(form.verhoging)
-      const eindtijd = vanInvoer(form.hamer)
-      if (!startbod) return setFout('Het startbod klopt niet. Schrijf het als 250.')
-      if (!verhoging) return setFout('De minimale verhoging klopt niet.')
-      if (!eindtijd || eindtijd <= nuUtc()) return setFout('De hamer moet in de toekomst vallen.')
-      dispatch({
-        type: 'nieuweBieding',
-        bieding: {
-          wijnId: `bieding-${Date.now()}`, naam, jaargang, tekst: form.tekst.trim() || undefined, foto,
-          druif: form.druif.trim() || undefined, streek: form.streek.trim() || undefined,
-          spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined,
-          herkomst: form.herkomst.trim() || undefined, bewaring: form.bewaring.trim() || undefined,
-          startbod, minimaleVerhoging: verhoging, minimaalVolgendBod: startbod, eindtijd,
-          aantalBiedingen: 0, biedingStatus: 'open', mijnBodIsHoogste: false, biedlog: [],
-        },
-      })
-      setKlaarGezet({ naam: naamMetJaar({ naam, jaargang }), kort: form.naam.trim() || naam, tekst: form.tekst.trim(), foto, regel: `Veiling · startbod ${euro(startbod, { heel: true })}` })
+    const nieuw: Wijnkaart = {
+      kaartId: `kaart-${Date.now()}`,
+      naam: [form.producent.trim(), form.naam.trim()].filter(Boolean).join(' '),
+      korteNaam: form.naam.trim() || undefined, producent: form.producent.trim() || undefined, jaargang,
+      druif: form.druif.trim() || undefined, streek: form.streek.trim() || undefined,
+      kleur: form.kleur || undefined, land: form.land.trim() || undefined, volheid: (KENMERKEN && form.volheid) || undefined,
+      tekst: form.tekst.trim(), spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined, foto,
+      aangemaakt: nuUtc(),
     }
+    dispatch({ type: 'nieuweKaart', kaart: nieuw })
+    setKaart(nieuw)
     setFout(null)
     setStap('klaar')
     window.scrollTo(0, 0)
   }
+
+  const naarAvond = (id: string) => ga(id === staat.lijst.lijstId ? { scherm: 'beheer' } : { scherm: 'beheer', tab: 'plannen', lijstId: id })
 
   if (stap === 'foto') {
     return (
@@ -227,10 +193,10 @@ function NieuweFles({ ga }: { ga: Ga }) {
         <span className="camera-donker boven" aria-hidden />
         <span className="camera-donker onder" aria-hidden />
         <header className="camera-kop">
-          <button type="button" className="camera-knop" aria-label="Stop" onClick={() => ga({ scherm: 'beheer' })}><X size={22} aria-hidden /></button>
+          <button type="button" className="camera-knop" aria-label="Stop" onClick={() => (lijstId ? naarAvond(lijstId) : ga({ scherm: 'beheer', tab: 'voorraad' }))}><X size={22} aria-hidden /></button>
           <h1>
             <span>Nieuwe fles</span>
-            <small>Voor {dagDatum(lijst.begin).toLowerCase()}</small>
+            <small>{voorAvond ? `Voor ${voorAvond.wanneer.toLowerCase()}` : 'In de voorraad'}</small>
           </h1>
           <span className="camera-knop" aria-hidden><ZapOff size={20} /></span>
         </header>
@@ -270,255 +236,102 @@ function NieuweFles({ ga }: { ga: Ga }) {
     )
   }
 
-  if (stap === 'klaar' && klaarGezet) {
-    const rij = gesorteerd(lijst.wijnen).filter((w) => !w.opTafelSinds)
-    const veilingen = staat.biedingen.filter((b) => b.biedingStatus === 'open' && !b.geopend)
+  if (stap === 'klaar' && kaart) {
+    const kort = (kaart.korteNaam ?? kaart.naam).split(' ')[0]
+    const gezetOp = gezet ? avondKeuzes(staat).find((k) => k.lijstId === gezet) : undefined
     return (
       <>
         <main className="sectie" style={{ gap: 16, paddingTop: 28 }}>
           <h1 className="eventkop goud" style={{ fontSize: 'min(110px, 28vw)' }}>Klaar.</h1>
-          <p className="tekst">De {klaarGezet.kort.split(' ')[0]} staat klaar voor {dag}. Zo zien leden hem als jij hem op tafel zet:</p>
+          <p className="tekst">
+            {gezetOp ? `De ${kort} staat in de voorraad en klaar voor ${gezetOp.lopend ? 'deze avond' : gezetOp.wanneer.toLowerCase()}.` : `De ${kort} staat in de voorraad.`}
+          </p>
           <div className="klaar-kaart">
-            <Duim foto={klaarGezet.foto} breedte={72} hoogte={96} />
+            <Duim foto={kaart.foto} breedte={72} hoogte={96} />
             <div>
-              <p className="label goud" style={{ fontSize: 13 }}>Voor {dag}</p>
-              <strong>{klaarGezet.naam}</strong>
-              <span className="klaar-tekst">{klaarGezet.tekst}</span>
-              <span className="label" style={{ color: 'var(--ink)', fontSize: 13 }}>{klaarGezet.regel}</span>
+              <p className="label goud" style={{ fontSize: 13 }}>{gezetOp ? gezetOp.titel : 'Voorraad'}</p>
+              <strong>{naamMetJaar(kaart)}</strong>
+              <span className="klaar-tekst">{kaart.tekst}</span>
             </div>
-          </div>
-          <div className="beheer-blok-kop" style={{ marginTop: 6 }}>
-            <h2>Klaar voor {dag}</h2>
-            <span>{rij.length} {rij.length === 1 ? 'WIJN' : 'WIJNEN'} · {veilingen.length} {veilingen.length === 1 ? 'VEILING' : 'VEILINGEN'}</span>
-          </div>
-          <div className="klaar-rij">
-            {rij.map((w) => <Duim key={w.wijnId} foto={w.foto} breedte={44} hoogte={60} wit={w === rij.at(-1)} />)}
-            {veilingen.map((b) => <Duim key={b.wijnId} foto={b.foto} breedte={44} hoogte={60} goud />)}
           </div>
         </main>
         <div className="onderkant">
           <div className="hoofdknop-zone">
-            <Hoofdknop icoon={<Camera size={26} aria-hidden />} onClick={opnieuw}>Nog een fles</Hoofdknop>
-            <button type="button" className="tekstlink zonder-lijn gedempt midden" onClick={() => ga({ scherm: 'beheer' })}>Bekijk {dag} →</button>
+            {gezet ? (
+              <Hoofdknop onClick={() => naarAvond(gezet)}>{gezetOp?.lopend ? 'Naar de avond' : 'Terug naar de avond'}</Hoofdknop>
+            ) : (
+              <Hoofdknop onClick={() => setZetten(true)}>{voorAvond ? `Zet klaar voor ${voorAvond.lopend ? 'deze avond' : voorAvond.wanneer.toLowerCase()}` : 'Zet op een avond'}</Hoofdknop>
+            )}
+            <div className="beheer-links">
+              <button type="button" className="tekstlink zonder-lijn" onClick={opnieuw}><Camera size={18} aria-hidden /> Nog een fles</button>
+              <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => ga({ scherm: 'beheer', tab: 'voorraad' })}>Voorraad →</button>
+            </div>
           </div>
         </div>
+        {zetten && (
+          <KlaarzetPaneel
+            kaart={kaart}
+            lijstId={voorAvond?.lijstId}
+            voorstel={voorstel}
+            onKlaar={setGezet}
+            onSluit={() => setZetten(false)}
+          />
+        )}
       </>
     )
   }
 
   if (!form) return null
 
-  if (stap === 'na') {
-    return (
-      <>
-        <TerugLink titel="Opnieuw" onTerug={opnieuw} rechts={<span className="stap-teller">Stap 2 van 3</span>} />
-        <main>
-          <div className="na-kop">
-            <button type="button" className="na-foto" onClick={opnieuw} aria-label="Maak de foto opnieuw">
-              <Duim foto={foto} breedte={120} hoogte={160} />
-            </button>
-            <div>
-              <p className="label goud" style={{ fontSize: 13 }}>Voor {dag}</p>
-              <h1 className="na-titel">Nieuwe fles</h1>
-              <p className="tekst klein gedempt">{foto ? 'Foto gelukt. Tik op de foto om hem opnieuw te maken.' : 'Nog geen foto. Tik op het vak om er een te maken.'}</p>
-            </div>
-          </div>
-          <div className="herkend">
-            <div className="herkend-kop">
-              <span>Herkend</span>
-              <span>{foto ? 'Etiket + WhatsApp' : 'WhatsApp'}</span>
-            </div>
-            <Veld label="Producent" waarde={form.producent} onWijzig={zet('producent')} />
-            <Veld label="Naam" waarde={form.naam} onWijzig={zet('naam')} />
-            <Veld label="Jaar" waarde={form.jaar} onWijzig={zet('jaar')} invoer="numeric" twijfel={twijfel.has('jaar')} />
-            <Veld label="Druif · streek" waarde={[form.druif, form.streek].filter(Boolean).join(' · ')} onWijzig={(w) => { const [d = '', ...r] = w.split('·'); zet('druif')(d.trim()); zet('streek')(r.join('·').trim()) }} />
-            <Segmenten label="Kleur" opties={KLEUREN} gekozen={form.kleur} onKies={zet('kleur')} twijfel={twijfel.has('kleur')} />
-            <Veld label="Land" waarde={form.land} onWijzig={zet('land')} twijfel={twijfel.has('land')} />
-            {KENMERKEN && <Segmenten label="Licht tot vol" opties={VOLHEDEN} gekozen={form.volheid} onKies={zet('volheid')} twijfel={twijfel.has('volheid')} />}
-            <Veld label="Prijs per fles" waarde={form.prijs} onWijzig={zet('prijs')} invoer="decimal" voor="€" />
-            <Veld label="Aantal" waarde={form.aantal} onWijzig={zet('aantal')} invoer="numeric" na="flessen" />
-          </div>
-          <section className="sectie">
-            <div className="beheer-blok-kop">
-              <h2>Jouw tekst</h2>
-              <span>Uit je bericht</span>
-            </div>
-            <label className="sr" htmlFor="tekst">Jouw tekst</label>
-            <textarea id="tekst" className="invoer-groot wit" value={form.tekst} onChange={(e) => zet('tekst')(e.target.value)} />
-            <div className="twee-kolommen" style={{ gap: 10 }}>
-              <label className="vak-veld"><span>Erbij</span><input value={form.spijs} placeholder="Wat eet je erbij?" onChange={(e) => zet('spijs')(e.target.value)} /></label>
-              <label className="vak-veld"><span>Drinken</span><input value={form.drinken} placeholder="Nu tot …" onChange={(e) => zet('drinken')(e.target.value)} /></label>
-            </div>
-            <p className="tekst klein gedempt">Herkomst en bewaring vult de app nooit zelf in.</p>
-          </section>
-          <div style={{ height: 16 }} />
-        </main>
-        <div className="onderkant">
-          <div className="hoofdknop-zone">
-            {fout && <p className="fout" role="alert" style={{ marginBottom: 10 }}>{fout}</p>}
-            <Hoofdknop onClick={naarSoort}>Klopt, verder</Hoofdknop>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  const opTafelNa = gesorteerd(lijst.wijnen).at(-1)
-  const plek = ['eerste', 'tweede', 'derde', 'vierde', 'vijfde', 'zesde', 'zevende', 'achtste'][lijst.wijnen.length] ?? `${lijst.wijnen.length + 1}e`
   return (
     <>
-      <TerugLink titel="Terug" onTerug={() => setStap('na')} rechts={<span className="stap-teller">Stap 3 van 3</span>} />
+      <TerugLink titel="Opnieuw" onTerug={opnieuw} rechts={<span className="stap-teller">Stap 2 van 2</span>} />
       <main>
-        <div className="soort-kop">
-          <Duim foto={foto} breedte={56} hoogte={76} />
-          <h1>{naamMetJaar({ naam: [form.producent, form.naam].filter(Boolean).join(' '), jaargang: form.jaar ? Number(form.jaar) : undefined })}{soort === 'veiling' ? ' · 1 fles' : ''}</h1>
-        </div>
-        <div className="sectie" style={{ paddingTop: 8 }}>
-          <Keuze
-            label="Lijst of veiling"
-            gekozen={soort}
-            onKies={(id) => setSoort(id as 'lijst' | 'veiling')}
-            opties={[
-              { id: 'lijst', woord: 'Lijst', zin: 'Vaste prijs. Wie het eerst is…' },
-              { id: 'veiling', woord: 'Veiling', zin: 'Eén of enkele flessen. De hamer beslist.' },
-            ]}
-          />
-        </div>
-        {soort === 'lijst' ? (
-          <div className="rij-velden">
-            <RijVeld label="Prijs per fles" waarde={form.prijs} onWijzig={zet('prijs')} invoer="decimal" voor="€" groot />
-            <RijVeld label="Aantal flessen" waarde={form.aantal} onWijzig={zet('aantal')} invoer="numeric" groot />
-            <div className="rij-veld">
-              <span>Op tafel<small>Als {plek} wijn{opTafelNa ? `, na de ${roepNaam(opTafelNa).toLowerCase().replace(/^./, (c) => c.toUpperCase())}` : ''}</small></span>
-              <strong>{dagDatum(lijst.begin)}</strong>
-            </div>
+        <div className="na-kop">
+          <button type="button" className="na-foto" onClick={opnieuw} aria-label="Maak de foto opnieuw">
+            <Duim foto={foto} breedte={120} hoogte={160} />
+          </button>
+          <div>
+            <p className="label goud" style={{ fontSize: 13 }}>{voorAvond ? `Voor ${voorAvond.wanneer.toLowerCase()}` : 'Voor de voorraad'}</p>
+            <h1 className="na-titel">Nieuwe fles</h1>
+            <p className="tekst klein gedempt">{foto ? 'Foto gelukt. Tik op de foto om hem opnieuw te maken.' : 'Nog geen foto. Tik op het vak om er een te maken.'}</p>
           </div>
-        ) : (
-          <>
-            <div className="rij-velden">
-              <h2 className="rij-velden-kop">Bieden</h2>
-              <RijVeld label="Startbod" waarde={form.startbod} onWijzig={zet('startbod')} invoer="decimal" voor="€" plaats="250" groot />
-              <RijVeld label="Minimale verhoging" waarde={form.verhoging} onWijzig={zet('verhoging')} invoer="decimal" voor="€" />
-              <label className="rij-veld">
-                <span>Hamer<small>Veiling start om {tijd(lijst.veilingBegin)}</small></span>
-                <input type="datetime-local" value={form.hamer} onChange={(e) => zet('hamer')(e.target.value)} />
-              </label>
-            </div>
-            <div className="rij-velden">
-              <h2 className="rij-velden-kop">Alleen van jou</h2>
-              <RijVeld label="Herkomst" waarde={form.herkomst} onWijzig={zet('herkomst')} plaats="Waar komt hij vandaan?" />
-              <RijVeld label="Bewaring" waarde={form.bewaring} onWijzig={zet('bewaring')} plaats="Hoe lag hij?" />
-              <button type="button" className={spraak ? 'spraak-opname aan' : 'spraak-opname'} aria-pressed={spraak} onClick={() => setSpraak((x) => !x)}>
-                <span className="mic" aria-hidden><Mic size={26} /></span>
-                <span>
-                  <strong>{spraak ? 'Opgenomen · 0:30' : 'Vertel over deze fles'}</strong>
-                  <span>Houd ingedrukt · max. 30 seconden. Leden horen jou, niet een tekst.</span>
-                </span>
-              </button>
-              <p className="uitleg-voorbeeld">Voorbeeld: er wordt niets opgenomen.</p>
-            </div>
-          </>
-        )}
+        </div>
+        <div className="herkend">
+          <div className="herkend-kop">
+            <span>Herkend</span>
+            <span>{foto ? 'Etiket + WhatsApp' : 'WhatsApp'}</span>
+          </div>
+          <Veld label="Producent" waarde={form.producent} onWijzig={zet('producent')} />
+          <Veld label="Naam" waarde={form.naam} onWijzig={zet('naam')} />
+          <Veld label="Jaar" waarde={form.jaar} onWijzig={zet('jaar')} invoer="numeric" twijfel={twijfel.has('jaar')} />
+          <Veld label="Druif · streek" waarde={[form.druif, form.streek].filter(Boolean).join(' · ')} onWijzig={(w) => { const [d = '', ...r] = w.split('·'); zet('druif')(d.trim()); zet('streek')(r.join('·').trim()) }} />
+          <Segmenten label="Kleur" opties={KLEUREN} gekozen={form.kleur} onKies={zet('kleur')} twijfel={twijfel.has('kleur')} />
+          <Veld label="Land" waarde={form.land} onWijzig={zet('land')} twijfel={twijfel.has('land')} />
+          {KENMERKEN && <Segmenten label="Licht tot vol" opties={VOLHEDEN} gekozen={form.volheid} onKies={zet('volheid')} twijfel={twijfel.has('volheid')} />}
+        </div>
+        <section className="sectie">
+          <div className="beheer-blok-kop">
+            <h2>Jouw tekst</h2>
+            <span>Uit je bericht</span>
+          </div>
+          <label className="sr" htmlFor="tekst">Jouw tekst</label>
+          <textarea id="tekst" className="invoer-groot wit" value={form.tekst} onChange={(e) => zet('tekst')(e.target.value)} />
+          <div className="twee-kolommen" style={{ gap: 10 }}>
+            <label className="vak-veld"><span>Erbij</span><input value={form.spijs} placeholder="Wat eet je erbij?" onChange={(e) => zet('spijs')(e.target.value)} /></label>
+            <label className="vak-veld"><span>Drinken</span><input value={form.drinken} placeholder="Nu tot …" onChange={(e) => zet('drinken')(e.target.value)} /></label>
+          </div>
+          <p className="tekst klein gedempt">Prijs en aantal kies je als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.</p>
+        </section>
         <div style={{ height: 16 }} />
       </main>
       <div className="onderkant">
         <div className="hoofdknop-zone">
           {fout && <p className="fout" role="alert" style={{ marginBottom: 10 }}>{fout}</p>}
-          <Hoofdknop onClick={opslaan}>Zet klaar voor {dag}</Hoofdknop>
+          <Hoofdknop onClick={bewaar}>Bewaar in de voorraad</Hoofdknop>
         </div>
       </div>
     </>
-  )
-}
-
-/** Een herkend veld op wit papier: label links, de waarde rechts, met een potlood. */
-function Veld({ label, waarde, onWijzig, invoer, voor, na, twijfel = false }: {
-  label: string
-  waarde: string
-  onWijzig: (w: string) => void
-  invoer?: 'numeric' | 'decimal'
-  voor?: string
-  na?: string
-  twijfel?: boolean
-}) {
-  return (
-    <div className={twijfel ? 'veld twijfel' : 'veld'}>
-      <span>{label}{twijfel && <small>Klopt dit?</small>}</span>
-      <label>
-        {voor && <b>{voor}</b>}
-        <input aria-label={label} value={waarde} inputMode={invoer} enterKeyHint="done" onChange={(e) => onWijzig(e.target.value)} />
-        {na && waarde && <b>{na}</b>}
-        <Pencil size={16} aria-hidden />
-      </label>
-    </div>
-  )
-}
-
-/**
- * Een keuze uit een paar woorden op het nakijkscherm, zoals de kleur of licht tot vol. Werkt als een
- * radiogroep: tikken, of de pijltjestoetsen zoals bij Keuze.
- */
-function Segmenten<T extends string>({ label, opties, gekozen, onKies, twijfel = false }: {
-  label: string
-  opties: T[]
-  gekozen: T | ''
-  onKies: (w: T) => void
-  twijfel?: boolean
-}) {
-  const toets = (e: KeyboardEvent<HTMLDivElement>) => {
-    const richting = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-    if (!richting) return
-    e.preventDefault()
-    const nu = opties.indexOf(gekozen as T)
-    const volgende = opties[nu < 0 ? (richting > 0 ? 0 : opties.length - 1) : (nu + richting + opties.length) % opties.length]
-    onKies(volgende)
-    e.currentTarget.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(volgende)}"]`)?.focus()
-  }
-  return (
-    <div className={twijfel ? 'veld segment-veld twijfel' : 'veld segment-veld'}>
-      <span>{label}{twijfel && <small>Klopt dit?</small>}</span>
-      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- de focus gaat naar de gekozen optie (roving tabindex) */}
-      <div className="segmenten" role="radiogroup" aria-label={label} onKeyDown={toets}>
-        {opties.map((o, i) => {
-          const aan = o === gekozen
-          return (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              data-id={o}
-              aria-checked={aan}
-              tabIndex={aan || (!gekozen && i === 0) ? 0 : -1}
-              onClick={() => onKies(o)}
-            >
-              {o}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-/** Een veld op zwart, zoals bij lijst of veiling: label links, de waarde groot rechts. */
-function RijVeld({ label, waarde, onWijzig, invoer, voor, plaats, groot = false }: {
-  label: string
-  waarde: string
-  onWijzig: (w: string) => void
-  invoer?: 'numeric' | 'decimal'
-  voor?: string
-  plaats?: string
-  groot?: boolean
-}) {
-  return (
-    <label className={groot ? 'rij-veld groot' : 'rij-veld'}>
-      <span>{label}</span>
-      <span className="rij-veld-waarde">
-        {voor && <b>{voor}</b>}
-        <input value={waarde} inputMode={invoer} placeholder={plaats} enterKeyHint="done" onChange={(e) => onWijzig(e.target.value)} />
-        <Pencil size={16} aria-hidden />
-      </span>
-    </label>
   )
 }
 
@@ -538,6 +351,9 @@ function BeheerLive({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
   const [tekst, setTekst] = useState('')
   const [sluiten, setSluiten] = useState(false)
+  /** Het paneel om uit de voorraad klaar te zetten, of om een klaargezette wijn te wijzigen. */
+  const [paneel, setPaneel] = useState<{ wijn?: Wijn } | null>(null)
+  const kaartVoor = (w: Wijn): Wijnkaart => (w.kaartId && zoekKaart(staat, w.kaartId)) || kaartVan(w, w.kaartId ?? w.wijnId, '')
   const { lijst } = staat
   const t = tellers(staat)
   const klaarstaand = klaar(staat)
@@ -564,6 +380,7 @@ function BeheerLive({ ga }: { ga: Ga }) {
   return (
     <>
       <LiveBalk marc tekst={balk} rechts={live ? `${voorbeeldLedenBinnen} LEDEN BINNEN` : undefined} />
+      <BeheerMenu ga={ga} huidig="avond" />
       <main>
         <div className="masthead" style={{ paddingTop: 16 }}>
           <h1>
@@ -586,10 +403,14 @@ function BeheerLive({ ga }: { ga: Ga }) {
                 <strong>{naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang })}</strong>
                 <span>{w.partij ?? w.voorraad} flessen · {euro(w.prijs)} · {w.foto ? 'tekst en foto klaar' : 'nog geen foto'}</span>
               </div>
-              <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => ga({ scherm: 'beheer', tab: 'nieuw' })}>Bewerk</button>
+              <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => setPaneel({ wijn: w })}>Wijzig</button>
             </div>
           ))}
-          <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'beheer', tab: 'nieuw' })}>+ Nieuwe fles</button>
+          {avondLoopt(staat) ? (
+            <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => setPaneel({})}>+ Uit de voorraad</button>
+          ) : (
+            <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'beheer', tab: 'plannen' })}>Plan de volgende avond →</button>
+          )}
         </BeheerBlok>
 
         <BeheerBlok titel="Op tafel" rechts={`${opDeTafel.length} ${opDeTafel.length === 1 ? 'WIJN' : 'WIJNEN'}`}>
@@ -661,24 +482,21 @@ function BeheerLive({ ga }: { ga: Ga }) {
             {live && volgende && (
               <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => setSluiten(true)}>Sluit de avond</button>
             )}
-            <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => ga({ scherm: 'beheer', tab: 'afleveren' })}>Afleveren →</button>
           </div>
         </div>
       </div>
       {sluiten && <SluitBevestiging onSluit={() => setSluiten(false)} />}
+      {paneel && (
+        <KlaarzetPaneel
+          lijstId={lijst.lijstId}
+          wijn={paneel.wijn}
+          kaart={paneel.wijn ? kaartVoor(paneel.wijn) : undefined}
+          alleenLijst={Boolean(paneel.wijn)}
+          onNieuweFles={() => ga({ scherm: 'beheer', tab: 'nieuw', lijstId: lijst.lijstId })}
+          onSluit={() => setPaneel(null)}
+        />
+      )}
     </>
-  )
-}
-
-function BeheerBlok({ titel, rechts, children }: { titel: string; rechts?: string; children: ReactNode }) {
-  return (
-    <section className="beheer-blok">
-      <div className="beheer-blok-kop">
-        <h2>{titel}</h2>
-        {rechts && <span>{rechts}</span>}
-      </div>
-      {children}
-    </section>
   )
 }
 
@@ -726,10 +544,8 @@ function Afleveren({ ga }: { ga: Ga }) {
 
   return (
     <>
-      <Kop
-        sub="Beheer"
-        rechts={<button type="button" className="tekstlink zonder-lijn" onClick={() => ga({ scherm: 'beheer', tab: 'nieuw' })}>+ Nieuwe fles</button>}
-      />
+      <Kop sub="Beheer" rechts={<span />} />
+      <BeheerMenu ga={ga} huidig="afleveren" />
       <main>
         <div className="masthead">
           <h1 className="groot" style={{ fontSize: 'min(88px, 22vw)' }}>Afleveren</h1>
@@ -772,9 +588,6 @@ function Afleveren({ ga }: { ga: Ga }) {
               Laat weten: ik ben onderweg
             </Hoofdknop>
           )}
-          <div className="beheer-links">
-            <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => ga({ scherm: 'beheer' })}>← De avond</button>
-          </div>
         </div>
       </div>
     </>
@@ -924,16 +737,3 @@ export function Namens({ ga }: { ga: Ga }) {
     </>
   )
 }
-
-function Stap({ nummer, titel, children }: { nummer: string; titel: string; children: ReactNode }) {
-  return (
-    <section className="beheer-stap">
-      <div className="beheer-stap-kop">
-        <span className="stap-nummer" aria-hidden>{nummer}</span>
-        <h2>{titel}</h2>
-      </div>
-      {children}
-    </section>
-  )
-}
-

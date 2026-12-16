@@ -47,6 +47,8 @@ Eén woord per ding. In schermteksten en in dit plan staat het woord voor leden;
 | Avond | Wat leden meemaken: aankondiging, de avond zelf met de lijst en de veiling, en de terugblik | `lijsten`, één rij per avond |
 | Aanbod | De startpagina van een lid. Toont de aankondiging, de avond of de terugblik, afhankelijk van de status van de avond | – |
 | De lijst | De wijnen van een avond tegen vaste prijs | `wijnen` met `soort` `vast` |
+| Voorraad, wijnkaart | Marcs kaartenbak: elke wijn die hij invoerde, met foto, naam, tekst en kenmerken, los van een avond. Geen prijs of aantal; die horen bij de avond. Een kaart klaarzetten maakt er een wijn op die avond van | `wijnkaarten` |
+| Concept | Een avond die Marc nog plant. Leden zien hem niet. Er mogen meerdere concepten zijn | `status` `concept` |
 | Op tafel | Een wijn die Marc op tafel zette, is te koop en staat in de feed. Daarvoor staat hij klaar en is hij niet te koop | `opTafelSinds` |
 | Feed | Wat er tijdens de avond gebeurt: wijnen op tafel, berichten van Marc, gebeurtenissen zonder namen | `feed` |
 | Veiling | Eén bijzondere fles aan het eind van de avond, met een eindtijd. De zaal is het scherm van de veiling | `wijnen` met `soort` `bieding` |
@@ -123,11 +125,11 @@ Vóór de eerste uitnodiging aan een lid (week 8):
 
 ## Scope
 
-Leden hebben één startpagina, het aanbod, zonder tabbalk. Marc heeft zes beheerschermen. Alles wat handel tussen leden raakt, blijft erbuiten.
+Leden hebben één startpagina, het aanbod, zonder tabbalk. Marc heeft acht beheerschermen, met een vast menu: De avond, Voorraad, Plannen, Afleveren. Alles wat handel tussen leden raakt, blijft erbuiten.
 
 | Onderdeel | In de pilot | Niet in de pilot |
 | --- | --- | --- |
-| De avond | Aankondiging met Marcs bericht en wat er op tafel komt. Op de begintijd een live feed: wijnen op tafel, berichten van Marc, gebeurtenissen zonder namen. Na afloop een terugblik | Een agenda met meerdere avonden tegelijk |
+| De avond | Aankondiging met Marcs bericht en wat er op tafel komt. Op de begintijd een live feed: wijnen op tafel, berichten van Marc, gebeurtenissen zonder namen. Na afloop een terugblik | Een agenda met meerdere avonden tegelijk. Marc mag wel meerdere avonden in voorbereiding hebben; leden zien alleen de aangekondigde |
 | De lijst | Wijnen van Marc tegen vaste prijs, met voorraad per wijn. Meerdere wijnen in één bon. Bijbestellen kan tot de avond sluit, als een nieuwe bon met een eigen betaling | Staffelkorting, abonnement. Markeren op smaak en een melding op maat (roadmap onderwerp 16) |
 | De veiling | Eén bijzondere fles per avond, met eindtijd en biedlog. Het hoogste bod wint | Flessen van leden, prijsvergelijking, een maximaal bod (roadmap onderwerp 6) |
 | Advies | Bij elke wijn Marcs tekst. Marc schrijft hem zelf, neemt hem over uit zijn WhatsApp-bericht, of kiest uit drie voorstellen die de app maakt uit zijn steekwoorden en het etiket. "Wat eet je erbij" en "wanneer drinken" mogen leeg blijven. Bij een veiling ook herkomst, bewaring en een spraakbericht | Algemeen wijnadvies los van het aanbod. Een tekst uit een spraakbericht, en voorstellen die leren van Marcs eerdere teksten (roadmap onderwerp 1) |
@@ -138,7 +140,7 @@ Leden hebben één startpagina, het aanbod, zonder tabbalk. Marc heeft zes behee
 | Contact | Knop "Vraag Marc", naar WhatsApp met de wijn ingevuld | Chat in de app, een bot, een boekingssysteem voor diners |
 | Meldingen | Nieuwe avond aangekondigd, de avond begint (voor wie "herinner mij" koos), één herinnering "nog beschikbaar" vóór het sluiten, de veiling begint, overboden, gewonnen. Een betaallink bij een bon namens een lid, en één herinnering om te betalen bij een bon namens een lid of een gewonnen fles. "Ik ben onderweg" aan wie Marc gaat brengen. Bij elke melding legt de app vast wanneer hij verstuurd is en hoeveel leden erop tikten | Marketingberichten en geplande campagnes (roadmap onderwerp 3) |
 | Toegang | Alleen op uitnodiging van Marc. Inloggen met een code per e-mail. Een passkey ("Face ID") komt pas met een eigen domein: zie [roadmap, onderwerp 22](docs/roadmap.md) | Open aanmelding |
-| Beheer | Zes schermen. De avond: wijnen op tafel zetten, iets tegen de tafel zeggen, de veiling eerder starten, het overzicht "nog beschikbaar" met één tik in WhatsApp delen en de avond sluiten, met tellers. Nieuwe fles: fotograferen, het etiket en het WhatsApp-bericht laten herkennen, nakijken, steekwoorden geven en een tekstvoorstel kiezen, en kiezen tussen lijst en veiling. Afleveren: wat Marc brengt en wat er gehaald wordt, afvinken, een betaallink sturen en laten weten dat hij onderweg is. Leden: uitnodigen, het afleveradres bijhouden en een lid verwijderen. Een avond plannen, met brengen en halen. Namens een lid: een bon invoeren met letters en aantallen | Boekhouding, facturen |
+| Beheer | Acht schermen. De avond: wijnen op tafel zetten, iets tegen de tafel zeggen, de veiling eerder starten, het overzicht "nog beschikbaar" met één tik in WhatsApp delen en de avond sluiten, met tellers. Nieuwe fles: fotograferen, het etiket en het WhatsApp-bericht laten herkennen, nakijken, steekwoorden geven en een tekstvoorstel kiezen, waarna de fles in de voorraad staat. Voorraad: alle wijnkaarten, zoeken en een kaart op een avond zetten, met prijs en aantal, of als veiling. Een avond plannen in vier stappen: gegevens met brengen en halen, wijnen uit de voorraad, volgorde en veiling, controleren en aankondigen. Afleveren: wat Marc brengt en wat er gehaald wordt, afvinken, een betaallink sturen en laten weten dat hij onderweg is. Leden: uitnodigen, het afleveradres bijhouden en een lid verwijderen. Namens een lid: een bon invoeren met letters en aantallen | Boekhouding, facturen |
 
 De stijl volgt marckookt.com: de avond op één scherm, een bijzondere fles met een grote foto, korte tekst in de je-vorm.
 
@@ -221,9 +223,10 @@ Het lid heeft één startpagina, het aanbod: de aankondiging vóór de avond, de
 | Je bestellingen | Nog niet | Je bonnen op de lopende avond en de fles die je won, met brengen of halen en de status: betaal vóór een tijd, betaald, gebracht of opgehaald. Is er niets besteld, dan staat dat er, met een link naar het aanbod | Naar het aanbod. Een bon die nog open is, heeft zelf een betaalknop |
 | Marc | Nog niet in V4; V3 13 | Zijn foto, een korte tekst, voorwaarden en privacy. Bereikbaar via een link onderaan het aanbod | Vraag Marc |
 | Beheer: de avond (`/beheer`) | V4 20 | Wijnen op tafel zetten, iets tegen de tafel zeggen met snelle zinnen, de veiling eerder starten, "nog beschikbaar" delen en de avond sluiten, met tellers: flessen, bonnen en betaald bedrag. Het delen van "nog beschikbaar" is nog niet getekend | Zet de volgende wijn op tafel, daarna Sluit de avond |
-| Beheer: nieuwe fles (`/beheer/nieuw`) | V4 15 tot en met 19 | Fotograferen of de WhatsApp-tekst plakken, nakijken wat de app herkende, lijst of veiling, en klaar. Steekwoorden geven en een tekstvoorstel kiezen hoort bij nakijken (16) en is nog niet getekend | Zet klaar voor de avond |
+| Beheer: voorraad (`/beheer/voorraad`) | Nog niet | Alle wijnkaarten, zoeken, "Niet gepland". Per kaart: bekijken, wijzigen en op een avond zetten | Nieuwe fles |
+| Beheer: nieuwe fles (`/beheer/nieuw`) | V4 15 tot en met 19 | Fotograferen of de WhatsApp-tekst plakken, nakijken wat de app herkende, en de fles staat in de voorraad. Daarna kan Marc hem op een avond zetten: welke avond, lijst of veiling, prijs en aantal. Prijs en aantal uit het bericht staan dan al ingevuld. Steekwoorden geven en een tekstvoorstel kiezen hoort bij nakijken (16) en is nog niet getekend | Zet klaar voor de avond |
 | Beheer: afleveren (`/beheer/afleveren`) | V4 21 | Brengen, halen en klaar, een betaallink sturen en "laat weten: ik ben onderweg". Bovenaan "Vraagt aandacht" met de signalen, en een paneel met de tijdlijn van een bestelling: nog niet getekend | Laat weten: ik ben onderweg |
-| Beheer: een avond plannen | Nog niet | Titel, aankondiging, datum, begin- en eindtijd, de momenten van brengen en halen, en Aankondigen | Kondig aan |
+| Beheer: plannen (`/beheer/plannen`) | Nog niet | De avond die loopt en de avonden in voorbereiding. Een concept in vier stappen: titel, aankondiging, begin- en eindtijd en de momenten van brengen en halen; wijnen uit de voorraad met prijs en aantal; volgorde en veiling; controleren, met wat nog ontbreekt | Kondig aan |
 | Beheer: leden | Nog niet | Uitnodigen met naam en e-mail, en bevestigen dat het lid 18 jaar of ouder is. Het afleveradres bijhouden, en een lid verwijderen | Nodig uit |
 | Beheer: namens een lid | Nog niet in V4 | Een lid kiezen, letters en aantallen zoals "C2 D2", brengen of halen | Voer in |
 
@@ -456,7 +459,8 @@ Twaalf tabellen in DynamoDB, met betalen naar gebruik. Je bestellingen en de ter
 | --- | --- | --- |
 | `leden` | `lidId` (uit Cognito) | naam, e-mail, telefoon, afleveradres (straat met huisnummer, postcode, plaats; alleen voor wie wil dat Marc brengt), brengen of halen als voorkeur, datum 18+-bevestiging, meldingsabonnementen, de avonden waarvoor het lid "herinner mij" koos |
 | `lijsten` | `lijstId` | één avond: titel, aankondiging, status (`concept`, `aangekondigd`, `open`, `gesloten`), begintijd en eindtijd, levering: brengen (van en tot) en halen (van, tot en waar), of één van de twee |
-| `wijnen` | `wijnId` | naam, korte naam, producent, jaargang, streek, kleur, land, soort (`vast` of `bieding`), tekst, waar de tekst vandaan komt, foto, de avond, op tafel sinds. Optioneel: druif, spijs, drinken. Bij vaste prijs: letter, prijs, voorraad, partij, op sinds. Bij een veiling: startbod, minimale verhoging, begin van de veiling, eindtijd, herkomst, bewaring, spraakbericht, hoogste bod, hoogste bieder |
+| `wijnkaarten` | `kaartId` | Marcs voorraad: naam, korte naam, producent, jaargang, streek, kleur, land, tekst, foto. Optioneel: druif, spijs, drinken. Geen prijs, aantal of avond |
+| `wijnen` | `wijnId` | de kaart waar hij van komt, naam, korte naam, producent, jaargang, streek, kleur, land, soort (`vast` of `bieding`), tekst, waar de tekst vandaan komt, foto, de avond, op tafel sinds. Optioneel: druif, spijs, drinken. Bij vaste prijs: letter, prijs, voorraad, partij, op sinds. Bij een veiling: startbod, minimale verhoging, begin van de veiling, eindtijd, herkomst, bewaring, spraakbericht, hoogste bod, hoogste bieder |
 | `biedingen` | `wijnId` + tijdstip en lid | lid, bedrag, bijnaam in deze veiling, of het bod de eindtijd verlengde |
 | `bestellingen` | `bestellingId` | lid, soort (`lijst`, `namens`, `bieding`), avond, regels (wijn, naam, aantal, prijs), totaal, status (`open`, `betaald`, `verlopen`, `terugbetaald`), betalen vóór, levering, afgeleverd, ingevoerd door. Het adres staat niet op de bestelling |
 | `betalingen` | nummer van de Mollie-betaling | de bestelling waar hij bij hoort. Een betaling hoort bij precies één bestelling |

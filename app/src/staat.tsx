@@ -11,7 +11,7 @@
 // De schermen bestellen en bieden via de gegevensbron (bron.ts, useBron); de bron roept de voorbeeldserver
 // aan en schrijft het resultaat terug met de actie `server`.
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import type { Bestelling, LeverSoort, Wijn } from './types'
+import type { Bestelling, Levering, LeverSoort, Wijn, Wijnkaart } from './types'
 import { euro, tijd } from './opmaak'
 import { nieuweEindtijd, plus, VERLENGING } from './regels'
 import { voorbeeldBerichten, voorbeeldBestellingen } from './voorbeeld'
@@ -19,7 +19,7 @@ import * as server from './voorbeeldserver'
 import {
   beginServer, eersteWoord, heleMinuut, iso, LID, lopendeVeiling, MINUUT, metFeed, openZaal,
   SERVER_VELDEN, UUR, VEILING_DUUR, VEILING_NA_BEGIN, zoekBieding, zoekWijn,
-  type BiedingStaat, type Melding, type ServerStaat, type Uitvoer,
+  type BiedingStaat, type Melding, type ServerStaat, type Uitvoer, type VeilingInvoer,
 } from './voorbeeldserver'
 import { bronNaConfig, kiesBron, laadConfig, maakApiBron, maakVoorbeeldBron, type Bron, type Config } from './bron'
 import type { Inloggen } from './inloggen'
@@ -28,12 +28,12 @@ import { SLEUTEL, type Sessie } from './api'
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
 export {
-  bonNummer, eersteWoord, korteNaam, LID, levermoment, levermomenten, lopendeVeiling, roepNaam, veilingVanAvond,
-  zoekBestelling, zoekBieding, zoekWijn,
+  avondLoopt, bonNummer, eersteWoord, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
+  redenenVoorConcept, roepNaam, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
 } from './voorbeeldserver'
-export type { BiedingStaat, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
+export type { BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
 
-const OPSLAG = 'wijnclub-voorbeeld-5'
+const OPSLAG = 'wijnclub-voorbeeld-6'
 /** De laatste twee minuten van een veiling: "eenmaal, andermaal". */
 export const LAATSTE_MINUTEN = VERLENGING
 
@@ -106,6 +106,18 @@ export type Actie =
   | { type: 'nieuweBieding'; bieding: BiedingStaat }
   | { type: 'wijzigLijst'; titel?: string; inleiding?: string; openTot?: string }
   | { type: 'afgeleverd'; bestellingId: string; ja: boolean; nu: string }
+  // De voorraad en een avond plannen
+  | { type: 'nieuweKaart'; kaart: Wijnkaart }
+  | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>> }
+  | { type: 'nieuwConcept'; lijstId: string; nu: string }
+  | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
+  | { type: 'verwijderConcept'; lijstId: string }
+  | { type: 'zetKlaar'; lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }
+  | ({ type: 'zetVeilingKlaar' } & VeilingInvoer)
+  | { type: 'haalVanAvond'; lijstId: string; wijnId: string }
+  | { type: 'verschuif'; lijstId: string; wijnId: string; richting: -1 | 1 }
+  | { type: 'wijzigKlaargezet'; lijstId: string; wijnId: string; prijs: number; aantal: number }
+  | { type: 'kondigAan'; lijstId: string; nu: string }
   // Proefacties van de voorbeeldbalk
   | { type: 'anderBiedt'; wijnId: string; nu: string }
   | { type: 'anderKooptOp'; wijnId: string; nu: string }
@@ -269,6 +281,9 @@ function lopendeAvond(s: Staat, nu: string): Staat {
     ...basis,
     ingelogd: s.ingelogd,
     instellingen: s.instellingen,
+    // Wat Marc in de voorraad en de concepten deed, blijft staan.
+    voorraad: s.voorraad,
+    concepten: s.concepten,
     herinnering: s.herinnering,
     lijst: {
       ...basis.lijst,
@@ -387,6 +402,35 @@ function stap(s: Staat, a: Actie): Staat {
     case 'afgeleverd':
       return server.afgeleverd(s, a.bestellingId, a.ja, a.nu)
 
+    // ---- De voorraad en een avond plannen ----
+    case 'nieuweKaart':
+      return server.nieuweKaart(s, a.kaart)
+    case 'wijzigKaart':
+      return server.wijzigKaart(s, a.kaartId, a.wijzig)
+    case 'nieuwConcept':
+      return server.nieuwConcept(s, a)
+    case 'wijzigConcept': {
+      const { type: _, lijstId, ...wijzig } = a
+      return server.wijzigConcept(s, lijstId, wijzig)
+    }
+    case 'verwijderConcept':
+      return server.verwijderConcept(s, a.lijstId)
+    case 'zetKlaar':
+      return server.zetKlaar(s, a)
+    case 'zetVeilingKlaar':
+      return server.zetVeilingKlaar(s, a)
+    case 'haalVanAvond':
+      return server.haalVanAvond(s, a.lijstId, a.wijnId)
+    case 'verschuif':
+      return server.verschuif(s, a.lijstId, a.wijnId, a.richting)
+    case 'wijzigKlaargezet':
+      return server.wijzigKlaargezet(s, a.lijstId, a.wijnId, a)
+    case 'kondigAan': {
+      const na = server.kondigAan(s, a.lijstId, a.nu)
+      // Een nieuwe avond: het mandje van de vorige gaat leeg.
+      return na === s ? s : { ...na, mandje: {} }
+    }
+
     // ---- Proefacties van de voorbeeldbalk ----
     case 'anderBiedt': {
       let na = openZaal(s, a.wijnId, a.nu)
@@ -459,7 +503,7 @@ function laad(): Staat {
     const ruw = window.sessionStorage.getItem(OPSLAG)
     if (ruw) {
       const s = JSON.parse(ruw) as Staat
-      if (s && s.versie === 4 && s.lijst && Array.isArray(s.bestellingen) && Array.isArray(s.feed)) {
+      if (s && s.versie === 4 && s.lijst && Array.isArray(s.bestellingen) && Array.isArray(s.feed) && Array.isArray(s.voorraad) && Array.isArray(s.concepten)) {
         return houdVeilingGaande({
           ...s,
           melding: null,
@@ -467,6 +511,10 @@ function laad(): Staat {
           instellingen: { ...STANDAARD_INSTELLINGEN, ...s.instellingen },
           lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map(zonderTijdelijkeFoto) },
           biedingen: s.biedingen.map(zonderTijdelijkeFoto),
+          voorraad: s.voorraad.map(zonderTijdelijkeFoto),
+          concepten: s.concepten.map((c) => ({
+            ...c, wijnen: c.wijnen.map(zonderTijdelijkeFoto), veiling: c.veiling && zonderTijdelijkeFoto(c.veiling),
+          })),
         }, iso(new Date()))
       }
     }

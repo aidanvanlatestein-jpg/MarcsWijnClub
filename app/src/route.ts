@@ -14,11 +14,14 @@ export type Route =
   | { scherm: 'gewonnen'; wijnId: string }
   | { scherm: 'mijn-bestelling' }
   | { scherm: 'marc' }
-  | { scherm: 'beheer'; tab?: BeheerTab }
+  | { scherm: 'beheer'; tab?: BeheerTab; lijstId?: string }
   | { scherm: 'namens' }
 
-/** Beheer in design-v4: een nieuwe fles klaarzetten, de avond presenteren, afleveren. */
-export const BEHEER_TABS = ['avond', 'nieuw', 'afleveren'] as const
+/**
+ * Beheer: de avond presenteren, de voorraad, een avond plannen, afleveren, en een nieuwe fles in de voorraad.
+ * Bij plannen en nieuw kan een avond in het adres staan: #/beheer/plannen/lijst-48, #/beheer/nieuw/lijst-48.
+ */
+export const BEHEER_TABS = ['avond', 'nieuw', 'afleveren', 'voorraad', 'plannen'] as const
 export type BeheerTab = (typeof BEHEER_TABS)[number]
 
 export type Ga = (route: Route) => void
@@ -54,7 +57,8 @@ export function leesRoute(hash: string): Route {
     if (b === 'wijn') return { scherm: 'beheer', tab: 'nieuw' }
     if (b === 'bestellingen') return { scherm: 'beheer', tab: 'afleveren' }
     const tab = BEHEER_TABS.find((t) => t === b)
-    return tab && tab !== 'avond' ? { scherm: 'beheer', tab } : { scherm: 'beheer' }
+    if (!tab || tab === 'avond') return { scherm: 'beheer' }
+    return c && (tab === 'plannen' || tab === 'nieuw') ? { scherm: 'beheer', tab, lijstId: c } : { scherm: 'beheer', tab }
   }
   return { scherm: 'aanbod' }
 }
@@ -76,7 +80,8 @@ export function adres(route: Route): string {
     case 'namens':
       return '#/beheer/namens'
     case 'beheer':
-      return route.tab && route.tab !== 'avond' ? `#/beheer/${route.tab}` : '#/beheer'
+      if (!route.tab || route.tab === 'avond') return '#/beheer'
+      return route.lijstId ? `#/beheer/${route.tab}/${encodeURIComponent(route.lijstId)}` : `#/beheer/${route.tab}`
     default:
       return `#/${route.scherm}`
   }
