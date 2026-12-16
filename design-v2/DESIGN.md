@@ -31,7 +31,7 @@ De app voelt als Marcs keuken, niet als een webwinkel.
 
 - **De lijst is een wijnkaart:** reusachtige letters per wijn (F, G, H, I), zoals Marc ze in WhatsApp nummert.
 - **Je kiest flessen, geen aantallen:** de voorraad staat als een rij flessen, en je tikt op de flessen die je wilt.
-- **Je bestelling is een keukenbon:** wit papier met een gekartelde rand en "tafel: Sanne".
+- **Je bestelling is een keukenbon:** wit papier met een gekartelde rand en "tafel: Lid 1".
 - **Een bijzondere fles is een poster** en **bieden is een ladder** van bedragen.
 - **Rustig:** geen badges, geen knipperende aftelklok, geen schaduwen en geen afgeronde hoeken. Contrast komt uit schaal (groot tegen klein) en uit wit tegen zwart.
 

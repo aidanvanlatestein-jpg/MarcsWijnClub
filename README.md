@@ -182,7 +182,7 @@ De pipeline draait in GitHub Actions. De workflows staan in `.github/workflows`.
 | `controles.yml` | Vanuit de andere workflows | ruff, pip-audit, mypy en pytest met de integratietests en de dekking van de functies (ondergrens 95%); npm audit, oxlint, vitest en het bouwen van de web-app; de browsertests in Chromium en WebKit; `cdk synth` voor test en productie. Raakt AWS niet |
 | `pull-request.yml` | Elke pull request naar `main` | De controles, en `cdk diff` tegen productie in de samenvatting. Een pull request uit een fork krijgt geen toegang tot AWS |
 | `test.yml` | Elke push naar `main` | De controles, uitrol van `Wijnclub-test-*` met de vlag `api_aan` aan (echt inloggen via Cognito), en de rooktest uit `tests/smoke` |
-| `productie.yml` | Elke tag die met `v` begint | De controles, jouw goedkeuring, uitrol van `Wijnclub-prod-*` en de rooktest. Bij een fout zet hij de vorige tag terug |
+| `productie.yml` | Elke tag die met `v` begint | Of de commit van de tag in `main` zit, de controles, jouw goedkeuring, uitrol van `Wijnclub-prod-*` en de rooktest. Bij een fout zet hij de vorige tag terug |
 | `wekelijks.yml` | Maandag 06:00 UTC | De controles, voor nieuw bekende kwetsbaarheden |
 
 GitHub logt via OIDC in op AWS met een tijdelijke rol. Er staan geen AWS-sleutels in GitHub. De rollen staan in de stack `Wijnclub-GitHub` (`infra/wijnclub_infra/github_stack.py`):
@@ -272,7 +272,7 @@ Wat je doet als er iets misgaat. Geen van deze stappen is geoefend; oefen ze in 
 cd infra && npx aws-cdk@2.1149.0 destroy "Wijnclub-test-*" --profile wijnclub -c omgeving=test -c afzender_email=naam@jouwdomein.nl
 ```
 
-In `prod` blijven de tabellen, de gebruikerspool en de bucket staan als je de stacks verwijdert, en de tabellen en de pool zijn beschermd tegen verwijderen. Wie productie echt opruimt, haalt die bescherming er per onderdeel af in de console en verwijdert ze daarna met de hand. Dat wist alle leden en bestellingen en is niet terug te draaien. `Wijnclub-GitHub` verwijder je als laatste; de `CDKToolkit`-stack laat je staan zolang een ander project hem gebruikt.
+In `prod` blijven de tabellen, de gebruikerspool en de bucket staan als je de stacks verwijdert, en de tabellen en de pool zijn beschermd tegen verwijderen. De stacks van `prod` en `Wijnclub-GitHub` hebben zelf ook beëindigingsbeveiliging: zet die per stack uit in de console van CloudFormation voordat je ze verwijdert. Wie productie echt opruimt, haalt die bescherming er per onderdeel af in de console en verwijdert ze daarna met de hand. Dat wist alle leden en bestellingen en is niet terug te draaien. `Wijnclub-GitHub` verwijder je als laatste; de `CDKToolkit`-stack laat je staan zolang een ander project hem gebruikt.
 
 ## Afspraken
 

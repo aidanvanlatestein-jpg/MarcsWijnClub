@@ -1,0 +1,35 @@
+# Dependabot (punt D1 in docs/beveiliging.md): wekelijks een pull request voor nieuwe versies.
+# cooldown: een nieuwe versie moet minstens twee weken oud zijn, zoals de tabel Afhankelijkheden in
+# hoofdstuk 7 van de bouwspecificatie vraagt. Dat geldt alleen voor versie-updates; een update voor een
+# bekende kwetsbaarheid komt meteen.
+version: 2
+updates:
+  # requirements-dev.txt in de root en infra/requirements.txt.
+  - package-ecosystem: pip
+    directories:
+      - "/"
+      - "/infra"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: "/app"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+
+  # De Actions in .github/workflows en .github/actions, op een commit-hash.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5

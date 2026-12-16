@@ -21,9 +21,27 @@ jobs:
   controles:
     uses: ./.github/workflows/controles.yml
 
+  # Punt A5 in docs/beveiliging.md: alleen een commit die al in main zit, gaat naar productie. Een tag op een losse
+  # commit stopt hier, nog vóór de vraag om goedkeuring.
+  op-main:
+    name: Staat de tag op main?
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Commit van de tag in main?
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::De commit van $GITHUB_REF_NAME ($GITHUB_SHA) staat niet in main. Zet een release-tag alleen op een commit uit main."
+            exit 1
+          fi
+
   uitrol:
     name: Uitrol en rooktest
-    needs: controles
+    needs: [controles, op-main]
     runs-on: ubuntu-24.04
     environment: productie
     permissions:

@@ -347,7 +347,7 @@ Bron: `app/src/schermen/Bieding.tsx` (`Veiling`, `Zaal`, `Biedlog`, `BiedKnoppen
 | Kop, voor schermlezers | andermaal | Eenmaal andermaal |
 | Voor schermlezers, rustig | Nog een minuut tot de hamer. | Eenmaal andermaal, bij 60 seconden |
 | Voor schermlezers, rustig | Nog dertig seconden tot de hamer. | Eenmaal andermaal, bij 30 seconden |
-| Toelichting | Een bod in de laatste twee minuten verlengt de veiling met twee minuten. De klok loopt rustig af, zonder knipperen. | Eenmaal andermaal |
+| Toelichting | Een bod in de laatste twee minuten verlengt de veiling met twee minuten. | Eenmaal andermaal |
 | Label boven de kop | `<tijd>` · Hamerslag | Hamerslag |
 | Kop, twee regels | Ver- / kocht. | Hamerslag, het lid won |
 | Tekst | De `<naam> <’jj>` is van jou: `<bedrag-heel>`. | Hamerslag, het lid won |
@@ -839,7 +839,6 @@ Niets hiervan is aangepast; de teksten hierboven staan zoals in de code.
 - `app/src/schermen/Bieding.tsx:87`, `app/src/schermen/Beheer.tsx:627`, `app/src/schermen/Aanbod.tsx:58`, `app/src/schermen/Beheer.tsx:569` en `app/src/schermen/Beheer.tsx:181`: geen enkelvoud. Bij één staat er 1 BIEDINGEN, 1 biedingen, 1 wijnen, 1 flessen. Elders in beheer is er wel een enkelvoud (WIJN, VEILING).
 - `app/src/schermen/Bieding.tsx:49`: een gesloten veiling toont VERKOCHT VOOR, ook als er niet geboden is; het bedrag eronder is dan het startbod.
 - `app/src/schermen/Bieding.tsx:45`: UIT MARCS KELDER staat vast in de herkomstregel van elke bijzondere fles. Het is een bewering over de fles die niet uit de gegevens komt.
-- `app/src/schermen/Bieding.tsx:320`: de tweede zin, De klok loopt rustig af, zonder knipperen., leest als een aantekening uit het ontwerp en niet als een tekst voor leden.
 - `app/src/schermen/Bieding.tsx:226`: De veiling van vanavond staat er ook als de instelling De veiling loopt altijd een veiling buiten de avond opent.
 - `app/src/schermen/Toestanden.tsx:64`: een vervallen bon zegt De flessen staan weer op tafel, ook bij een gewonnen fles; die gaat niet terug op tafel. Met een open avond volgt dan ook je kunt ze opnieuw kiezen.
 - `app/src/schermen/Toestanden.tsx:32-35`: de status `terugbetaald` uit `types.ts` heeft geen eigen kop of zin; zo'n bon toont Betalen. met de knop Terug naar het aanbod.

@@ -747,6 +747,8 @@ Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat 
   - De uitrol schrijft `config.json` naast de web-app: `{"regio", "userPoolId", "clientId", "api": "/api"}`. Dat zijn geen geheimen. Het prototype leest het bestand nog niet.
   - De stack geeft `Adres` terug, het adres van CloudFront. De workflows lezen dat uit `--outputs-file` voor de rooktest.
   - `app/dist/index.html` moet bestaan vóór `cdk synth`, `cdk diff`, `cdk bootstrap` en `cdk deploy`; anders stopt de stack met een melding. Bouw dus eerst de web-app.
+- **Beëindigingsbeveiliging** staat aan voor de vier stacks van `prod` en voor `Wijnclub-GitHub`, niet voor `test` (punt A7).
+- **cdk-nag.** `cdk synth` past de regels van `AwsSolutionsChecks` toe en faalt op een fout. Elke uitzondering staat met de reden in `wijnclub_infra/nag.py` (punt D3).
 - **Wijnclub-GitHub.** Een sessie duurt hoogstens 1 uur. De rollen mogen de rollen `deploy`, `file-publishing`, `image-publishing` en `lookup` van de CDK-bootstrap aannemen, met de standaardaanduiding `hnb659fds`. Een eigen bootstrap met `--qualifier` werkt pas als die aanduiding ook in `github_stack.py` staat.
 
 ### Afhankelijkheden
@@ -757,6 +759,7 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | --- | --- | --- |
 | `aws-cdk-lib` | 2.255.0 | Omgeving als code |
 | `constructs` | 10.6.0 | Hoort bij CDK |
+| `cdk-nag` | 2.38.2 | De regels van AwsSolutions bij `cdk synth` (punt D3 in [beveiliging.md](beveiliging.md)). Uitgebracht op 27 april 2026; PyPI meldde op 16 december 2026 geen bekende kwetsbaarheden en het pakket is niet verouderd verklaard. Versie 3 vraagt `aws-cdk-lib` 2.257.0 of hoger en Python 3.10; die komt mee met de volgende stap van CDK |
 | `aws-cdk` (npm, via `npx`) | 2.1149.0 | Het programma `cdk` |
 | `react`, `react-dom` | 19.3.1 | Web-app |
 | `vite` | 8.3.8 | Bouwen van de web-app. Sinds 16 december 2026: 8.3.0 tot en met 8.3.6 hebben een kritieke kwetsbaarheid in de ontwikkelserver (GHSA-p4f5-76q4-ffq7); 8.3.8 is uitgebracht op 11 november 2026 en heeft de fix |
@@ -781,6 +784,8 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | `boto3` | 1.44.6 (1.42.97 op Python 3.9) | Alleen lokaal, voor tests |
 
 Van de web-app is steeds de nieuwste versie gekozen die minstens twee weken oud was. `npm audit` meldde bij het vastleggen geen kwetsbaarheden.
+
+Dependabot (`.github/dependabot.yml`) stelt wekelijks nieuwe versies voor van de pakketten van pip, npm en de Actions, met een `cooldown` van 14 dagen: dezelfde regel van twee weken. Updates voor een bekende kwetsbaarheid komen meteen.
 
 Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat als Lambda-laag mee, vast met hashes en gecontroleerd met `pip-audit` in de pipeline.
 
@@ -921,7 +926,7 @@ Het prototype in `app/` volgt sinds 20 november 2026 `design-v4`. De browsertest
 | M7 | Deels | Inzoomen is niet geblokkeerd. Alle maten zijn vaste pixels; grote tekst is niet getest |
 | M8 | Deels | De app, de melding en het biedpaneel houden boven rekening met de inkeping, en de onderkant en de panelen onder met de veegbalk. Niet getest op een echte iPhone |
 | M9 | Deels | De terugknop sluit eerst een open paneel; getest in de browser. De ladder heeft `touch-action: none` en een paneel `overscroll-behavior: contain`, zodat vegen de pagina niet meeneemt. Het vegen zelf is niet op een echte telefoon getest |
-| M10 | Deels | Betaal werkt pas als brengen of halen gekozen is, en brengen of halen, het totaal en Betaal staan samen in beeld. Dubbel tikken op Betaal geeft in het prototype één bestelling (`test_dubbel_tikken_geeft_een_bestelling`). Een bod vraagt een bevestiging met het bedrag, en dubbel tikken op Bevestig geeft één bod (`test_het_bod_staat_in_de_stand`). In WebKit sluit de tweede tik van een dubbele tik op Betaal de nagebootste betaalpagina weer; de bestelling staat er dan, en de knop op de bon opent de betaalpagina opnieuw. Met de echte betaalpagina van Mollie opnieuw toetsen. De avond sluiten vraagt een bevestiging die zegt dat het niet terug te draaien is. Tegen de API is dubbel tikken nog niet te toetsen |
+| M10 | Deels | Betaal werkt pas als brengen of halen gekozen is, en brengen of halen, het totaal en Betaal staan samen in beeld. Dubbel tikken op Betaal geeft in het prototype één bestelling (`test_dubbel_tikken_geeft_een_bestelling`). Een bod vraagt een bevestiging met het bedrag, en dubbel tikken op Bevestig geeft één bod (`test_het_bod_staat_in_de_stand`). In WebKit sluit de tweede tik van een dubbele tik op Betaal de nagebootste betaalpagina weer; de bestelling staat er dan, en de knop op de bon opent de betaalpagina opnieuw. Met de echte betaalpagina van Mollie opnieuw toetsen. De avond sluiten vraagt een bevestiging die zegt dat het niet terug te draaien is; Toch niet laat de avond open (`test_sluit_de_avond_na_bevestigen`, `test_sluit_de_avond_annuleren_laat_hem_open`). Tegen de API is dubbel tikken nog niet te toetsen |
 | M11 | Deels | Het mandje, de keuze brengen of halen en een bon die nog niet betaald is, overleven herladen (opslag in de browser, per tabblad; `test_herladen_bewaart_mandje_en_keuze`); de bon vervalt daarna gewoon op zijn tijd (`test_niet_betaald_en_vervallen`). Het nagebootste inloggen begint na herladen weer bij het e-mailadres. Met de vlag `apiAan` blijft een lid na herladen ingelogd (het refresh-token; `test_opnieuw_openen_en_ingelogd_blijven`); een half ingevulde code begint na herladen opnieuw. In de echte app opnieuw toetsen, ook na het sluiten van de app en na de app van de bank. Verversen bij terugkomst bestaat nog niet |
 | M12 | Nog niet te toetsen | Er is geen API, dus geen toestand voor laden of mislukken. Foto's onder de vouw laden pas als ze in beeld komen. De app laadt vijf gewichten van het lettertype. De foto's van de voorbeeldwijnen zijn 70 tot 90 kB |
 | M13 | Deels | Er is een manifest met een voorlopig icoon; de app opent schermvullend en staand. Niet getest vanaf het beginscherm van een echte telefoon. Schermen hebben een eigen adres, ook de beheerschermen (`/beheer`, `/beheer/voorraad`, `/beheer/plannen`, `/beheer/nieuw`, `/beheer/afleveren`, `/beheer/namens`). Oude adressen, zoals `#/flessen` en `#/beheer/bestellingen`, openen het scherm dat ervoor in de plaats kwam. Een diepe link opent met de vlag aan na het inloggen alsnog (`test_een_diepe_link_opent_na_het_inloggen`). Wat een link uit WhatsApp doet, staat bij de open punten |

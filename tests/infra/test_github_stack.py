@@ -4,9 +4,9 @@ from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
-from aws_cdk.assertions import Template
+from aws_cdk.assertions import Annotations, Match, Template
 
-from wijnclub_infra import github_stack
+from wijnclub_infra import github_stack, nag
 
 VLAGGEN = {
     sleutel: waarde
@@ -125,3 +125,20 @@ def test_ongeldige_repository_stopt_de_synthese(repo):
     app = cdk.App(context={**VLAGGEN, "github_repo": repo})
     with pytest.raises(ValueError):
         github_stack.repo_uit_context(app)
+
+
+# Punt A7 in docs/beveiliging.md: zonder deze stack kan GitHub niet uitrollen.
+def test_beschermd_tegen_verwijderen():
+    app = cdk.App(context=VLAGGEN)
+    stack = github_stack.GitHubStack(app, "Wijnclub-GitHub", repo=REPO, env=cdk.Environment(region="eu-west-1"))
+    assert stack.termination_protection is True
+
+
+# Punt D3: cdk-nag (AwsSolutions) vindt niets dat niet als uitzondering in wijnclub_infra/nag.py staat.
+def test_cdk_nag_zonder_bevindingen():
+    app = cdk.App(context=VLAGGEN)
+    nag.controleer(app)
+    stack = github_stack.GitHubStack(app, "Wijnclub-GitHub", repo=REPO, env=cdk.Environment(region="eu-west-1"))
+    meldingen = Annotations.from_stack(stack)
+    regel = Match.string_like_regexp("AwsSolutions-.*")
+    assert meldingen.find_error("*", regel) == [] and meldingen.find_warning("*", regel) == []
