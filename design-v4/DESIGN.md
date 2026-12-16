@@ -138,4 +138,6 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 
 ## Let op voor de openbare repository
 
-De schermen 01, 02, 03, 09, 10 en 21 en het bronbestand (ook het vervallen frame 05) bevatten namen en adressen die de ontwerper verzon ("Sanne", straten in Zeeuwse plaatsen). Het zijn geen leden. Ze lijken wel echt. Vervang ze bij een volgende ronde door `Lid 1` en `Voorbeeldstraat 1`.
+De schermen 01, 02, 03, 09, 10 en 21 en het bronbestand (ook het vervallen frame 05) bevatten namen en adressen die de ontwerper verzon (een voornaam op de bon en bij het inloggen, straten in Zeeuwse plaatsen). Het zijn geen leden. Ze lijken wel echt. Vervang ze bij een volgende ronde in pen.dev door `Lid 1` en `Voorbeeldstraat 1`. Hetzelfde geldt voor de oudere beelden `design-v3/schermen/01-eerste-login.png` en `05-bestelling-de-bon.png`, en `design-v2/schermen/01-eerste-login.png` en `04-bestelling-de-bon.png`.
+
+In de tekst van de repository zijn ze al vervangen: de HTML-exports in `design-v2/referentie/` en `design-v3/referentie/` en `design-v2/DESIGN.md` noemen sinds 16 december 2026 `Lid 1`, `Lid 2` en `Lid 3`. De beelden en de `.pen`-bestanden zelf kunnen alleen in pen.dev veranderen.

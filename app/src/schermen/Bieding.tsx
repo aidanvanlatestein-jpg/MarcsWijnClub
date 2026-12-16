@@ -319,7 +319,7 @@ function EenmaalAndermaal({ bieding: b, rest, ga, onTerug }: { bieding: BiedingS
         <p className="sr" aria-live="polite">{voorlezen}</p>
         <p className="sr" aria-live="assertive">{overboden ? 'Je bent overboden.' : ''}</p>
         <div className="tijdlijn" aria-hidden><span style={{ width: `${Math.max(0, Math.min(100, (rest / LAATSTE_MINUTEN) * 100))}%` }} /></div>
-        <p className="tekst klein gedempt">Een bod in de laatste twee minuten verlengt de veiling met twee minuten. De klok loopt rustig af, zonder knipperen.</p>
+        <p className="tekst klein gedempt">Een bod in de laatste twee minuten verlengt de veiling met twee minuten.</p>
         {laatsteBericht && laatsteBericht.soort === 'bericht' && (
           <div className="biedlog-bericht" style={{ padding: '8px 0' }}>
             <Avatar maat={26} />
