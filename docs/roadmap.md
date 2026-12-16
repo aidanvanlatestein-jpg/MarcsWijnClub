@@ -823,10 +823,10 @@ Een kritische blik op de schermen van design-v4 op 30 november 2026, alleen op d
 - [ ] **I6. BEZORGEN en OPHALEN in plaats van BRENG en HAAL.** "Breng" is gezien vanuit Marc, "haal" vanuit het lid. De woorden van webwinkels kent iedereen. Pas de schermteksten, het plan en de bouwspecificatie samen aan.
 - [ ] **I7. Een eerlijke herinnering.** "HERINNER MIJ OM 19:30" werkt op een iPhone alleen als de app op het beginscherm staat. Het bericht van Marc in de groep is de echte herinnering. Laat de knop weg, of maak er "Zet in je agenda" van.
 - [ ] **I8. OVERBODEN als luidste tekst.** In scherm 11 staat het in een klein gouden label boven het hoogste bod. Het is het belangrijkste wat een bieder moet weten.
-- [ ] **I9. Geen ontwerpnotitie in de schermtekst.** "De klok loopt rustig af, zonder knipperen" (scherm 13) is voor de bouwer, niet voor het lid.
+- [x] **I9. Geen ontwerpnotitie in de schermtekst.** "De klok loopt rustig af, zonder knipperen" (scherm 13) is voor de bouwer, niet voor het lid. Gebouwd: de zin staat niet meer in de web-app.
 - [ ] **I10. De feed springt niet.** Komt er een wijn bij terwijl het lid verder omhoog leest, dan blijft de pagina staan en verschijnt "↓ nieuwe wijn".
-- [ ] **I11. SLUIT DE AVOND vraagt een bevestiging.** Het is onomkeerbaar en staat als tekstlink onder de hoofdknop, waar Marc er tijdens de avond met zijn duim bij kan komen.
-- [ ] **I12. Verzonnen namen uit de schermen.** De schermen 01, 02, 03, 09, 10 en 21 hebben namen en adressen die echt lijken, in een openbare repository. Vervang ze door `Lid 1` en `Voorbeeldstraat 1`, zoals `design-v4/DESIGN.md` al vraagt.
+- [x] **I11. SLUIT DE AVOND vraagt een bevestiging.** Het is onomkeerbaar en staat als tekstlink onder de hoofdknop, waar Marc er tijdens de avond met zijn duim bij kan komen. Gebouwd: een blad "De avond sluiten?" met Sluit de avond en Toch niet; `tests/web/test_lid_verbeteringen.py` toetst beide.
+- [x] **I12. Verzonnen namen uit de schermen.** De schermen 01, 02, 03, 09, 10 en 21 hebben namen en adressen die echt lijken, in een openbare repository. Vervang ze door `Lid 1` en `Voorbeeldstraat 1`, zoals `design-v4/DESIGN.md` al vraagt. Gebouwd voor de tekst in de repository; de beelden en het `.pen`-bestand kunnen alleen in pen.dev veranderen (zie `design-v4/DESIGN.md`, "Let op voor de openbare repository").
 
 ### Regels
 
