@@ -123,7 +123,8 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 - **Namen en adressen.** Het prototype gebruikt verzonnen leden (`Lid 1`, `Voorbeeldstraat 1`), geen namen zoals in de schermen. Zo staat het in CLAUDE.md.
 - **Marcs woorden.** Teksten in Marcs stem zijn in het prototype als voorbeeld gemarkeerd. In de beelden van V4 staan ze zonder dat label, bijvoorbeeld op 06 en 11 en bij "Ik houd je flessen 15 minuten vast": ook dat zijn voorbeeldteksten, geen woorden van Marc. V5 toont het label wel.
 - **Camera.** De sluiter opent de camera van de telefoon zelf (`capture="environment"`), niet een zoeker in de app zoals scherm 15 tekent; het beeld achter het kader is een voorbeeldfoto. De foto blijft op het toestel en de herkenning is een eenvoudige regel. Zonder camera kan het prototype verder met "Gebruik de voorbeeldfoto". In de echte app leest een taalmodel het etiket en het bericht.
-- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom tekstlinks: "+ NIEUWE FLES" en "AFLEVEREN →" op de avond, en "← DE AVOND" bij afleveren.
+- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom een menu bovenaan: De avond, Voorraad, Plannen, Afleveren.
+- **Nieuwe fles.** Na het nakijken staat de fles als kaart in de voorraad, zonder prijs of aantal. Lijst of veiling, prijs en aantal kiest Marc als hij de kaart op een avond zet, in een paneel. V4 vraagt ze meteen (17 en 18).
 
 ## Nog niet getekend
 
@@ -134,7 +135,7 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 - Een gewonnen fles na het betalen: brengen of halen kiezen
 - Nee bij 18 jaar of ouder
 - Bestelling namens een lid, in de stijl van V4
-- Een avond plannen: datum, tijden, de momenten van brengen en halen, de aankondiging
+- De voorraad, en een avond plannen: datum, tijden, de momenten van brengen en halen, de aankondiging, wijnen uit de voorraad en hun volgorde. Het prototype heeft een eigen invulling; V5 tekent ze als schermen 51 en 51b
 
 ## Let op voor de openbare repository
 

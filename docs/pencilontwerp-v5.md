@@ -197,16 +197,19 @@ Teken geen scherm voor Face ID (een passkey) en geen scherm "Welkom terug". Een 
 
 V4 tekende geen weg tussen de beheerschermen. **Ontwerp die navigatie** (bijvoorbeeld een kop met een menu of een tabbalk alleen voor beheer). Leden zien die nooit.
 
+**Uitgangspunt sinds 8 december 2026.** Het prototype heeft een flow die Aidan koos; ontwerp vanuit die flow, niet vanuit V4. Een menu bovenaan met De avond, Voorraad, Plannen en Afleveren. Nieuwe fles maakt een wijnkaart in de voorraad, zonder prijs of aantal; die kiest Marc pas als hij de kaart op een avond zet. Een avond plannen gaat in vier stappen, tussentijds bewaard als concept: gegevens, wijnen uit de voorraad, volgorde en veiling, controleren en aankondigen. Er mogen meerdere concepten zijn. Zie Een avond in hoofdstuk 3 van de [bouwspecificatie](bouwspecificatie.md).
+
 | # | Scherm | Wat erop staat | Hoofdknop |
 | --- | --- | --- | --- |
 | 50 | **Nieuw:** Beheer: overzicht | Waar Marc binnenkomt: de volgende avond en zijn status, wat aandacht vraagt, de weg naar de andere schermen | – |
-| 51 | **Nieuw:** Een avond plannen | Titel, aankondiging, datum, begin- en eindtijd; brengen en/of halen met moment, bij halen de plek. Daarna aankondigen (leden krijgen een melding; Marc deelt de link in de groep) | KONDIG AAN |
+| 51 | **Nieuw:** Een avond plannen | Overzicht: de avond die loopt en de concepten. Een concept in vier stappen: titel, aankondiging, datum, begin- en eindtijd, brengen en/of halen met moment, bij halen de plek; wijnen uit de voorraad met prijs en aantal; volgorde en veiling; controleren met wat nog ontbreekt. Daarna aankondigen (leden krijgen een melding; Marc deelt de link in de groep) | KONDIG AAN |
+| 51b | **Nieuw:** Voorraad | Alle wijnkaarten, zoeken, "Niet gepland". Een kaart bekijken, wijzigen en op een avond zetten: welke avond, lijst of veiling, prijs en aantal | NIEUWE FLES |
 | 52 | Nieuwe fles 1: fotografeer | Camera met kader, fotorol, of WhatsApp-tekst plakken | De sluiter |
 | 53 | Nieuwe fles 2: kijk het na | Rij-velden uit etiket en bericht: naam, korte naam, producent, jaargang, streek, kleur, land, partij, aantal, prijs, tekst. Twijfel in lichtgeel met KLOPT DIT? | KLOPT, VERDER |
 | 53b | **Nieuw:** Nieuwe fles 2b: tekstvoorstellen | Steekwoorden typen of dicteren ("fris, citrus, bij asperges"), drie voorstellen om uit te kiezen. Woorden die niet van Marc of het etiket komen, zijn gemarkeerd. Zelf aanpassen kan | KIES DEZE |
-| 54 | Nieuwe fles 3a: op de lijst | Prijs, aantal (voorraad), "Wat eet je erbij" en "Wanneer drinken" (mag leeg) | ZET KLAAR VOOR DINSDAG |
-| 55 | Nieuwe fles 3b: in de veiling | Startbod, minimale verhoging, begin van de veiling, eindtijd (binnen de avond), herkomst, bewaring, spraakbericht van 30 s opnemen en terugluisteren. Hoogstens één veiling per avond | ZET KLAAR VOOR DINSDAG |
-| 56 | Nieuwe fles 4: klaar | Zo zien leden de fles; wat klaarstaat voor de avond | NOG EEN FLES |
+| 54 | Op een avond zetten, lijst | Uit de voorraad of na een nieuwe fles. Welke avond, prijs, aantal (voorraad), "Wat eet je erbij" en "Wanneer drinken" (mag leeg) | ZET KLAAR VOOR DINSDAG |
+| 55 | Op een avond zetten, veiling | Startbod, minimale verhoging, begin van de veiling, eindtijd (binnen de avond), herkomst, bewaring, spraakbericht van 30 s opnemen en terugluisteren. Hoogstens één veiling per avond | ZET KLAAR VOOR DINSDAG |
+| 56 | Nieuwe fles 3: in de voorraad | De kaart zoals leden hem zien, en de weg naar een avond | ZET OP EEN AVOND |
 | 57 | De avond (live verkopen) | Wijnen die klaarstaan en die op tafel staan, iets tegen de tafel zeggen (zelf typen of een snelle zin), de veiling eerder starten, tellers (flessen, bonnen, betaald bedrag). Varianten: vóór de begintijd, tijdens, na het sluiten | ZET DE CHIANTI OP TAFEL, op het eind SLUIT DE AVOND |
 | 57b | **Nieuw:** Nog beschikbaar delen | Voorbeeld van het WhatsApp-bericht: de wijnen op tafel die niet op zijn, met prijs, voorraad en link | DEEL IN WHATSAPP |
 | 57c | **Nieuw:** De avond sluiten | Bevestiging dat het niet terug kan. Kan niet zolang de veiling open is | SLUIT DE AVOND |

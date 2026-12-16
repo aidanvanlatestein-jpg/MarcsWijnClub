@@ -107,7 +107,9 @@ export function Voorbeeldbalk({ ga }: { ga: Ga }) {
     })
   }
   proeven.push({ label: 'Marc: de avond', uitleg: 'Wijnen op tafel zetten, iets zeggen, de veiling starten', doe: () => ga({ scherm: 'beheer' }) })
-  proeven.push({ label: 'Marc: nieuwe fles', uitleg: 'Fotografeer de fles, kijk het na, lijst of veiling', doe: () => ga({ scherm: 'beheer', tab: 'nieuw' }) })
+  proeven.push({ label: 'Marc: nieuwe fles', uitleg: 'Fotografeer de fles en kijk het na; hij komt in de voorraad', doe: () => ga({ scherm: 'beheer', tab: 'nieuw' }) })
+  proeven.push({ label: 'Marc: voorraad', uitleg: 'Alle wijnen, los van een avond. Zet er een op een avond', doe: () => ga({ scherm: 'beheer', tab: 'voorraad' }) })
+  proeven.push({ label: 'Marc: een avond plannen', uitleg: 'Gegevens, wijnen uit de voorraad, volgorde en veiling, aankondigen', doe: () => ga({ scherm: 'beheer', tab: 'plannen' }) })
   proeven.push({ label: 'Marc: afleveren', uitleg: 'Brengen, halen, betaallinks en "ik ben onderweg"', doe: () => ga({ scherm: 'beheer', tab: 'afleveren' }) })
   proeven.push({
     label: 'Begin opnieuw',

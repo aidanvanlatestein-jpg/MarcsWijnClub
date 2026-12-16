@@ -16,8 +16,32 @@ export type Volheid = 'licht' | 'midden' | 'vol'
 /** De kleuren die Marc op het nakijkscherm kiest. */
 export type Kleur = 'rood' | 'wit' | 'rosé' | 'bubbels' | 'zoet'
 
+/**
+ * Een wijn in Marcs voorraad: wat de fles is, los van een avond. Marc maakt de kaart één keer en zet hem
+ * daarna op een avond, met een prijs en een aantal. Een kaart heeft daarom geen prijs, aantal of avond.
+ */
+export interface Wijnkaart {
+  kaartId: string
+  naam: string
+  korteNaam?: string
+  producent?: string
+  jaargang?: number
+  kleur?: string
+  druif?: string
+  streek?: string
+  land?: string
+  volheid?: Volheid
+  tekst: string
+  spijs?: string
+  drinken?: string
+  foto?: string
+  aangemaakt: string
+}
+
 export interface Wijn {
   wijnId: string
+  /** De kaart in de voorraad waar deze wijn van komt. Klaarzetten kopieert de kaart; een latere wijziging van de kaart verandert de wijn niet. */
+  kaartId?: string
   /**
    * Marcs letter uit WhatsApp. Leden zien hem niet meer (design-v4); Marc gebruikt hem nog bij
    * een bestelling namens een lid, zoals "G2 H1".

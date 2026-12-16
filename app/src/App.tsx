@@ -79,7 +79,7 @@ function Scherm({ route, ga }: { route: Route; ga: Ga }) {
     case 'marc':
       return <Marc ga={ga} />
     case 'beheer':
-      return <Beheer key={route.tab ?? 'avond'} ga={ga} tab={route.tab ?? 'avond'} />
+      return <Beheer key={`${route.tab ?? 'avond'}/${route.lijstId ?? ''}`} ga={ga} tab={route.tab ?? 'avond'} lijstId={route.lijstId} />
     case 'namens':
       return <Namens ga={ga} />
   }

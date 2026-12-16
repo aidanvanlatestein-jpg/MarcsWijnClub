@@ -69,7 +69,10 @@ def test_licht_tot_vol_alleen_met_de_schakelaar(telefoon):
 
 
 def test_een_keuze_komt_terug_in_de_regel_bij_de_wijn(gewone_telefoon):
-    """Marc kiest vol, zet de fles klaar en op tafel; leden zien WIT · ITALIË · VOL, of zonder schakelaar WIT · ITALIË."""
+    """Marc kiest vol, zet de fles in de voorraad, klaar op de avond en op tafel.
+
+    Leden zien WIT · ITALIË · VOL, of zonder schakelaar WIT · ITALIË.
+    """
     pagina = gewone_telefoon
     inloggen(pagina)
     naar_de_avond(pagina)
@@ -77,10 +80,12 @@ def test_een_keuze_komt_terug_in_de_regel_bij_de_wijn(gewone_telefoon):
     aan = schakelaar_aan(pagina)
     if aan:
         pagina.get_by_role("radiogroup", name="Licht tot vol").get_by_role("radio", name="vol").click()
-    pagina.get_by_role("button", name=re.compile("Klopt, verder", re.I)).click()
-    pagina.get_by_role("radio", name=re.compile("Lijst", re.I)).click()
-    pagina.get_by_role("button", name=re.compile("Zet klaar voor", re.I)).click()
+    pagina.get_by_role("button", name=re.compile("Bewaar in de voorraad", re.I)).click()
     expect(pagina.locator("h1")).to_contain_text(re.compile("Klaar", re.I))
+    # De eerste avond in de keuze is de avond die loopt.
+    pagina.get_by_role("button", name=re.compile("Zet op een avond", re.I)).click()
+    pagina.get_by_role("dialog").get_by_role("button", name=re.compile("Zet klaar voor deze avond", re.I)).click()
+    expect(pagina.get_by_text(re.compile("klaar voor deze avond", re.I))).to_be_visible()
 
     pagina.goto(pagina.adres + "/#/beheer")
     knop = pagina.get_by_role("button", name=re.compile(r"^Zet de .* op tafel$", re.I))

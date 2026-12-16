@@ -8,9 +8,9 @@
 //
 // De regels die ook in functions/wijnclub/domein staan, komen uit regels.ts, zodat de gedeelde gevallen in
 // tests/gedeeld/regels.json blijven gelden. De vorm naar buiten (het contract) maakt bron.ts.
-import type { Bestelling, Bieding, Fase, FeedItem, LeverSoort, Lijst, LogItem, Regel, Wijn } from './types'
+import type { Bestelling, Bieding, Fase, FeedItem, Levering, LeverSoort, Lijst, LogItem, Regel, Wijn, Wijnkaart } from './types'
 import { euro, tijd, tijdvak } from './opmaak'
-import { betaalVoor, hoogsteToegestaneBod, nieuweEindtijd, plus, totaal } from './regels'
+import { betaalVoor, hoogsteToegestaneBod, nieuweEindtijd, plus, totaal, waaromNietAankondigen, type Reden } from './regels'
 import { voorbeeldBiedingen, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
 
 /** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
@@ -35,6 +35,10 @@ export interface LijstStaat extends Lijst {
 }
 
 export interface BiedingStaat extends Bieding {
+  /** De avond waar deze veiling bij hoort. Een avond heeft hoogstens één veiling. */
+  lijstId?: string
+  /** De kaart in de voorraad waar de fles van komt. */
+  kaartId?: string
   /** Het laatste bod van het ingelogde lid. */
   mijnBod?: number
   /** Wanneer de zaal openging. Leeg: de veiling is nog niet begonnen. */
@@ -49,9 +53,33 @@ export interface Melding {
   tekst: string
 }
 
+/**
+ * Een avond die Marc voorbereidt maar nog niet aankondigde: status concept in hoofdstuk 3 van de
+ * bouwspecificatie. Leden zien hem niet. Er kunnen er meerdere naast elkaar bestaan.
+ */
+export interface Concept {
+  lijstId: string
+  titel: string
+  inleiding?: string
+  /** Begin van de avond. Leeg zolang Marc het niet koos. */
+  openVan?: string
+  openTot?: string
+  levering: Levering
+  /** De wijnen op de lijst, met prijs, aantal, letter en volgorde. */
+  wijnen: Wijn[]
+  /** Hoogstens één veiling per avond. */
+  veiling?: BiedingStaat
+  aangemaakt: string
+}
+
 /** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
 export interface ServerStaat {
+  /** De avond die aangekondigd, open of het laatst gesloten is. Dit is wat leden zien. */
   lijst: LijstStaat
+  /** Marcs voorraad: de kaarten van alle wijnen die hij ooit invoerde. */
+  voorraad: Wijnkaart[]
+  /** Avonden in voorbereiding. */
+  concepten: Concept[]
   biedingen: BiedingStaat[]
   bestellingen: Bestelling[]
   feed: FeedItem[]
@@ -61,7 +89,7 @@ export interface ServerStaat {
   herinnering: boolean
 }
 
-export const SERVER_VELDEN = ['lijst', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering'] as const
+export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering'] as const
 
 /** De foutcodes die de voorbeeldserver geeft; contract.test.ts toetst dat ze in contract/fout.schema.json staan. */
 export const FOUTCODES = [
@@ -137,15 +165,56 @@ function leveringNa(begin: string): Lijst['levering'] {
   }
 }
 
+/** De kaart van een wijn of een veilingfles: wat de fles is, zonder prijs, aantal of avond. */
+export function kaartVan(w: Omit<Wijn, 'wijnId' | 'letter' | 'prijs' | 'voorraad' | 'volgorde'> | Bieding, kaartId: string, aangemaakt: string): Wijnkaart {
+  const k: Wijnkaart = { kaartId, naam: w.naam, tekst: w.tekst ?? '', aangemaakt }
+  for (const veld of KAART_VELDEN) {
+    const waarde = (w as Partial<Wijnkaart>)[veld]
+    if (waarde !== undefined) (k as unknown as Record<string, unknown>)[veld] = waarde
+  }
+  return k
+}
+
+/** De velden die klaarzetten van de kaart naar de wijn op de avond kopieert, naast naam en tekst. */
+const KAART_VELDEN = ['korteNaam', 'producent', 'jaargang', 'kleur', 'druif', 'streek', 'land', 'volheid', 'spijs', 'drinken', 'foto'] as const
+
+/** Het voorbeeld: de wijnen van de avond en de veilingfles staan ook in de voorraad, met één kaart die nog nergens op staat. */
+function voorbeeldVoorraad(aangemaakt: string): Wijnkaart[] {
+  return [
+    ...voorbeeldLijst.wijnen.map((w) => kaartVan(w, `kaart-${w.wijnId}`, aangemaakt)),
+    ...voorbeeldBiedingen.map((b) => kaartVan(b, `kaart-${b.wijnId}`, aangemaakt)),
+    {
+      kaartId: 'kaart-montepulciano', naam: "Montepulciano d'Abruzzo", korteNaam: 'Montepulciano', jaargang: 2022,
+      kleur: 'rood', druif: 'Montepulciano', streek: 'Abruzzo', land: 'Italië', foto: '/voorbeeld/chianti.jpg',
+      tekst: 'Voorbeeld: soepel en fruitig, voor elke dag.', aangemaakt,
+    },
+  ]
+}
+
+/** Het voorbeeld: een concept voor een week later, met twee wijnen uit de voorraad en nog zonder veiling. */
+function voorbeeldConcept(begin: string, voorraad: Wijnkaart[], aangemaakt: string): Concept {
+  const van = plus(begin, 7 * 24 * UUR)
+  let c: Concept = { lijstId: 'lijst-48', titel: 'Lijst van volgende week', openVan: van, openTot: plus(van, 2 * UUR), levering: leveringNa(van), wijnen: [], aangemaakt }
+  for (const [i, kaartId] of ['kaart-wijn-g', 'kaart-wijn-i'].entries()) {
+    const k = voorraad.find((x) => x.kaartId === kaartId)!
+    c = { ...c, wijnen: herletter([...c.wijnen, wijnVanKaart(k, { wijnId: `wijn-48-${i + 1}`, prijs: 1500 + i * 100, aantal: 6, volgorde: i + 1 })]) }
+  }
+  return c
+}
+
 /** Een aangekondigde avond die om het volgende halve uur begint, met de voorbeeldwijnen en de veiling. */
 export function beginServer(): ServerStaat {
   const nu = iso(new Date())
   const begin = volgendHalfUur(new Date())
+  const aangemaakt = heleMinuut(plus(nu, -3 * 24 * UUR))
+  const voorraad = voorbeeldVoorraad(aangemaakt)
   return {
+    voorraad,
+    concepten: [voorbeeldConcept(begin, voorraad, aangemaakt)],
     lijst: {
       ...voorbeeldLijst,
       levering: leveringNa(begin),
-      wijnen: voorbeeldLijst.wijnen.map((w) => ({ ...w })),
+      wijnen: voorbeeldLijst.wijnen.map((w) => ({ ...w, kaartId: `kaart-${w.wijnId}` })),
       openVan: begin,
       openTot: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR + 30 * MINUUT),
       status: 'open',
@@ -154,7 +223,9 @@ export function beginServer(): ServerStaat {
       veilingBegin: plus(begin, VEILING_NA_BEGIN),
       aankondigingOp: heleMinuut(plus(nu, -5 * UUR)),
     },
-    biedingen: voorbeeldBiedingen.map((b) => ({ ...b, eindtijd: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR), biedlog: [] })),
+    biedingen: voorbeeldBiedingen.map((b) => ({
+      ...b, lijstId: voorbeeldLijst.lijstId, kaartId: `kaart-${b.wijnId}`, eindtijd: plus(begin, VEILING_NA_BEGIN + VEILING_DUUR), biedlog: [],
+    })),
     bestellingen: [],
     feed: [],
     volgendeBon: 144,
@@ -186,9 +257,50 @@ export function lopendeVeiling(s: ServerStaat): BiedingStaat | undefined {
   return s.biedingen.find((b) => b.biedingStatus === 'open' && b.geopend)
 }
 
+/** Hoort deze veiling bij de avond? Een veiling zonder avond hoort bij elke avond, zoals in eerdere versies. */
+function vanAvond(b: BiedingStaat, lijstId: string): boolean {
+  return !b.lijstId || b.lijstId === lijstId
+}
+
 /** De veiling van deze avond: de eerste bieding die nog open is, anders de laatste. */
 export function veilingVanAvond(s: ServerStaat): BiedingStaat | undefined {
-  return s.biedingen.find((b) => b.biedingStatus === 'open') ?? s.biedingen.at(-1)
+  const eigen = s.biedingen.filter((b) => vanAvond(b, s.lijst.lijstId))
+  return eigen.find((b) => b.biedingStatus === 'open') ?? eigen.at(-1)
+}
+
+export function zoekKaart(s: ServerStaat, kaartId: string): Wijnkaart | undefined {
+  return s.voorraad.find((k) => k.kaartId === kaartId)
+}
+
+export function zoekConcept(s: ServerStaat, lijstId: string): Concept | undefined {
+  return s.concepten.find((c) => c.lijstId === lijstId)
+}
+
+/** Is er een avond aangekondigd of open? Dan kan er geen tweede bij, en kan Marc op die avond nog wijnen klaarzetten. */
+export function avondLoopt(s: ServerStaat): boolean {
+  return s.lijst.status === 'open'
+}
+
+/** Waar een kaart uit de voorraad op staat: de lopende avond en de concepten, met het begin van de avond. */
+export function waarStaatKaart(s: ServerStaat, kaartId: string): { lijstId: string; titel: string; openVan?: string; lopend: boolean }[] {
+  const uit: { lijstId: string; titel: string; openVan?: string; lopend: boolean }[] = []
+  const l = s.lijst
+  if (avondLoopt(s) && (l.wijnen.some((w) => w.kaartId === kaartId) || s.biedingen.some((b) => b.kaartId === kaartId && vanAvond(b, l.lijstId)))) {
+    uit.push({ lijstId: l.lijstId, titel: l.titel, openVan: l.begin, lopend: true })
+  }
+  for (const c of s.concepten) {
+    if (c.wijnen.some((w) => w.kaartId === kaartId) || c.veiling?.kaartId === kaartId) uit.push({ lijstId: c.lijstId, titel: c.titel, openVan: c.openVan, lopend: false })
+  }
+  return uit
+}
+
+/** Waarom dit concept nog niet aangekondigd kan worden; leeg als het mag. De regel staat in regels.ts. */
+export function redenenVoorConcept(s: ServerStaat, c: Concept, nu: string): Reden[] {
+  return waaromNietAankondigen(
+    { titel: c.titel, openVan: c.openVan, openTot: c.openTot, levering: c.levering, wijnen: c.wijnen.length, veilingEindtijd: c.veiling?.eindtijd },
+    avondLoopt(s),
+    nu,
+  )
 }
 
 export interface Levermoment {
@@ -541,7 +653,7 @@ export function sluitLijst<S extends ServerStaat>(s: S, nu: string): Uitvoer<und
   })
 }
 
-/** In V3 komt een nieuwe wijn klaar te staan; Marc zet hem tijdens de avond op tafel. */
+/** Een nieuwe wijn staat klaar op de lopende avond; Marc zet hem tijdens de avond op tafel. Zie zetKlaar. */
 export function nieuweWijn<S extends ServerStaat>(s: S, wijn: Wijn): S {
   return { ...s, lijst: { ...s.lijst, wijnen: [...s.lijst.wijnen, { ...wijn, opTafelSinds: undefined }] } }
 }
@@ -565,4 +677,204 @@ export function wijzigLijst<S extends ServerStaat>(s: S, w: { titel?: string; in
 /** Afvinken bij afleveren, of het vinkje weghalen. */
 export function afgeleverd<S extends ServerStaat>(s: S, bestellingId: string, ja: boolean, nu: string): S {
   return metBestelling(s, bestellingId, { afgeleverdOp: ja ? nu : undefined })
+}
+
+// ---- De voorraad en een avond plannen ----
+// Marc maakt een kaart in de voorraad, zet hem op een avond met een prijs en een aantal, en kondigt de avond
+// aan. Zie "Een avond plannen" in hoofdstuk 3 van docs/bouwspecificatie.md.
+
+/** Een wijn op een avond, gemaakt van een kaart. De kaart blijft zoals hij is. */
+export function wijnVanKaart(k: Wijnkaart, a: { wijnId: string; prijs: number; aantal: number; volgorde: number; letter?: string }): Wijn {
+  const w: Wijn = {
+    wijnId: a.wijnId, kaartId: k.kaartId, letter: a.letter ?? '', naam: k.naam, tekst: k.tekst,
+    prijs: a.prijs, voorraad: a.aantal, partij: a.aantal, volgorde: a.volgorde,
+  }
+  for (const veld of KAART_VELDEN) {
+    if (k[veld] !== undefined) (w as unknown as Record<string, unknown>)[veld] = k[veld]
+  }
+  return w
+}
+
+/** De wijnen van een concept in hun volgorde, genummerd vanaf 1 en met de letters A, B, C… zoals in WhatsApp. */
+export function herletter(wijnen: Wijn[]): Wijn[] {
+  return [...wijnen]
+    .sort((a, b) => a.volgorde - b.volgorde)
+    .map((w, i) => ({ ...w, volgorde: i + 1, letter: String.fromCharCode('A'.charCodeAt(0) + Math.min(i, 25)) }))
+}
+
+function volgendeLetterVan(wijnen: Wijn[]): string {
+  const hoogste = wijnen.reduce((max, w) => Math.max(max, w.letter.charCodeAt(0) || 0), 'A'.charCodeAt(0) - 1)
+  return String.fromCharCode(Math.min(hoogste + 1, 'Z'.charCodeAt(0)))
+}
+
+function geldigAantal(n: number): boolean {
+  return Number.isInteger(n) && n >= 1
+}
+
+function metConcept<S extends ServerStaat>(s: S, lijstId: string, wijzig: (c: Concept) => Concept | null): S {
+  const c = zoekConcept(s, lijstId)
+  const na = c && wijzig(c)
+  return na ? { ...s, concepten: s.concepten.map((x) => (x.lijstId === lijstId ? na : x)) } : s
+}
+
+/** POST /api/beheer/kaarten: een nieuwe kaart in de voorraad. Een naam is nodig. */
+export function nieuweKaart<S extends ServerStaat>(s: S, kaart: Wijnkaart): S {
+  if (!kaart.naam.trim() || zoekKaart(s, kaart.kaartId)) return s
+  return { ...s, voorraad: [...s.voorraad, kaart] }
+}
+
+/** PUT /api/beheer/kaarten/{kaartId}. Wijnen die al klaarstaan, houden wat er stond toen Marc ze klaarzette. */
+export function wijzigKaart<S extends ServerStaat>(s: S, kaartId: string, w: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>): S {
+  const k = zoekKaart(s, kaartId)
+  if (!k || (w.naam !== undefined && !w.naam.trim())) return s
+  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? { ...x, ...w } : x)) }
+}
+
+/** POST /api/beheer/lijsten: een nieuwe avond als concept, nog leeg. */
+export function nieuwConcept<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string }): S {
+  if (zoekConcept(s, a.lijstId) || s.lijst.lijstId === a.lijstId) return s
+  return { ...s, concepten: [...s.concepten, { lijstId: a.lijstId, titel: '', levering: {}, wijnen: [], aangemaakt: a.nu }] }
+}
+
+/** PUT /api/beheer/lijsten/{lijstId} zolang de avond een concept is. Een veld dat ontbreekt, blijft zoals het was. */
+export function wijzigConcept<S extends ServerStaat>(
+  s: S,
+  lijstId: string,
+  w: { titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering },
+): S {
+  return metConcept(s, lijstId, (c) => {
+    const na = { ...c }
+    if (w.titel !== undefined) na.titel = w.titel
+    if (w.inleiding !== undefined) na.inleiding = w.inleiding || undefined
+    if (w.openVan !== undefined) na.openVan = w.openVan || undefined
+    if (w.openTot !== undefined) na.openTot = w.openTot || undefined
+    if (w.levering !== undefined) na.levering = w.levering
+    return na
+  })
+}
+
+/** Een concept weggooien. De kaarten blijven in de voorraad. */
+export function verwijderConcept<S extends ServerStaat>(s: S, lijstId: string): S {
+  return zoekConcept(s, lijstId) ? { ...s, concepten: s.concepten.filter((c) => c.lijstId !== lijstId) } : s
+}
+
+/**
+ * POST /api/beheer/wijnen: een kaart uit de voorraad klaarzetten op een avond, met prijs en aantal. Dat kan op een
+ * concept, of op de avond die aangekondigd of open is; daar staat de wijn klaar tot Marc hem op tafel zet.
+ * Dezelfde kaart staat hoogstens één keer op een avond.
+ */
+export function zetKlaar<S extends ServerStaat>(s: S, a: { lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }): S {
+  const k = zoekKaart(s, a.kaartId)
+  if (!k || !geldigAantal(a.prijs) || !geldigAantal(a.aantal)) return s
+  if (a.lijstId === s.lijst.lijstId) {
+    const l = s.lijst
+    if (!avondLoopt(s) || l.wijnen.some((w) => w.kaartId === a.kaartId || w.wijnId === a.wijnId)) return s
+    const volgorde = l.wijnen.reduce((m, w) => Math.max(m, w.volgorde), 0) + 1
+    return nieuweWijn(s, wijnVanKaart(k, { ...a, volgorde, letter: volgendeLetterVan(l.wijnen) }))
+  }
+  return metConcept(s, a.lijstId, (c) => {
+    if (c.wijnen.some((w) => w.kaartId === a.kaartId || w.wijnId === a.wijnId)) return null
+    return { ...c, wijnen: herletter([...c.wijnen, wijnVanKaart(k, { ...a, volgorde: c.wijnen.length + 1 })]) }
+  })
+}
+
+export interface VeilingInvoer {
+  lijstId: string
+  kaartId: string
+  wijnId: string
+  startbod: number
+  minimaleVerhoging: number
+  eindtijd: string
+  herkomst?: string
+  bewaring?: string
+}
+
+/**
+ * Een kaart als veiling op een avond. Een concept krijgt de veiling in plaats van de vorige. Op de lopende avond
+ * kan het alleen als die nog geen veiling heeft.
+ */
+export function zetVeilingKlaar<S extends ServerStaat>(s: S, a: VeilingInvoer): S {
+  const k = zoekKaart(s, a.kaartId)
+  if (!k || !geldigAantal(a.startbod) || !geldigAantal(a.minimaleVerhoging) || !a.eindtijd) return s
+  const bieding: BiedingStaat = {
+    wijnId: a.wijnId, kaartId: k.kaartId, lijstId: a.lijstId, naam: k.naam, producent: k.producent, jaargang: k.jaargang,
+    druif: k.druif, streek: k.streek, tekst: k.tekst || undefined, spijs: k.spijs, drinken: k.drinken, foto: k.foto,
+    herkomst: a.herkomst?.trim() || undefined, bewaring: a.bewaring?.trim() || undefined,
+    startbod: a.startbod, minimaleVerhoging: a.minimaleVerhoging, minimaalVolgendBod: a.startbod, eindtijd: a.eindtijd,
+    aantalBiedingen: 0, biedingStatus: 'open', mijnBodIsHoogste: false, biedlog: [],
+  }
+  if (a.lijstId === s.lijst.lijstId) {
+    if (!avondLoopt(s) || s.biedingen.some((b) => vanAvond(b, a.lijstId))) return s
+    return nieuweBieding(s, bieding)
+  }
+  return metConcept(s, a.lijstId, (c) => ({ ...c, veiling: bieding }))
+}
+
+/** Heeft de lopende avond al een veiling? Dan kan er geen tweede bij. */
+export function heeftVeiling(s: ServerStaat, lijstId: string): boolean {
+  if (lijstId === s.lijst.lijstId) return s.biedingen.some((b) => vanAvond(b, lijstId))
+  return Boolean(zoekConcept(s, lijstId)?.veiling)
+}
+
+/** Een wijn of de veiling van een avond halen, zolang hij niet op tafel staat of de veiling niet begon. */
+export function haalVanAvond<S extends ServerStaat>(s: S, lijstId: string, wijnId: string): S {
+  if (lijstId === s.lijst.lijstId) {
+    const w = zoekWijn(s, wijnId)
+    if (w && !w.opTafelSinds) return { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.filter((x) => x.wijnId !== wijnId) } }
+    const b = zoekBieding(s, wijnId)
+    if (b && vanAvond(b, lijstId) && !b.geopend && b.biedingStatus === 'open') return { ...s, biedingen: s.biedingen.filter((x) => x.wijnId !== wijnId) }
+    return s
+  }
+  return metConcept(s, lijstId, (c) => {
+    if (c.veiling?.wijnId === wijnId) return { ...c, veiling: undefined }
+    if (!c.wijnen.some((w) => w.wijnId === wijnId)) return null
+    return { ...c, wijnen: herletter(c.wijnen.filter((w) => w.wijnId !== wijnId)) }
+  })
+}
+
+/** Een wijn in een concept een plek naar voren (-1) of naar achteren (1). De letters schuiven mee. */
+export function verschuif<S extends ServerStaat>(s: S, lijstId: string, wijnId: string, richting: -1 | 1): S {
+  return metConcept(s, lijstId, (c) => {
+    const rij = herletter(c.wijnen)
+    const i = rij.findIndex((w) => w.wijnId === wijnId)
+    const j = i + richting
+    if (i < 0 || j < 0 || j >= rij.length) return null
+    ;[rij[i], rij[j]] = [rij[j], rij[i]]
+    return { ...c, wijnen: herletter(rij.map((w, n) => ({ ...w, volgorde: n + 1 }))) }
+  })
+}
+
+/** PUT /api/beheer/wijnen/{wijnId}: prijs en aantal van een wijn die klaarstaat. Op tafel kan het niet meer. */
+export function wijzigKlaargezet<S extends ServerStaat>(s: S, lijstId: string, wijnId: string, a: { prijs: number; aantal: number }): S {
+  if (!geldigAantal(a.prijs) || !geldigAantal(a.aantal)) return s
+  const nieuw = (w: Wijn): Wijn => ({ ...w, prijs: a.prijs, voorraad: a.aantal, partij: a.aantal })
+  if (lijstId === s.lijst.lijstId) {
+    const w = zoekWijn(s, wijnId)
+    if (!w || w.opTafelSinds || !avondLoopt(s)) return s
+    return { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) } }
+  }
+  return metConcept(s, lijstId, (c) => (c.wijnen.some((w) => w.wijnId === wijnId) ? { ...c, wijnen: c.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) } : null))
+}
+
+/**
+ * PUT /api/beheer/lijsten/{lijstId} naar aangekondigd: het concept wordt de avond die leden zien. Alleen als
+ * redenenVoorConcept leeg is, dus ook alleen als er geen andere avond aangekondigd of open is. De feed begint
+ * opnieuw; bestellingen van eerdere avonden blijven bestaan.
+ */
+export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: string): S {
+  const c = zoekConcept(s, lijstId)
+  if (!c || redenenVoorConcept(s, c, nu).length > 0) return s
+  const begin = c.openVan!
+  const lijst: LijstStaat = {
+    lijstId: c.lijstId, titel: c.titel.trim(), inleiding: c.inleiding, openVan: begin, openTot: c.openTot!, levering: c.levering,
+    wijnen: herletter(c.wijnen), status: 'open', fase: 'aangekondigd', begin, veilingBegin: plus(begin, VEILING_NA_BEGIN), aankondigingOp: nu,
+  }
+  return {
+    ...s,
+    lijst,
+    concepten: s.concepten.filter((x) => x.lijstId !== lijstId),
+    biedingen: c.veiling ? [...s.biedingen, { ...c.veiling, lijstId }] : s.biedingen,
+    feed: [],
+    herinnering: false,
+  }
 }

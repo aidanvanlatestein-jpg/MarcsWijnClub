@@ -18,7 +18,10 @@ FOTO = Path(__file__).resolve().parents[2] / "app" / "public" / "voorbeeld" / "c
 
 # Schermen die zonder voorbereiding te openen zijn. Beheer staat in het prototype open voor iedereen.
 # "avond" is het aanbod tijdens de lopende avond; dat zet de test klaar met een proefactie.
-SCHERMEN = ["#/", "avond", "#/mijn-bestelling", "#/marc", "#/beheer", "#/beheer/nieuw", "#/beheer/afleveren", "#/beheer/namens"]
+SCHERMEN = [
+    "#/", "avond", "#/mijn-bestelling", "#/marc", "#/beheer", "#/beheer/nieuw", "#/beheer/afleveren", "#/beheer/namens",
+    "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48",
+]
 
 
 def inloggen(pagina):
@@ -338,7 +341,7 @@ def test_terugknop_sluit_paneel(telefoon):
 
 
 def test_nieuwe_fles(telefoon):
-    """Marc zet een fles klaar: foto, nakijken, lijst, klaar. Elke stap voldoet aan M1, M2 en M5."""
+    """Marc maakt een fles: foto, nakijken, in de voorraad, dan op een avond. Elke stap voldoet aan M1, M2 en M5."""
     telefoon.goto(telefoon.adres + "/#/beheer/nieuw")
     # De sluiter is een bestandsveld dat op een telefoon de camera aan de achterkant opent.
     sluiter = telefoon.get_by_label("Maak de foto")
@@ -351,15 +354,25 @@ def test_nieuwe_fles(telefoon):
     expect(telefoon.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
     # De gemaakte foto staat op het nakijkscherm, niet de voorbeeldfoto.
     expect(telefoon.get_by_role("button", name="Maak de foto opnieuw").locator("img")).to_have_attribute("src", re.compile("^blob:"))
+    # Prijs en aantal horen bij een avond, niet bij de fles.
+    expect(telefoon.get_by_role("textbox", name="Prijs per fles")).to_have_count(0)
     assert geen_overtredingen(scherm_klopt(telefoon)) == {}
-    telefoon.get_by_role("button", name=re.compile("Klopt, verder", re.I)).click()
-    expect(telefoon.get_by_role("radiogroup", name="Lijst of veiling")).to_be_visible()
-    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
-    telefoon.get_by_role("radio", name=re.compile("Veiling", re.I)).click()
-    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
-    telefoon.get_by_role("radio", name=re.compile("Lijst", re.I)).click()
-    telefoon.get_by_role("button", name=re.compile("Zet klaar voor", re.I)).click()
+    telefoon.get_by_role("button", name=re.compile("Bewaar in de voorraad", re.I)).click()
     expect(telefoon.locator("h1")).to_contain_text(re.compile("Klaar", re.I))
+    expect(telefoon.get_by_text(re.compile("staat in de voorraad", re.I))).to_be_visible()
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    # Op een avond zetten: het concept van volgende week, als veiling of op de lijst.
+    telefoon.get_by_role("button", name=re.compile("Zet op een avond", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    paneel.get_by_role("radiogroup", name="Welke avond?").get_by_role("radio", name=re.compile("volgende week", re.I)).click()
+    soort = paneel.get_by_role("radiogroup", name="Lijst of veiling")
+    expect(soort).to_be_visible()
+    soort.get_by_role("radio", name=re.compile("Veiling", re.I)).click()
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    soort.get_by_role("radio", name=re.compile("Lijst", re.I)).click()
+    # Prijs en aantal uit het WhatsApp-bericht staan al klaar.
+    paneel.get_by_role("button", name=re.compile("Zet klaar voor", re.I)).click()
+    expect(telefoon.get_by_text(re.compile("klaar voor", re.I))).to_be_visible()
     assert geen_overtredingen(scherm_klopt(telefoon)) == {}
     # Zonder camera bij de hand kan het prototype verder met de voorbeeldfoto.
     telefoon.get_by_role("button", name=re.compile("Nog een fles", re.I)).click()

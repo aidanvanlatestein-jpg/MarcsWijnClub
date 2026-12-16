@@ -36,6 +36,8 @@ Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van 
 
 Onderwerp 27 is een verbeterpunt van Aidan van 8 december 2026, na het rechtzetten van de code van acht cijfers: de mail met de inlogcode moet het kopiëren makkelijk maken. Een kopieerknop in de mail zelf kan niet, want mailprogramma's voeren geen JavaScript uit. Het hoort in de pilot, vóór de eerste uitnodiging, en staat in week 8.
 
+Onderwerp 28 is een verbeterpunt van Aidan van 16 december 2026: een lid blijft zo lang mogelijk ingelogd en hoeft, als het toch opnieuw moet, zijn adres niet meer te typen. Drie kleine stappen: het adres onthouden, een refresh-token dat langer geldig is, en de app op het beginscherm. Of het in de pilot komt, is nog niet besloten.
+
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
 | 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
@@ -65,6 +67,7 @@ Onderwerp 27 is een verbeterpunt van Aidan van 8 december 2026, na het rechtzett
 | 25. Verbeteringen voor het lid | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
 | 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
+| 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 
 ## 1. Van spraak naar tekst
 
@@ -652,7 +655,8 @@ De telefoon blijft het uitgangspunt: daar gebruiken vrijwel alle leden de app, e
 
 - **Wat het is.** De app werkt in de gangbare browsers op telefoon en pc: Safari en Chrome op de telefoon, en Chrome, Safari, Edge en Firefox op de pc. Vanaf een breedte van ongeveer 900 px krijgen de schermen waar het helpt een bredere indeling. Het blijft één web-app op één adres, met dezelfde aanroepen.
 - **Beheer eerst.** Een avond plannen, Nieuwe fles, Leden en Afleveren krijgen op een breed scherm een tabel of twee kolommen: de lijst links, de gekozen fles, avond of bestelling rechts. Tussen de beheerschermen komt een vast menu aan de zijkant. De avond blijft gemaakt voor de telefoon, want Marc staat dan aan tafel.
-- **Voorraad in één overzicht.** Op de pc ziet Marc alle flessen in één tabel: klaargezet, op tafel, verkocht en nog beschikbaar, te sorteren en te doorzoeken. De pilot heeft dat overzicht niet; daar zet Marc flessen één voor één klaar. Dit raakt onderwerp 5, het inkoopoverzicht.
+- **Wat er al is.** Sinds 8 december 2026 heeft beheer in het prototype een vast menu (De avond, Voorraad, Plannen, Afleveren), een voorraad als kaartenbak en een avond plannen in vier stappen. Op de telefoon staat het menu bovenaan; de brede indeling volgt in [bouwplan 21](bouwplannen/21-beheer-op-de-pc.md).
+- **Voorraad in één overzicht.** De kaartenbak van de pilot kent geen flessen: prijs en aantal horen bij een avond. Op de pc ziet Marc alle flessen in één tabel: klaargezet, op tafel, verkocht en nog beschikbaar, te sorteren en te doorzoeken. De pilot heeft dat overzicht niet; daar zet Marc flessen één voor één klaar. Dit raakt onderwerp 5, het inkoopoverzicht.
 - **Voor leden.** Het aanbod, de bon en de veiling blijven dezelfde kolom, met op een breed scherm de foto ernaast in plaats van erboven. Meer niet: een lid bestelt op zijn telefoon.
 - **Muis en toetsenbord.** Alles is te bedienen met het toetsenbord, met een zichtbare focus. Vegen heeft altijd een knop of het muiswiel als tweede weg, zoals de biedladder nu al. Een foto van een fles kiest Marc op de pc uit een map of sleept hij erin; de camera blijft voor de telefoon. Voor zo'n bestand gelden dezelfde regels als voor elke upload; zie "Uploads zijn een risico" in de bouwspecificatie, hoofdstuk 5.
 - **Inloggen op de pc.** In de pilot logt iedereen in met de code per e-mail, ook op de pc. Komt er een passkey (onderwerp 22), dan werkt die van een iPhone of Android-telefoon via de sleutelhanger van Apple of Google, of via de telefoon naast de pc. Zoek uit wat Cognito hier toelaat voordat het ontwerp vastligt. Op een gedeelde pc blijft niemand een jaar ingelogd: daar hoort een kortere sessie of een duidelijke knop Uitloggen bij.
@@ -660,7 +664,7 @@ De telefoon blijft het uitgangspunt: daar gebruiken vrijwel alle leden de app, e
 - **Wat het kost.** Naar schatting drie tot vijf dagen: één voor de brede indeling van de bestaande schermen en het menu, twee tot drie voor het voorraadoverzicht, en één voor de tests en de handtest op de pc.
 - **Wat het niet doet.** Geen aparte app voor de pc, geen functie die alleen op de pc bestaat behalve het overzicht, en geen eisen voor de telefoon die soepeler worden.
 
-**Start als** de zes beheerschermen van de pilot gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet. Vraag het hem bij zijn oordeel over het prototype. Tot dan toont een pc de smalle kolom. Dat is in de pilot alleen in Chromium en WebKit op telefoonformaat getest, niet op een pc en niet in Firefox.
+**Start als** de beheerschermen van de pilot gebouwd zijn en Marc zegt dat hij voorraad of planning liever achter de pc doet. Vraag het hem bij zijn oordeel over het prototype. Tot dan toont een pc de smalle kolom. Dat is in de pilot alleen in Chromium en WebKit op telefoonformaat getest, niet op een pc en niet in Firefox.
 
 ## 22. Inloggen met een passkey ("Face ID")
 
@@ -838,7 +842,7 @@ Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het et
 
 ### Stap A: een fles die Marc al eens verkocht
 
-- Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de wijnen die Marc eerder klaarzette. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
+- Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de kaarten in Marcs voorraad (`wijnkaarten`, sinds 8 december 2026 in het plan). Is er een kaart, dan opent de app die in plaats van een nieuwe te maken. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
 - **Dezelfde fles** (zelfde naam, producent en jaargang): de app meldt wanneer Marc hem eerder verkocht, en hij kan foto, tekst, druif, `spijs`, `drinken`, kleur, land en korte naam overnemen. Prijs, aantal en avond neemt de app nooit over; die zet Marc opnieuw.
 - **Dezelfde wijn, een andere jaargang:** de tekst en de kenmerken komen als voorstel, de foto niet. Marc kijkt na, want een andere jaargang kan anders smaken.
 - **Twijfel:** geen voorstel. Liever een gemiste dan een verkeerde fles.
@@ -936,6 +940,52 @@ Op 8 december 2026 kreeg het inlogscherm een veld voor acht cijfers en de knop "
 - Een mail in HTML valt eerder in de spam dan een platte mail. Test daarom met Gmail, Outlook en iCloud vóór de eerste uitnodiging, met DKIM van onderwerp 13 erbij.
 
 **Start als:** nu. Het hoort vóór de eerste uitnodiging af te zijn, in week 8 van het plan, samen met de afzender van onderwerp 13.
+
+## 28. Langer ingelogd blijven, en het adres onthouden
+
+Een lid logt in met een code per e-mail. Daarna houdt het refresh-token hem ingelogd: het staat in `localStorage` en is 365 dagen geldig (zie hoofdstuk 6 van de [bouwspecificatie](bouwspecificatie.md)). Het e-mailveld heeft `autoComplete="email"`, dus de browser stelt het adres voor, maar de app zelf onthoudt het niet. Vastgesteld op 16 december 2026.
+
+Een lid moet nu in drie gevallen toch opnieuw inloggen:
+
+- **Safari wist de opslag.** Safari wist `localStorage` van een site die het lid zeven dagen niet heeft gebruikt. De club heeft af en toe een avond, dus op een iPhone is dit naar verwachting de hoofdoorzaak.
+- **Het jaar is om.** Bij rotatie schuift de einddatum naar verwachting niet op: het nieuwe refresh-token is geldig tot de einddatum van het eerste. Dan logt ook een lid dat de app elke week opent na een jaar opnieuw in.
+- **Het lid logt zelf uit** of wist zijn browsergegevens. Dat blijft zo.
+
+### Stap A: het adres onthouden
+
+- Na een geslaagde login bewaart de app het e-mailadres in `localStorage`, onder een eigen sleutel naast `wijnclub-sessie`.
+- Het inlogscherm toont dan "Welkom terug" met het adres ingevuld en de knop om de code te vragen. Een link "Ander adres" maakt het veld leeg en wist het bewaarde adres.
+- Uitloggen wist het adres ook. Wie uitlogt op een geleend toestel, laat dan niets achter.
+- Het ontwerp tekent dit scherm nog niet. Scherm 05 van V4, "Welkom terug", komt in de buurt, maar hoorde bij de passkey; Aidan levert het scherm.
+- De test van punt C1 in [beveiliging.md](beveiliging.md) controleert nu dat er van het inloggen alleen het refresh-token in `localStorage` staat. Die test en de tekst van C1 veranderen mee.
+
+### Stap B: een refresh-token dat langer geldig is
+
+- `refresh_token_validity` in `infra/wijnclub_infra/auth_stack.py` gaat van 365 dagen naar een langere tijd. Cognito staat maximaal 10 jaar toe. Welke tijd het wordt, kiest Aidan.
+- De geldigheid ligt vast op het moment van inloggen. Een langere tijd geldt dus alleen voor wie daarna inlogt. Daarom is dit het goedkoopst vóór de eerste uitnodiging.
+- **Eerst nagaan** in de documentatie van Cognito of de einddatum bij rotatie echt niet opschuift. Schuift hij wel op, dan is het jaar genoeg en vervalt deze stap.
+- **Het beheer.** Punt B3 in [beveiliging.md](beveiliging.md) vraagt juist een korter refresh-token voor de groep `beheer`. De geldigheid staat op de client, niet op de groep. Een langere tijd voor leden vraagt dus een tweede client voor het beheer, of het beheer krijgt de langere tijd mee tot de passkey van onderwerp 22 er is. Leg de keuze vast bij B3.
+
+### Stap C: de app op het beginscherm
+
+- Een app op het beginscherm van een iPhone heeft eigen opslag, en die wist Safari niet na zeven dagen. Het webmanifest en de iconen zijn er al (`app/index.html`).
+- Wat erbij komt, is een korte uitleg na de eerste login: op iPhone "Deel" en dan "Zet op beginscherm", op Android de knop van de browser om de app te installeren. Het lid kan de uitleg wegtikken en ziet hem daarna niet meer.
+- De uitleg verschijnt niet als de app al vanaf het beginscherm is geopend.
+- **Eerst nagaan** op een echte iPhone: of de app op het beginscherm ingelogd blijft na meer dan zeven dagen zonder gebruik, of een link uit de WhatsApp-groep dan de app opent of Safari, en of het lid na de app van de bank in de app terugkomt (eis M11). Opent een link altijd Safari, dan helpt deze stap alleen wie de app zelf vanaf het beginscherm opent.
+
+### Wat het niet doet
+
+- **Geen token in een cookie van de server.** Een `HttpOnly`-cookie valt buiten de zeven dagen van Safari en is niet leesbaar voor scripts, maar vraagt een eigen laag tussen de web-app en Cognito, met bescherming tegen CSRF. Dan wordt een deel van het inloggen zelf gebouwd, en dat doet dit project niet. Het komt pas ter sprake als leden op iPhone ondanks stap C vaak opnieuw moeten inloggen.
+- **Geen "apparaat onthouden" van Cognito.** Dat slaat alleen een tweede factor over, en die is er niet.
+- Geen wachtwoord, en geen inloggen zonder code. Wie zonder mail wil inloggen: dat is de passkey van onderwerp 22.
+
+### Risico's
+
+- **Een gestolen refresh-token werkt langer.** Uitloggen trekt het token in, en de CSP van punt B6 houdt vreemde scripts weg, maar een token van tien jaar op een verloren telefoon blijft tien jaar bruikbaar tot iemand het intrekt. Leg de afweging vast in [beveiliging.md](beveiliging.md), bij C1.
+- **Het adres is een persoonsgegeven in de browser.** Op een gedeeld toestel ziet de volgende gebruiker het op het inlogscherm. Het staat alleen in de browser van het lid, niet in het logboek, en verdwijnt bij uitloggen en bij "Ander adres".
+- Safari wist het bewaarde adres net zo goed na zeven dagen. Stap A helpt op iPhone dus vooral samen met stap C.
+
+**Start als:** stap B vóór de eerste uitnodiging, als Aidan dat wil; het is één regel en geldt alleen voor wie daarna inlogt. Stap A en C als leden in de pilot melden dat ze opnieuw moeten inloggen, of eerder als Aidan het scherm tekent.
 
 ## Bewust niet
 
