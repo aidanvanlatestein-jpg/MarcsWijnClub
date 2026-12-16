@@ -741,6 +741,8 @@ Een pijl betekent: de rechter stack gebruikt iets van de linker. Uitrollen gaat 
   - De uitrol schrijft `config.json` naast de web-app: `{"regio", "userPoolId", "clientId", "api": "/api"}`. Dat zijn geen geheimen. Het prototype leest het bestand nog niet.
   - De stack geeft `Adres` terug, het adres van CloudFront. De workflows lezen dat uit `--outputs-file` voor de rooktest.
   - `app/dist/index.html` moet bestaan vóór `cdk synth`, `cdk diff`, `cdk bootstrap` en `cdk deploy`; anders stopt de stack met een melding. Bouw dus eerst de web-app.
+- **Beëindigingsbeveiliging** staat aan voor de vier stacks van `prod` en voor `Wijnclub-GitHub`, niet voor `test` (punt A7).
+- **cdk-nag.** `cdk synth` past de regels van `AwsSolutionsChecks` toe en faalt op een fout. Elke uitzondering staat met de reden in `wijnclub_infra/nag.py` (punt D3).
 - **Wijnclub-GitHub.** Een sessie duurt hoogstens 1 uur. De rollen mogen de rollen `deploy`, `file-publishing`, `image-publishing` en `lookup` van de CDK-bootstrap aannemen, met de standaardaanduiding `hnb659fds`. Een eigen bootstrap met `--qualifier` werkt pas als die aanduiding ook in `github_stack.py` staat.
 
 ### Afhankelijkheden
@@ -751,6 +753,7 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | --- | --- | --- |
 | `aws-cdk-lib` | 2.255.0 | Omgeving als code |
 | `constructs` | 10.6.0 | Hoort bij CDK |
+| `cdk-nag` | 2.38.2 | De regels van AwsSolutions bij `cdk synth` (punt D3 in [beveiliging.md](beveiliging.md)). Uitgebracht op 27 april 2026; PyPI meldde op 16 december 2026 geen bekende kwetsbaarheden en het pakket is niet verouderd verklaard. Versie 3 vraagt `aws-cdk-lib` 2.257.0 of hoger en Python 3.10; die komt mee met de volgende stap van CDK |
 | `aws-cdk` (npm, via `npx`) | 2.1149.0 | Het programma `cdk` |
 | `react`, `react-dom` | 19.3.1 | Web-app |
 | `vite` | 8.3.8 | Bouwen van de web-app. Sinds 16 december 2026: 8.3.0 tot en met 8.3.6 hebben een kritieke kwetsbaarheid in de ontwikkelserver (GHSA-p4f5-76q4-ffq7); 8.3.8 is uitgebracht op 11 november 2026 en heeft de fix |
@@ -775,6 +778,8 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | `boto3` | 1.44.6 (1.42.97 op Python 3.9) | Alleen lokaal, voor tests |
 
 Van de web-app is steeds de nieuwste versie gekozen die minstens twee weken oud was. `npm audit` meldde bij het vastleggen geen kwetsbaarheden.
+
+Dependabot (`.github/dependabot.yml`) stelt wekelijks nieuwe versies voor van de pakketten van pip, npm en de Actions, met een `cooldown` van 14 dagen: dezelfde regel van twee weken. Updates voor een bekende kwetsbaarheid komen meteen.
 
 Komt er later een pakket bij dat niet in de runtime zit, zoals Powertools, dan gaat dat als Lambda-laag mee, vast met hashes en gecontroleerd met `pip-audit` in de pipeline.
 

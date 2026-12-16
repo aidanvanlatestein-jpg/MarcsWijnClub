@@ -384,7 +384,7 @@ flowchart TB
     c4["Controles"]
 ```
 
-Faalt een stap, dan stopt de pipeline en gaat er niets door naar de volgende stap. Ingericht zijn de controles, de uitrol naar test en productie, de rooktest, de wekelijkse controle en de toegang via OIDC. De integratietests tegen DynamoDB in het geheugen en mypy draaien in de controles. De integratietests tegen de teststack, de end-to-end-tests en cdk-nag volgen.
+Faalt een stap, dan stopt de pipeline en gaat er niets door naar de volgende stap. Ingericht zijn de controles, de uitrol naar test en productie, de rooktest, de wekelijkse controle en de toegang via OIDC. De integratietests tegen DynamoDB in het geheugen en mypy draaien in de controles. cdk-nag draait bij elke `cdk synth`. De integratietests tegen de teststack en de end-to-end-tests volgen.
 
 **Opzet**
 
@@ -427,7 +427,7 @@ De tests draaien in pytest, ook de browsertests via Playwright voor Python. Zo h
 | Handtest op telefoons | Dezelfde stromen op een echte iPhone (in Safari en vanaf het beginscherm) en een echte Android-telefoon (in Chrome), één keer met de schermlezer aan | Elke release | Teststack |
 | Rooktest | De site laadt, de configuratie van de web-app is er, en het aanbod weigert een aanroep zonder token met `401`. Het aanbod opvragen met een testlid en inloggen volgen. Er worden geen bestellingen geplaatst | Elke merge en elke release | Test en productie |
 | Herkennen en voorstellen | Twintig echte aanbiedingen van Marc met de juiste naam, jaargang, aantal en prijs als antwoord, en twintig foto's van etiketten met de juiste naam, producent, jaargang en streek. Minstens 95% van de velden moet kloppen. Tien sets steekwoorden: bij elk voorstel is met de hand nagekeken dat er geen smaak, score of prijs bij verzonnen is. Volgt | Bij een wijziging van prompt of model, met de hand en niet in de pipeline | Testaccount, met het echte taalmodel en Aidans inlog via SSO |
-| Beveiliging | pip-audit en npm audit op bekende kwetsbaarheden, secret scanning op de repository. cdk-nag op de infrastructuur volgt | Elke pull request, en wekelijks | De code |
+| Beveiliging | pip-audit en npm audit op bekende kwetsbaarheden, secret scanning op de repository, cdk-nag op de infrastructuur | Elke pull request, en wekelijks | De code |
 | Typen | TypeScript in de web-app (`tsc` op strict) en mypy op de functies | Elke pull request | De code |
 
 **Testgegevens en inloggen in de test**
@@ -444,7 +444,7 @@ Eén AWS-account met een aparte set stacks voor test en productie is voor de pil
 - Alles van de wijnclub begint met `Wijnclub-` of `wijnclub-`, en niets anders in het account wordt aangeraakt. Het account is gedeeld met andere eigen projecten. De pipeline kan alles in het account, ook daar; dat risico is bewust genomen voor de pilot, zie "Een gedeeld account" in de README.
 - Pull requests krijgen een rol die alleen de sjablonen van de stacks kan lezen, geen gegevens. Alleen `main` mag naar test uitrollen, en alleen de omgeving `productie` naar productie.
 - Elke naam begint met de stacknaam, en geen functie of rol van test heeft rechten op tabellen of sleutels van productie.
-- De productiestacks hebben beëindigingsbeveiliging, en de productietabellen hebben verwijderbeveiliging en herstel tot op de seconde (point-in-time recovery). De beëindigingsbeveiliging staat nog niet aan: punt A7 in [docs/beveiliging.md](docs/beveiliging.md).
+- De productiestacks hebben beëindigingsbeveiliging, en de productietabellen hebben verwijderbeveiliging en herstel tot op de seconde (point-in-time recovery). De beëindigingsbeveiliging staat in de code sinds 16 december 2026 (punt A7 in [docs/beveiliging.md](docs/beveiliging.md)) en geldt na de volgende uitrol.
 
 Komen er meer leden, andere verkopers of een tweede ontwikkelaar bij, dan is een eigen AWS-account voor de wijnclub de volgende stap.
 

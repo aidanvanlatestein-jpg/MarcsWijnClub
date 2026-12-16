@@ -38,6 +38,8 @@ from aws_cdk import DefaultStackSynthesizer, Duration, Stack
 from aws_cdk import aws_iam as iam
 from constructs import Construct
 
+from . import nag
+
 GITHUB_TOKENS = "token.actions.githubusercontent.com"
 
 # Vaste namen, zodat de workflows de rollen kunnen vinden met alleen het accountnummer.
@@ -58,6 +60,8 @@ def repo_uit_context(app: Any) -> str:
 
 class GitHubStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, *, repo: str, **kwargs: Any) -> None:
+        # Beëindigingsbeveiliging (punt A7 in docs/beveiliging.md): zonder deze stack kan GitHub niet uitrollen.
+        kwargs.setdefault("termination_protection", True)
         super().__init__(scope, construct_id, **kwargs)
         if repo.count("/") != 1:
             raise ValueError("repo moet de vorm eigenaar/naam hebben, niet '{}'".format(repo))
@@ -116,3 +120,5 @@ class GitHubStack(Stack):
         self.lezen = rol(ROL_LEZEN, "pull_request", "GitHub: cdk diff bij een pull request, alleen sjablonen lezen", sjablonen_lezen)
         self.test = rol(ROL_TEST, "ref:refs/heads/main", "GitHub: uitrol naar test vanaf main", uitrollen)
         self.prod = rol(ROL_PROD, "environment:productie", "GitHub: uitrol naar productie vanuit de omgeving productie", uitrollen)
+
+        nag.uitzonderingen_github(self)
