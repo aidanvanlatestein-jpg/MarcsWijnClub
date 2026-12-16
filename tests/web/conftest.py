@@ -161,7 +161,10 @@ def _nieuwe_pagina(browser, adres, maat, voor_laden=None, telefoon=True):
     voordat de app laadt."""
     breedte, hoogte = maat
     # Firefox kent geen is_mobile; de laptop heeft het ook niet nodig.
-    apparaat = {"device_scale_factor": 2, "is_mobile": True, "has_touch": True} if telefoon else {"device_scale_factor": 1, "has_touch": False}
+    if telefoon:
+        apparaat = {"device_scale_factor": 2, "is_mobile": True, "has_touch": True}
+    else:
+        apparaat = {"device_scale_factor": 1, "has_touch": False}
     context = browser.new_context(
         viewport={"width": breedte, "height": hoogte},
         locale="nl-NL",

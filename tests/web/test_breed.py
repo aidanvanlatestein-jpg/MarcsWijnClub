@@ -19,7 +19,12 @@ SCHERMEN = [
     "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48",
 ]
 
-MENU = [("De avond", r"#/beheer$"), ("Voorraad", r"#/beheer/voorraad$"), ("Plannen", r"#/beheer/plannen$"), ("Afleveren", r"#/beheer/afleveren$")]
+MENU = [
+    ("De avond", r"#/beheer$"),
+    ("Voorraad", r"#/beheer/voorraad$"),
+    ("Plannen", r"#/beheer/plannen$"),
+    ("Afleveren", r"#/beheer/afleveren$"),
+]
 
 
 def vak(locator):
