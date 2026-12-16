@@ -69,7 +69,8 @@ jobs:
 
   # De eisen voor de telefoon uit hoofdstuk 10 van de bouwspecificatie en de uitkomsten van bestellen,
   # betalen en bieden, in Chromium en in WebKit (de motor van Safari op de iPhone), op 375 x 667 en
-  # 320 x 568 px. Tegen de gebouwde web-app; raakt AWS niet.
+  # 320 x 568 px. Het beheer ook op een laptop van 1280 x 720 px, daar ook in Firefox (test_breed.py).
+  # Tegen de gebouwde web-app; raakt AWS niet.
   telefoon:
     name: Web-app op telefoonformaat (Playwright)
     runs-on: ubuntu-24.04
@@ -97,7 +98,7 @@ jobs:
       - name: Afhankelijkheden en browser installeren
         run: |
           pip install -r requirements-dev.txt
-          playwright install --with-deps chromium-headless-shell webkit
+          playwright install --with-deps chromium-headless-shell webkit firefox
       - name: Browsertests (pytest)
         run: pytest tests/web
 

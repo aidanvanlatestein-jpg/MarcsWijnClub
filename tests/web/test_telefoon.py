@@ -378,3 +378,19 @@ def test_nieuwe_fles(telefoon):
     telefoon.get_by_role("button", name=re.compile("Nog een fles", re.I)).click()
     telefoon.get_by_role("button", name="Gebruik de voorbeeldfoto").click()
     expect(telefoon.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
+
+
+def test_beheermenu_is_een_rij(gewone_telefoon):
+    """Op de telefoon is het menu van het beheer een rij bovenaan, zonder woordmerk; het zijmenu is er alleen breed.
+    Op de camera staat het menu niet: die heeft het hele scherm nodig."""
+    gewone_telefoon.goto(gewone_telefoon.adres + "/#/beheer/voorraad")
+    menu = gewone_telefoon.get_by_role("navigation", name="Beheer")
+    expect(menu).to_be_visible()
+    links = menu.get_by_role("link")
+    expect(links).to_have_count(4)
+    hoogtes = {round(links.nth(i).bounding_box()["y"]) for i in range(4)}
+    assert len(hoogtes) == 1, hoogtes
+    expect(menu.locator(".woordmerk")).to_be_hidden()
+    gewone_telefoon.goto(gewone_telefoon.adres + "/#/beheer/nieuw")
+    expect(gewone_telefoon.get_by_label("Maak de foto")).to_be_attached()
+    expect(gewone_telefoon.get_by_role("navigation", name="Beheer")).to_be_hidden()

@@ -44,7 +44,7 @@ De leden zijn gewone mensen uit een WhatsApp-groep, van alle leeftijden, die nu 
 
 ## Ontwerpregels voor elk scherm
 
-1. **Gemaakt voor de telefoon, met één hand.** De hoofdknop staat onderaan, binnen bereik van de duim. Op een groter scherm blijft het één gecentreerde kolom van hoogstens 430 px.
+1. **Gemaakt voor de telefoon, met één hand.** De hoofdknop staat onderaan, binnen bereik van de duim. Op een groter scherm blijft het één gecentreerde kolom van hoogstens 430 px. Uitzondering: het beheer heeft vanaf 900 px breed een zijmenu en een eigen indeling, nu alleen in tekst in `design-v4/DESIGN.md`, "Breed scherm, alleen beheer". V5 mag daar brede frames voor tekenen.
 2. **Eén hoofdknop per scherm**, altijd onderaan. De vaste onderkant is hoogstens een kwart van 667 px hoog.
 3. **De avond is één scherm:** alle wijnen onder elkaar in de feed, het aantal direct erbij.
 4. **Naam en foto, geen letters.** Een lid ziet een wijn bij zijn naam en met een foto. Alleen Marc gebruikt letters ("C2 D2") bij een bestelling namens een lid.

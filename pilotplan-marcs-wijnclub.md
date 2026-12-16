@@ -251,7 +251,7 @@ Tussen de beheerschermen tekent V4 geen weg; het prototype gebruikt tekstlinks. 
 
 **Mobiel eerst**
 
-Vrijwel elk lid opent de app op zijn telefoon, via de link in de WhatsApp-groep. De telefoon is daarom het uitgangspunt voor ontwerp, bouw en test, en geen variant van een groter scherm. Een groter scherm toont dezelfde kolom van hoogstens 430 px. Dit geldt ook voor het beheer: Marc werkt ook op zijn telefoon.
+Vrijwel elk lid opent de app op zijn telefoon, via de link in de WhatsApp-groep. De telefoon is daarom het uitgangspunt voor ontwerp, bouw en test, en geen variant van een groter scherm. Een groter scherm toont een lid dezelfde kolom van hoogstens 430 px. Het beheer werkt ook op de telefoon, want Marc staat tijdens de avond aan tafel; vanaf 900 px breed krijgt het beheer daarnaast een eigen indeling met een zijmenu, voor wie achter de pc voorbereidt (eis M1 in de bouwspecificatie, hoofdstuk 10). Dat is een verwachting van Aidan en nog niet met Marc besproken.
 
 - **Met één hand:** de hoofdknop staat onderaan, binnen bereik van de duim. Wat je nodig hebt om te bestellen, te bieden of te betalen staat nooit alleen bovenaan.
 - **Tikvlakken van minstens 44 × 44 px**, met ruimte ertussen. Een fles in de flessenrij, de rij kleine flessen waarmee je een aantal kiest, is smaller; daarom zijn er ook een min- en een plusknop van 44 px.

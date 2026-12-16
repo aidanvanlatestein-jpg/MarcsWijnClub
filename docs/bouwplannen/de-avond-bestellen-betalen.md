@@ -227,4 +227,4 @@ De drie delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_
 
 - **Niet tegelijk met:**
   - [leden en profiel](leden-en-profiel.md), want dat raakt ook `api_stack.py`;
-  - in deel 3: [beheer op de pc](21-beheer-op-de-pc.md), want dat raakt `Beheer.tsx`.
+  - in deel 3: ander werk in `Beheer.tsx`. Beheer op de pc is gebouwd (17 december 2026); de brede indeling staat onderaan `app.css`, onder "Beheer, breed".

@@ -1,13 +1,16 @@
-"""Browsertests op telefoonformaat: de eisen uit hoofdstuk 10 van de bouwspecificatie die een test kan meten.
+"""Browsertests op telefoonformaat en, voor het beheer, op een laptop: de eisen uit hoofdstuk 10 van de
+bouwspecificatie die een test kan meten.
 
 De tests draaien tegen de gebouwde web-app in app/dist, in Chromium en in WebKit van Playwright.
-WebKit is de motor van Safari: zo opent een lid met een iPhone de link uit WhatsApp. Ze raken AWS niet.
+WebKit is de motor van Safari: zo opent een lid met een iPhone de link uit WhatsApp. De tests op de laptop
+(fixture laptop, test_breed.py) draaien ook in Firefox: Marc kan het beheer op elke pc openen. Ze raken AWS niet.
 
     cd app && npm run build && cd ..
-    playwright install chromium-headless-shell webkit
+    playwright install chromium-headless-shell webkit firefox
     pytest tests/web
 
-Eén browser kiezen kan met WIJNCLUB_BROWSERS, bijvoorbeeld WIJNCLUB_BROWSERS=chromium.
+Eén browser kiezen kan met WIJNCLUB_BROWSERS, bijvoorbeeld WIJNCLUB_BROWSERS=chromium. Voor de laptop is dat
+WIJNCLUB_BREED_BROWSERS, standaard alle drie.
 
 Ontbreekt app/dist of een browser, dan slaan de tests zich over. In de pipeline staat
 WIJNCLUB_BROWSERTESTS=verplicht: dan is dat een fout. Is app/dist ouder dan de broncode van de
@@ -32,6 +35,7 @@ APP = Path(__file__).resolve().parents[2] / "app"
 DIST = APP / "dist"
 VERPLICHT = os.environ.get("WIJNCLUB_BROWSERTESTS") == "verplicht"
 BROWSERS = os.environ.get("WIJNCLUB_BROWSERS", "chromium webkit").replace(",", " ").split()
+BREED_BROWSERS = os.environ.get("WIJNCLUB_BREED_BROWSERS", "chromium webkit firefox").replace(",", " ").split()
 # Waar de build van afhangt. node_modules telt niet mee: package-lock.json legt de versies vast.
 BRONNEN = ("src", "public", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json")
 
@@ -40,6 +44,8 @@ BRONNEN = ("src", "public", "index.html", "package.json", "package-lock.json", "
 GEWOON = (375, 667)
 KLEIN = (320, 568)
 MATEN = [GEWOON, KLEIN]
+# De referentiemaat voor het beheer op een breed scherm (M1, tweede deel): een laptop.
+BREED = (1280, 720)
 
 
 def _overslaan(reden):
@@ -107,17 +113,28 @@ def playwright():
     pw.stop()
 
 
-@pytest.fixture(scope="session", params=BROWSERS)
-def browser(request, playwright):
-    """Elke test draait in elke browser. De browser start één keer; elke test krijgt een eigen context."""
-    naam = request.param
-    if naam not in ("chromium", "webkit"):
-        pytest.fail(f"WIJNCLUB_BROWSERS kent {naam} niet; kies chromium, webkit of beide", pytrace=False)
+def _start(playwright, naam, toegestaan, variabele):
+    if naam not in toegestaan:
+        pytest.fail(f"{variabele} kent {naam} niet; kies uit {', '.join(toegestaan)}", pytrace=False)
     try:
-        b = getattr(playwright, naam).launch()
+        return getattr(playwright, naam).launch()
     except PlaywrightFout as fout:
         pakket = "chromium-headless-shell" if naam == "chromium" else naam
         _overslaan(f"{naam} van Playwright ontbreekt; draai: playwright install {pakket} ({fout.message.splitlines()[0]})")
+
+
+@pytest.fixture(scope="session", params=BROWSERS)
+def browser(request, playwright):
+    """Elke test draait in elke browser. De browser start één keer; elke test krijgt een eigen context."""
+    b = _start(playwright, request.param, ("chromium", "webkit"), "WIJNCLUB_BROWSERS")
+    yield b
+    b.close()
+
+
+@pytest.fixture(scope="session", params=BREED_BROWSERS)
+def breed_browser(request, playwright):
+    """De browsers voor het beheer op een laptop: ook Firefox."""
+    b = _start(playwright, request.param, ("chromium", "webkit", "firefox"), "WIJNCLUB_BREED_BROWSERS")
     yield b
     b.close()
 
@@ -139,16 +156,17 @@ document.addEventListener('securitypolicyviolation', (e) => {
 """
 
 
-def _nieuwe_pagina(browser, adres, maat, voor_laden=None):
-    """Een nieuwe telefoon. voor_laden(context) kan aanroepen onderscheppen voordat de app laadt."""
+def _nieuwe_pagina(browser, adres, maat, voor_laden=None, telefoon=True):
+    """Een nieuwe telefoon, of met telefoon=False een laptop. voor_laden(context) kan aanroepen onderscheppen
+    voordat de app laadt."""
     breedte, hoogte = maat
+    # Firefox kent geen is_mobile; de laptop heeft het ook niet nodig.
+    apparaat = {"device_scale_factor": 2, "is_mobile": True, "has_touch": True} if telefoon else {"device_scale_factor": 1, "has_touch": False}
     context = browser.new_context(
         viewport={"width": breedte, "height": hoogte},
-        device_scale_factor=2,
-        is_mobile=True,
-        has_touch=True,
         locale="nl-NL",
         timezone_id="Europe/Amsterdam",
+        **apparaat,
     )
     context.add_init_script(_CSP_WACHT)
     if voor_laden:
@@ -182,6 +200,17 @@ def gewone_telefoon(browser, adres):
     """Alleen de maat waarop alles moet kloppen, voor de eisen over wat zonder scrollen in beeld staat (M4)."""
     context, pagina = _nieuwe_pagina(browser, adres, GEWOON)
     pagina.maat = GEWOON
+    pagina.adres = adres
+    yield pagina
+    assert pagina.fouten == [], f"fouten in de pagina: {pagina.fouten}"
+    context.close()
+
+
+@pytest.fixture
+def laptop(breed_browser, adres):
+    """Een laptop van 1280 x 720 px, met muis en toetsenbord, voor het beheer op een breed scherm."""
+    context, pagina = _nieuwe_pagina(breed_browser, adres, BREED, telefoon=False)
+    pagina.maat = BREED
     pagina.adres = adres
     yield pagina
     assert pagina.fouten == [], f"fouten in de pagina: {pagina.fouten}"

@@ -136,7 +136,8 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
       <Kop sub="Beheer" rechts={<span />} />
       <BeheerMenu ga={ga} huidig="plannen" />
       <TerugLink titel="Alle avonden" onTerug={naarOverzicht} rechts={<span className="stap-teller">Stap {nummer + 1} van 4</span>} />
-      <main>
+      {/* Breed: de stappen links onder elkaar, de stap zelf en de controle rechts (app.css). */}
+      <main className="plan-concept">
         <div className="masthead">
           <p className="label goud">{wanneer(c)}</p>
           <h1 className="groot" style={{ fontSize: 'min(56px, 14vw)' }}>{c.titel.trim() || 'Nieuwe avond'}</h1>

@@ -31,4 +31,11 @@
   --font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --breedte: 430px;
   --marge: 20px;
+  /* De kolom waarin een Keuze staat. Op de telefoon het hele scherm; breed zet app.css hem op een vaste maat. */
+  --kolom: 100vw;
+
+  /* Beheer op een breed scherm (bouwspecificatie, M1). De grens is 900px: een variabele werkt niet in @media,
+     dus app.css schrijft hem uit. Ledenschermen blijven altijd --breedte. */
+  --breedte-beheer: 1200px;
+  --menu: 220px;
 }
