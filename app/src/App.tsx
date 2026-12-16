@@ -45,8 +45,11 @@ function Prototype() {
   const naarWelkom = !binnen && !zonderInloggen
   // Beheer alleen voor de groep beheer. De API controleert de groep zelf; dit verbergt alleen het scherm.
   const geenBeheer = api && BEHEER.includes(route.scherm) && !koppeling.beheer
+  // Het beheer krijgt vanaf 900 px een brede indeling met een zijmenu. Dat is alleen CSS (app.css, "Beheer, breed"):
+  // elk scherm houdt één opmaak. Ledenschermen blijven op elk scherm de kolom van 430 px.
+  const beheer = BEHEER.includes(route.scherm) && !naarWelkom && !geenBeheer
   return (
-    <div className="app" data-kenmerken={KENMERKEN ? 'aan' : 'uit'}>
+    <div className={beheer ? 'app beheer' : 'app'} data-kenmerken={KENMERKEN ? 'aan' : 'uit'}>
       <Voorbeeldbalk ga={ga} />
       <Pushmelding />
       {naarWelkom ? <Welkom ga={ga} blijfHier /> : geenBeheer ? <Aanbod ga={ga} /> : <Scherm route={route} ga={ga} />}

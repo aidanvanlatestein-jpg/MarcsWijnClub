@@ -1,4 +1,5 @@
 import { adres, type BeheerTab, type Ga } from '../route'
+import { Woordmerk } from './Kop'
 
 /** De vaste ingangen van het beheer. Nieuwe fles zit onder Voorraad, Namens een lid onder Afleveren. */
 const INGANGEN: { tab: BeheerTab; woord: string }[] = [
@@ -9,12 +10,17 @@ const INGANGEN: { tab: BeheerTab; woord: string }[] = [
 ]
 
 /**
- * Het menu van het beheer. Op de telefoon een rij bovenaan; bouwplan 21 maakt er vanaf 900 px een zijmenu van.
- * Het zijn echte links, zodat een nieuw tabblad of de terugknop gewoon werkt.
+ * Het menu van het beheer. Op de telefoon een rij bovenaan; vanaf 900 px een zijmenu links met het woordmerk
+ * (app.css, "Beheer, breed"). Het zijn echte links, zodat een nieuw tabblad of de terugknop gewoon werkt.
+ * Een nieuw beheerscherm, zoals Leden, voegt hier één regel toe.
+ *
+ * alleenBreed: op schermen die op de telefoon het hele scherm nodig hebben, zoals de camera, staat het menu
+ * alleen in de brede indeling.
  */
-export function BeheerMenu({ ga, huidig }: { ga: Ga; huidig: BeheerTab }) {
+export function BeheerMenu({ ga, huidig, alleenBreed = false }: { ga: Ga; huidig: BeheerTab; alleenBreed?: boolean }) {
   return (
-    <nav className="beheer-menu" aria-label="Beheer">
+    <nav className={alleenBreed ? 'beheer-menu alleen-breed' : 'beheer-menu'} aria-label="Beheer">
+      <span className="beheer-menu-merk"><Woordmerk sub="Beheer" /></span>
       {INGANGEN.map((i) => (
         <a
           key={i.tab}

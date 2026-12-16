@@ -21,7 +21,10 @@ input, textarea, select { font: inherit; color: inherit; }
   max-width: var(--breedte); margin: 0 auto; min-height: 100dvh;
   display: flex; flex-direction: column; position: relative; overflow-x: clip;
   padding-top: env(safe-area-inset-top);
+  --kolom: min(100vw, var(--breedte));
 }
+/* Alleen in de brede indeling van het beheer; zie "Beheer, breed" onderaan. */
+.alleen-breed, .beheer-menu-merk { display: none; }
 main { flex: 1; display: block; }
 
 /* Kleine tekst in hoofdletters */
@@ -810,8 +813,8 @@ main { flex: 1; display: block; }
 .sluiter { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 4px solid var(--ink); display: grid; place-items: center; cursor: pointer; }
 .sluiter input { position: absolute; inset: 0; opacity: 0; cursor: pointer; border-radius: 50%; }
 .sluiter:has(input:focus-visible), .camera-zij:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
-.sluiter span { width: 66px; height: 66px; border-radius: 50%; background: var(--ink); }
-.sluiter:active span { background: #ccc; }
+.sluiter-knop { width: 66px; height: 66px; border-radius: 50%; background: var(--ink); }
+.sluiter:active .sluiter-knop { background: #ccc; }
 .camera-voet { position: relative; z-index: 2; padding: 6px var(--marge) 18px; font-size: 16px; color: var(--muted); text-align: center; }
 
 /* Beheer: nakijken */
@@ -884,17 +887,24 @@ main { flex: 1; display: block; }
 .segmenten button span { color: var(--dim); font-weight: 600; }
 .segmenten button[aria-selected='true'] { background: var(--ink); color: #000; }
 .segmenten button[aria-selected='true'] span { color: #000; }
-.aflever-rij { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+/* Afleveren is één tabel (role=table). Op de telefoon is elke rij een kaart: lid en adres links, bedrag en status
+   rechts, de wijnen en de actie eronder. De kopregel is dan alleen voor een schermlezer. */
+.aflever-kop {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.aflever-rij {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'lid bedrag' 'waar status' 'flessen actie';
+  column-gap: 12px; row-gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--line);
+}
 .aflever-rij.klaar { opacity: 0.6; }
-.aflever-boven { display: flex; justify-content: space-between; gap: 12px; }
-.aflever-boven > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aflever-boven strong { font-size: 21px; font-weight: 700; }
-.aflever-boven > div span { font-size: 16px; color: var(--muted); }
-.aflever-bedrag { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
-.aflever-bedrag span { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
-.aflever-bedrag span.goud { color: var(--gold); }
-.aflever-onder { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.aflever-flessen { display: flex; gap: 12px; flex-wrap: wrap; }
+.aflever-lid { grid-area: lid; min-width: 0; font-size: 21px; font-weight: 700; }
+.aflever-waar { grid-area: waar; min-width: 0; font-size: 16px; color: var(--muted); }
+.aflever-bedrag { grid-area: bedrag; justify-self: end; font-weight: 700; }
+.aflever-status { grid-area: status; justify-self: end; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.aflever-status.goud { color: var(--gold); }
+.aflever-actie { grid-area: actie; justify-self: end; align-self: center; margin-top: 8px; }
+.aflever-flessen { grid-area: flessen; align-self: center; margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; }
 .aflever-flessen > span { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; }
 .knop-klein {
   flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
@@ -929,6 +939,8 @@ main { flex: 1; display: block; }
 }
 .beheer-menu a[aria-current='page'] { color: var(--gold); border-bottom-color: var(--gold); }
 .beheer-menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+/* Op de camera en bij Namens een lid staat het menu alleen in de brede indeling. */
+.beheer-menu.alleen-breed { display: none; }
 .zoek-veld { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 0 12px; color: var(--muted); }
 .zoek-veld input { flex: 1; min-width: 0; min-height: 48px; background: transparent; border: 0; font-size: 16px; color: var(--ink); }
 .zoek-veld input:focus { outline: none; }
@@ -963,3 +975,147 @@ main { flex: 1; display: block; }
 .controle-regel span { flex: none; font-size: 14px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
 .controle-regel strong { font-size: 16px; font-weight: 600; text-align: right; }
 .beheer-wijn .tekstlink { flex: none; min-width: 44px; justify-content: flex-end; }
+
+/* Beheer: elke invoer laat met het toetsenbord zien waar je bent, ook waar het veld zelf geen rand tekent. */
+.app.beheer .vak-veld:has(input:focus-visible), .app.beheer .zoek-veld:has(input:focus-visible),
+.app.beheer .invoer:focus, .app.beheer .invoer:focus-within, .app.beheer .invoer-groot:focus, .app.beheer .veld input:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---- Beheer, breed (bouwspecificatie M1; design-v4/DESIGN.md, "Breed scherm, alleen beheer") ----
+   Vanaf 900 px (de grens; een variabele werkt niet in @media) krijgt het beheer een zijmenu van --menu links en
+   een werkvlak rechts, samen hoogstens --breedte-beheer, gecentreerd op zwart. Elk scherm houdt één opmaak: dit is
+   alleen CSS. Ledenschermen blijven op elk scherm de kolom van 430 px. Geen nieuwe kleuren, letters of vormen. */
+@media (min-width: 900px) {
+  .app.beheer {
+    max-width: var(--breedte-beheer);
+    display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); grid-auto-rows: max-content; align-content: start;
+    --kolom: 600px;
+  }
+  .app.beheer > * { grid-column: 2; min-width: 0; }
+  .app.beheer > .voorbeeld, .app.beheer > .live-balk { grid-column: 1 / -1; }
+  .app.beheer > .voorbeeld { position: relative; z-index: 1; }
+  /* Het woordmerk staat in het zijmenu; in het werkvlak zou het er twee keer staan. */
+  .app.beheer > .kop { display: none; }
+  /* De stippellijn tussen menu en werkvlak, zoals de lijnen in V4. */
+  .app.beheer::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: var(--menu); width: 1px; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, var(--stip) 0 2px, transparent 2px 5px);
+  }
+
+  /* Het zijmenu: dezelfde links als de rij op de telefoon, onder elkaar, en het blijft staan bij scrollen. */
+  .app.beheer > .beheer-menu {
+    grid-column: 1; grid-row: span 40; align-self: start; position: sticky; top: 0; z-index: 4;
+    flex-direction: column; border-bottom: 0; padding: 0 0 24px;
+  }
+  .app.beheer > .live-balk ~ .beheer-menu { top: 50px; }
+  .app.beheer .beheer-menu.alleen-breed { display: flex; }
+  .app.beheer .beheer-menu-merk { display: flex; align-items: center; min-height: 56px; padding: 6px var(--marge); margin-bottom: 12px; }
+  .app.beheer .beheer-menu a {
+    flex: none; justify-content: flex-start; padding: 0 var(--marge); font-size: 17px;
+    border-bottom: 0; border-left: 2px solid transparent;
+  }
+  .app.beheer .beheer-menu a:hover { color: var(--ink); }
+  .app.beheer .beheer-menu a[aria-current='page'] { color: var(--gold); border-left-color: var(--gold); }
+
+  /* Onderkant: blijft plakken binnen het werkvlak, rechts, met een hoofdknop van hoogstens 360 px. Hij is zo breed
+     als de knop, zodat hij de linkerkolom niet afdekt. */
+  .app.beheer > .onderkant { justify-self: end; width: min(100%, calc(360px + 2 * var(--marge))); }
+  .app.beheer .onderkant .beheer-links { justify-content: flex-end; }
+
+  /* Vaste maten in plaats van vw: in een brede kolom kloppen die niet meer. */
+  .app.beheer .groot { font-size: 104px; }
+  .app.beheer .eventkop { font-size: 88px; }
+
+  /* De avond: links de lijsten die lang worden, rechts de tellers, het bericht en de veiling. */
+  .avond-kolommen {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
+    grid-template-areas: 'links tellers' 'links rechts'; column-gap: var(--marge); align-items: start;
+  }
+  .avond-kolommen > .tellers { grid-area: tellers; margin: 22px var(--marge) 0 0; }
+  .avond-links { grid-area: links; }
+  .avond-rechts { grid-area: rechts; }
+  .avond-rechts .beheer-blok { padding-left: 0; }
+
+  /* Voorraad: de kaarten links; de gekozen kaart opent rechts ernaast, over de volle hoogte. */
+  .app.beheer > main.voorraad { max-width: 600px; }
+  .zij-paneel .blad-achter {
+    justify-content: flex-end; align-items: stretch; background: rgba(0, 0, 0, 0.55);
+    padding-right: max(0px, calc((100vw - var(--breedte-beheer)) / 2));
+  }
+  .zij-paneel .blad { max-width: 440px; height: 100%; max-height: none; border: 0; border-left: 1px solid var(--line); }
+
+  /* Plannen, één avond: de stappen links onder elkaar, de stap zelf rechts. De laatste stap is de controle. */
+  main.plan-concept {
+    display: grid; grid-template-columns: 200px minmax(0, 640px); grid-auto-rows: max-content; column-gap: var(--marge);
+    align-items: start;
+  }
+  main.plan-concept > * { grid-column: 2; }
+  main.plan-concept > .masthead { grid-column: 1 / -1; }
+  main.plan-concept > .segmenten {
+    grid-column: 1; grid-row: span 10; flex-direction: column; margin: 22px 0 0 var(--marge); position: sticky; top: 16px;
+  }
+  main.plan-concept > .segmenten button { justify-content: flex-start; padding: 0 14px; }
+  main.plan-concept > .sectie, main.plan-concept > .beheer-blok { padding-left: 0; padding-right: 0; }
+
+  /* Nieuwe fles, de foto: geen nagebootste camera maar een sleepvlak. Hetzelfde bestandsveld, "Maak de foto". */
+  .app.beheer .camera { min-height: 0; max-width: 640px; background: none; overflow: visible; }
+  .app.beheer .camera-beeld, .app.beheer .camera-donker, .app.beheer .camera-kader, .app.beheer .camera-knop.flits,
+  .app.beheer .camera-hint:not(.leest), .app.beheer .camera-zij.fotorol { display: none; }
+  .app.beheer .camera-kop { justify-content: flex-start; align-items: center; gap: 16px; }
+  .app.beheer .camera-kop h1 { align-items: flex-start; }
+  .app.beheer .camera-hint.leest { align-self: flex-start; margin-left: var(--marge); }
+  .app.beheer .camera-bediening { flex-direction: column; align-items: stretch; gap: 16px; }
+  .app.beheer .sluiter {
+    width: auto; height: 240px; border-radius: 0; border: 2px dashed var(--outline); padding: 24px; text-align: center;
+  }
+  .app.beheer .camera.sleept .sluiter { border-color: var(--gold); }
+  .app.beheer .sluiter input { border-radius: 0; }
+  .app.beheer .sluiter-knop { display: none; }
+  .app.beheer .sleep-tekst { display: block; font-size: 20px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .app.beheer .camera-zij { flex-direction: row; width: auto; align-self: flex-start; gap: 12px; min-height: 50px; }
+  .app.beheer .camera-voet { text-align: left; }
+
+  /* Nieuwe fles, nakijken: links de foto, rechts het papier met de velden, je tekst en Erbij en Drinken. */
+  main.na-scherm { display: grid; grid-template-columns: 200px minmax(0, 560px); column-gap: 24px; align-items: start; }
+  main.na-scherm > * { grid-column: 2; }
+  main.na-scherm > .na-kop { grid-column: 1; grid-row: 1 / span 4; flex-direction: column; align-items: flex-start; padding-right: 0; }
+  main.na-scherm > .herkend { margin: 8px 0 0; }
+  main.na-scherm > .sectie { padding-left: 0; padding-right: 0; }
+
+  /* Nieuwe fles, klaar: de kop en de kaart naast elkaar. */
+  main.klaar-scherm {
+    display: grid; grid-template-columns: auto minmax(0, 460px); column-gap: 32px; row-gap: 16px;
+    align-items: end; justify-content: start;
+  }
+  main.klaar-scherm > h1 { grid-row: 1 / span 2; }
+  main.klaar-scherm > :not(h1) { grid-column: 2; }
+
+  /* Afleveren: rijen met vaste kolommen onder een zichtbare kopregel. */
+  .app.beheer .aflever-kop { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .app.beheer .aflever-kop [role='row'], .app.beheer .aflever-rij {
+    display: grid; grid-template-areas: none; align-items: center; column-gap: 16px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(150px, auto);
+  }
+  .app.beheer .aflever-kop [role='row'] { padding: 10px 0; border-bottom: 1px solid var(--ink); }
+  .app.beheer .aflever-kop [role='columnheader'] { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+  .app.beheer .aflever-kop [role='columnheader']:last-child { text-align: right; }
+  .app.beheer .aflever-rij > * { grid-area: auto; margin: 0; justify-self: start; }
+  .app.beheer .aflever-rij > .aflever-actie { justify-self: end; }
+  .app.beheer .aflever-lid { font-size: 19px; }
+
+  /* Namens een lid: links de drie stappen, rechts de bon die meegroeit; de knop staat eronder, rechts. */
+  main.namens { position: relative; padding-right: calc(360px + 2 * var(--marge)); }
+  main.namens .namens-bon { position: absolute; top: 18px; right: var(--marge); width: 360px; }
+
+  /* Een Blad wordt een venster in het midden, zonder de beweging van onderaf. Dit geldt overal, ook op een
+     ledenscherm. Het biedpaneel (vol) wordt een groter venster. */
+  .blad-achter { align-items: center; }
+  .blad { max-width: 520px; max-height: 85dvh; border: 1px solid var(--line); animation: none; --kolom: 520px; }
+  .blad.vol { max-width: 720px; height: 80dvh; max-height: 80dvh; border: 1px solid var(--line); --kolom: 720px; }
+}
+
+/* Afleveren, breed: "ik ben onderweg" staat rechts boven, naast de kop, en niet vast onderin. Pas vanaf 1100 px:
+   daaronder past de knop niet naast de kop en blijft hij rechts onderin, zoals op de andere schermen. */
+@media (min-width: 1100px) {
+  .app.beheer > main.afleveren { grid-row: 2; grid-column: 2; }
+  .app.beheer > .aflever-onderkant { grid-row: 2; grid-column: 2; align-self: start; justify-self: end; position: relative; z-index: 1; margin-top: 0; }
+}

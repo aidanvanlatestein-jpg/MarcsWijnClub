@@ -34,7 +34,7 @@ export function Voorraad({ ga }: { ga: Ga }) {
     <>
       <Kop sub="Beheer" rechts={<span />} />
       <BeheerMenu ga={ga} huidig="voorraad" />
-      <main>
+      <main className="voorraad">
         <div className="masthead">
           <h1 className="groot" style={{ fontSize: 'min(88px, 22vw)' }}>Voorraad</h1>
           <p className="tekst gedempt">{staat.voorraad.length} wijnen. Zet ze op een avond wanneer het jou uitkomt.</p>
@@ -69,7 +69,12 @@ export function Voorraad({ ga }: { ga: Ga }) {
           <Hoofdknop icoon={<Camera size={26} aria-hidden />} onClick={() => ga({ scherm: 'beheer', tab: 'nieuw' })}>Nieuwe fles</Hoofdknop>
         </div>
       </div>
-      {gekozen && <KaartPaneel kaart={gekozen} ga={ga} onSluit={() => setOpen(null)} />}
+      {/* Op de telefoon een paneel van onderaf; breed staat de gekozen kaart rechts naast de kaarten (app.css). */}
+      {gekozen && (
+        <div className="zij-paneel">
+          <KaartPaneel key={gekozen.kaartId} kaart={gekozen} ga={ga} onSluit={() => setOpen(null)} />
+        </div>
+      )}
     </>
   )
 }

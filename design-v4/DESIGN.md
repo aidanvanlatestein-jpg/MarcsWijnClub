@@ -63,11 +63,14 @@ Vastgelegd uit `app/src/stijl/tokens.css` en `app.css` op 30 november 2026. Het 
 | `--ghost-2` | `#3A3A3A` | Eén waarde; V3 noemt er twee |
 | `--breedte` | `430px` | De grootste breedte van de kolom, gecentreerd op een breder scherm |
 | `--marge` | `20px` | De ruimte links en rechts van de inhoud |
+| `--breedte-beheer` | `1200px` | Het beheer op een breed scherm: zijmenu en werkvlak samen. Zie "Breed scherm, alleen beheer" |
+| `--menu` | `220px` | De breedte van het zijmenu op een breed scherm |
+| `--kolom` | `min(100vw, 430px)` | De breedte van de kolom waarin een split-keuze staat. Breed in beheer 600 px, in een venster 520 of 720 px |
 
 - **Lettertype:** `'Barlow Condensed', 'Arial Narrow', sans-serif`.
 - **Lopende tekst:** 17 px met een regelhoogte van 22 px, gewicht 400. Klein: 16 px op 21 px. Gedempt: `--muted`, gewicht 300.
 - **Label:** 14 px, gewicht 700, 2 px letterafstand, hoofdletters, `--muted` of goud.
-- **Paneel:** hoogstens 92% van de hoogte van het scherm, schuift in 200 ms omhoog, met onderaan ruimte voor de veilige rand.
+- **Paneel:** hoogstens 92% van de hoogte van het scherm, schuift in 200 ms omhoog, met onderaan ruimte voor de veilige rand. Vanaf 900 px breed is het een venster in het midden; zie hieronder.
 
 ## Schermen
 
@@ -123,8 +126,34 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 - **Namen en adressen.** Het prototype gebruikt verzonnen leden (`Lid 1`, `Voorbeeldstraat 1`), geen namen zoals in de schermen. Zo staat het in CLAUDE.md.
 - **Marcs woorden.** Teksten in Marcs stem zijn in het prototype als voorbeeld gemarkeerd. In de beelden van V4 staan ze zonder dat label, bijvoorbeeld op 06 en 11 en bij "Ik houd je flessen 15 minuten vast": ook dat zijn voorbeeldteksten, geen woorden van Marc. V5 toont het label wel.
 - **Camera.** De sluiter opent de camera van de telefoon zelf (`capture="environment"`), niet een zoeker in de app zoals scherm 15 tekent; het beeld achter het kader is een voorbeeldfoto. De foto blijft op het toestel en de herkenning is een eenvoudige regel. Zonder camera kan het prototype verder met "Gebruik de voorbeeldfoto". In de echte app leest een taalmodel het etiket en het bericht.
-- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom een menu bovenaan: De avond, Voorraad, Plannen, Afleveren.
+- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom een menu bovenaan: De avond, Voorraad, Plannen, Afleveren. Vanaf 900 px breed is dat menu een zijmenu; zie "Breed scherm, alleen beheer".
+- **Beheer op een breed scherm.** V4 tekent alleen frames van 390 px. De brede indeling van het beheer staat in tekst in het hoofdstuk hieronder; er zijn geen frames van.
 - **Nieuwe fles.** Na het nakijken staat de fles als kaart in de voorraad, zonder prijs of aantal. Lijst of veiling, prijs en aantal kiest Marc als hij de kaart op een avond zet, in een paneel. V4 vraagt ze meteen (17 en 18).
+
+## Breed scherm, alleen beheer
+
+Vastgelegd op 17 december 2026, uit bouwplan 21 (onderwerp 21 op de [roadmap](../docs/roadmap.md)). **Er zijn geen frames van**: deze tekst is de specificatie, tot V5 of Aidan brede schermen levert. Nog niet met Marc besproken; het is een verwachting van Aidan dat Marc achter de pc voorbereidt.
+
+- **Wie.** Alleen het beheer (`#/beheer…`), vanaf een breedte van **900 px**. Leden zien op elk scherm de kolom van 430 px, gecentreerd op zwart, ook op een laptop. Op de telefoon verandert niets.
+- **Eén opmaak.** Elk scherm heeft één opmaak; de brede indeling is alleen CSS, binnen `@media (min-width: 900px)` onder `.app.beheer` (`app/src/stijl/app.css`, "Beheer, breed"). Er komen geen kleuren, letters of vormen bij.
+- **Schil.** Een zijmenu van 220 px links en een werkvlak rechts, samen hoogstens 1200 px, gecentreerd op zwart. Tussen menu en werkvlak loopt de stippellijn. Het werkvlak houdt de marge van 20 px. De gouden voorbeeldbalk en de live-balk lopen over de volle breedte.
+- **Zijmenu.** Bovenaan het woordmerk met BEHEER, daaronder De avond, Voorraad, Plannen en Afleveren onder elkaar, 17 px in hoofdletters, `--muted`. Het huidige scherm is goud met een gouden streep van 2 px links (`aria-current="page"`). Het menu blijft staan bij scrollen. De kop met het woordmerk verdwijnt dan uit het werkvlak. Ook Nieuwe fles en Namens een lid tonen het menu, met Voorraad en Afleveren als huidig; op de telefoon hebben die twee geen menu.
+- **Onderkant.** Plakt onderaan binnen het werkvlak, rechts. De hoofdknop is hoogstens 360 px breed.
+- **Letters.** Koppen die op de telefoon met `vw` meeschalen, hebben breed een vaste maat in px.
+- **Tikvlakken.** Ook breed minstens 44 px: een laptop kan een aanraakscherm hebben.
+- **Focus.** Elke link, knop en invoer heeft met het toetsenbord een gouden rand van 2 px.
+
+| Scherm | Telefoon, tot 900 px | Breed, vanaf 900 px |
+| --- | --- | --- |
+| De avond | Blokken onder elkaar | Twee kolommen: links Klaar om neer te zetten en Op tafel, rechts de tellers, het bericht aan de tafel en de veiling |
+| Voorraad | Kaarten onder elkaar, een kaart opent een paneel | De kaarten links, hoogstens 600 px; de gekozen kaart opent rechts ernaast als paneel over de volle hoogte |
+| Plannen, één avond | Stappen als tabbladen | De stappen links onder elkaar, de stap zelf rechts; de laatste stap is de controle |
+| Nieuwe fles, de foto | Camera | Geen nagebootste camera: een sleepvlak met een stippelrand, "Sleep een foto hierheen, of kies een bestand", en Plak tekst. Hetzelfde bestandsveld; een gesleept bestand gaat door dezelfde controle |
+| Nieuwe fles, nakijken | De foto boven het papier | Links de foto, rechts het papier met de velden, je tekst en Erbij en Drinken |
+| Nieuwe fles, klaar | Onder elkaar | KLAAR. links, de tekst en de kaart rechts ernaast |
+| Afleveren | Kaarten | Rijen met kolommen onder een kopregel: lid, adres of tijdvak, wijnen, bedrag, status, actie. Vanaf 1100 px staat "Laat weten: ik ben onderweg" rechts boven, naast de kop; daaronder rechts onderin |
+| Namens een lid | Drie stappen onder elkaar | De stappen links, de bon die meegroeit rechts, de knop rechts onderin |
+| Paneel | Schuift van onderaf op | Een venster in het midden van hoogstens 520 px, zonder beweging. Het biedpaneel: hoogstens 720 px breed en 80% van de hoogte. Dit geldt ook op een ledenscherm |
 
 ## Nog niet getekend
 
@@ -135,6 +164,7 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 - Een gewonnen fles na het betalen: brengen of halen kiezen
 - Nee bij 18 jaar of ouder
 - Bestelling namens een lid, in de stijl van V4
+- Het beheer op een breed scherm: alleen in tekst, zie hierboven
 - De voorraad, en een avond plannen: datum, tijden, de momenten van brengen en halen, de aankondiging, wijnen uit de voorraad en hun volgorde. Het prototype heeft een eigen invulling; V5 tekent ze als schermen 51 en 51b
 
 ## Let op voor de openbare repository
