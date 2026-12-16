@@ -2,7 +2,8 @@
 
 `vraag_model(schema)` geeft een functie met de vorm (instructie, vraag) -> str. De handlers geven die
 als `vraag_model` mee aan `tekst.stel_voor()` en `herkennen.herken()`; de regels in `domein/` weten
-niets van Bedrock.
+niets van Bedrock. `vraag_model_met_foto(schema)` geeft (instructie, vraag, afbeelding, formaat) -> str,
+voor `etiket.lees()`: de foto gaat als blok `image` in hetzelfde bericht als de vraag.
 
 - Geen sleutel: de rol van de functie mag `bedrock:InvokeModel` op alleen het ene EU-profiel.
 - Het model is de id van een inference-profiel uit TAALMODEL, standaard het EU-profiel van Claude
@@ -12,15 +13,16 @@ niets van Bedrock.
 - Weigert het model, stopt het op de tokengrens of is Bedrock niet bereikbaar, dan volgt
   ModelNietBeschikbaar. De handler antwoordt dan 503 en Marc vult zelf in.
 
-In het logboek komt alleen de soort fout, nooit de instructie, de vraag of het antwoord.
+In het logboek komt alleen de soort fout, nooit de instructie, de vraag, de foto of het antwoord.
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
 import time
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, List, Mapping, Optional, Union
 
 import boto3
 from botocore.config import Config
@@ -75,7 +77,13 @@ def _model() -> str:
     return model
 
 
-def _vraag(schema: Mapping[str, Any], instructie: str, vraag: str) -> str:
+# Wat het model aan een foto mag krijgen: dezelfde formaten als een upload (domein/uploads.py).
+FOTO_FORMATEN = ("image/jpeg", "image/png", "image/webp")
+
+Inhoud = Union[str, List[Mapping[str, Any]]]
+
+
+def _vraag(schema: Mapping[str, Any], instructie: str, vraag: Inhoud) -> str:
     model = _model()
     client = _maak_client()
     inhoud = json.dumps({
@@ -138,5 +146,27 @@ def vraag_model(schema: Mapping[str, Any]) -> Callable[[str, str], str]:
 
     def vraag(instructie: str, tekst: str) -> str:
         return _vraag(schema, instructie, tekst)
+
+    return vraag
+
+
+def met_foto(vraag: str, afbeelding: bytes, formaat: str) -> List[Mapping[str, Any]]:
+    """De inhoud van het bericht: eerst de foto als blok `image` in base64, dan de vraag als tekst."""
+    if formaat not in FOTO_FORMATEN:
+        raise ValueError("onbekend formaat")
+    return [
+        {
+            "type": "image",
+            "source": {"type": "base64", "media_type": formaat, "data": base64.b64encode(afbeelding).decode("ascii")},
+        },
+        {"type": "text", "text": vraag},
+    ]
+
+
+def vraag_model_met_foto(schema: Mapping[str, Any]) -> Callable[[str, str, bytes, str], str]:
+    """Een functie (instructie, vraag, afbeelding, formaat) -> str: dezelfde aanroep, met een foto erbij."""
+
+    def vraag(instructie: str, tekst: str, afbeelding: bytes, formaat: str) -> str:
+        return _vraag(schema, instructie, met_foto(tekst, afbeelding, formaat))
 
     return vraag

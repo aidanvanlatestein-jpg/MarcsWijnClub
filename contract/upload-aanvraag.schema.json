@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/upload-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/uploads",
+  "description": "Een uploadlink voor één bestand. Alleen de groep beheer. Nu alleen een foto; de soort spraak volgt met het spraakbericht. Een onbekende soort of type geeft 400 met ongeldig_bestand. De naam van het bestand kiest de server.",
+  "type": "object",
+  "properties": {
+    "soort": { "const": "foto" },
+    "type": { "enum": ["image/jpeg", "image/png", "image/webp"] }
+  },
+  "required": ["soort", "type"],
+  "additionalProperties": false
+}

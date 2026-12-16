@@ -10,22 +10,20 @@ niet: de prijs komt terug zoals Marc hem schreef en wordt hier omgezet in centen
 """
 from __future__ import annotations
 
-import json
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, List, Optional
 
 from . import geld
+from .modelantwoord import JAARGANG_TOT, JAARGANG_VAN, MAX_NAAM, MAX_PRODUCENT, korte_tekst
+from .modelantwoord import lees_json as _lees_json
+from .modelantwoord import schoon as _schoon
+from .modelantwoord import woorden as _woorden
 
 MAX_BERICHT = 2000
-MAX_NAAM = 120
-MAX_PRODUCENT = 120
 MAX_TEKST = 1000
 MAX_AANTAL = 999
 MAX_PRIJS = 100_000  # 1000 euro per fles; daarboven is het eerder een bieding.
-JAARGANG_VAN = 1900
-JAARGANG_TOT = 2100
 
 VELDEN = ("naam", "producent", "jaargang", "aantal", "prijs", "tekst")
 
@@ -127,29 +125,7 @@ def lees_antwoord(antwoord: str, bericht: str) -> Herkend:
     return uit
 
 
-def _lees_json(antwoord: object) -> dict:
-    if not isinstance(antwoord, str):
-        return {}
-    tekst = antwoord.strip()
-    # Een model zet JSON soms tussen ```json en ```.
-    blok = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", tekst, re.DOTALL)
-    if blok:
-        tekst = blok.group(1)
-    try:
-        gegevens = json.loads(tekst)
-    except ValueError:
-        return {}
-    return gegevens if isinstance(gegevens, dict) else {}
 
-
-def _schoon(tekst: str) -> str:
-    """Zonder opmaak van WhatsApp en met enkele spaties."""
-    return re.sub(r"\s+", " ", re.sub(r"[*_~]", "", tekst)).strip()
-
-
-def _woorden(tekst: str) -> List[str]:
-    tekst = unicodedata.normalize("NFC", tekst).casefold()
-    return re.findall(r"\w+", tekst)
 
 
 def _staat_in(deel: str, bericht: str) -> bool:
@@ -163,10 +139,8 @@ def _staat_in(deel: str, bericht: str) -> bool:
 
 
 def _korte_tekst(waarde: Any, maximum: int, bericht: str) -> Optional[str]:
-    if not isinstance(waarde, str):
-        return None
-    tekst = _schoon(waarde)
-    if not tekst or len(tekst) > maximum or not _staat_in(tekst, bericht):
+    tekst = korte_tekst(waarde, maximum)
+    if tekst is None or not _staat_in(tekst, bericht):
         return None
     return tekst
 

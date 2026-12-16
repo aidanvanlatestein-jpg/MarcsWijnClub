@@ -21,7 +21,7 @@ TIJD_OMGEKEERD = "tijd_omgekeerd"  # het einde ligt niet na het begin
 BEGIN_VOORBIJ = "begin_voorbij"
 GEEN_LEVERING = "geen_levering"  # brengen noch halen
 GEEN_WIJN = "geen_wijn"  # geen wijn op de lijst; een veiling alleen is geen avond
-HAMER_BUITEN_AVOND = "hamer_buiten_avond"  # de hamer valt niet na het begin
+HAMER_BUITEN_AVOND = "hamer_buiten_avond"  # de hamer valt niet na het begin en uiterlijk op het einde
 
 REDENEN = (
     ANDERE_AVOND, GEEN_TITEL, GEEN_TIJD, TIJD_OMGEKEERD, BEGIN_VOORBIJ, GEEN_LEVERING, GEEN_WIJN, HAMER_BUITEN_AVOND,
@@ -54,6 +54,6 @@ def waarom_niet_aankondigen(avond: Mapping[str, Any], *, andere_open: bool, nu: 
     if int(avond.get("wijnen") or 0) < 1:
         redenen.append(GEEN_WIJN)
     hamer = avond.get("veilingEindtijd")
-    if hamer and van and hamer <= van:
+    if hamer and ((van and hamer <= van) or (tot and hamer > tot)):
         redenen.append(HAMER_BUITEN_AVOND)
     return redenen

@@ -166,6 +166,7 @@ export function waaromNietAankondigen(avond: AvondVoorAankondigen, andereOpen: b
   }
   if (!avond.levering.brengen && !avond.levering.halen) redenen.push('geen_levering')
   if (avond.wijnen < 1) redenen.push('geen_wijn')
-  if (avond.veilingEindtijd && van && avond.veilingEindtijd <= van) redenen.push('hamer_buiten_avond')
+  const hamer = avond.veilingEindtijd
+  if (hamer && ((van && hamer <= van) || (tot && hamer > tot))) redenen.push('hamer_buiten_avond')
   return redenen
 }

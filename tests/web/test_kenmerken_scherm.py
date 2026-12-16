@@ -69,7 +69,10 @@ def test_licht_tot_vol_alleen_met_de_schakelaar(telefoon):
 
 
 def test_een_keuze_komt_terug_in_de_regel_bij_de_wijn(gewone_telefoon):
-    """Marc kiest vol, zet de fles in de voorraad, klaar op de avond en op tafel; leden zien WIT · ITALIË · VOL, of zonder schakelaar WIT · ITALIË."""
+    """Marc kiest vol, zet de fles in de voorraad, klaar op de avond en op tafel.
+
+    Leden zien WIT · ITALIË · VOL, of zonder schakelaar WIT · ITALIË.
+    """
     pagina = gewone_telefoon
     inloggen(pagina)
     naar_de_avond(pagina)

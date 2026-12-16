@@ -27,7 +27,7 @@ const REDEN: Record<Reden, { tekst: string; stap: PlanStap }> = {
   begin_voorbij: { tekst: 'Het begin ligt in het verleden.', stap: 'gegevens' },
   geen_levering: { tekst: 'Kies brengen, halen of allebei.', stap: 'gegevens' },
   geen_wijn: { tekst: 'Zet minstens één wijn op de lijst.', stap: 'wijnen' },
-  hamer_buiten_avond: { tekst: 'De hamer van de veiling valt voor het begin van de avond.', stap: 'volgorde' },
+  hamer_buiten_avond: { tekst: 'De hamer van de veiling valt niet binnen de avond.', stap: 'volgorde' },
 }
 
 /** Plannen: alle avonden in voorbereiding, of één concept in vier stappen. */

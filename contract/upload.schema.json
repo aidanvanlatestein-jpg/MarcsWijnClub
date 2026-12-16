@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/upload.schema.json",
+  "title": "Antwoord 200 van POST /api/beheer/uploads",
+  "description": "Een ondertekende POST naar S3, 5 minuten geldig, voor één bestand van het gevraagde type en hoogstens 5 MB. De web-app stuurt de velden als multipart/form-data mee, met het bestand als laatste veld file.",
+  "type": "object",
+  "properties": {
+    "uploadId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "url": { "type": "string", "pattern": "^https://[a-z0-9.-]+\\.s3\\.[a-z0-9-]+\\.amazonaws\\.com/$" },
+    "velden": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "pattern": "^uploads/[0-9a-f-]{36}$" },
+        "Content-Type": { "enum": ["image/jpeg", "image/png", "image/webp"] }
+      },
+      "required": ["key", "Content-Type"],
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "required": ["uploadId", "url", "velden"],
+  "additionalProperties": false
+}

@@ -47,6 +47,15 @@ def test_halen_alleen_is_genoeg():
     assert a.waarom_niet_aankondigen(concept(levering=halen), andere_open=False, nu=NU) == []
 
 
+def test_de_hamer_valt_uiterlijk_op_het_einde():
+    uit = a.waarom_niet_aankondigen(concept(veilingEindtijd="2026-12-15T21:30:00Z"), andere_open=False, nu=NU)
+    assert uit == [a.HAMER_BUITEN_AVOND]
+
+
+def test_de_hamer_mag_op_het_einde_vallen():
+    assert a.waarom_niet_aankondigen(concept(veilingEindtijd="2026-12-15T21:00:00Z"), andere_open=False, nu=NU) == []
+
+
 def test_een_veiling_alleen_is_geen_avond():
     uit = a.waarom_niet_aankondigen(concept(wijnen=0, veilingEindtijd="2026-12-15T20:00:00Z"), andere_open=False, nu=NU)
     assert uit == [a.GEEN_WIJN]

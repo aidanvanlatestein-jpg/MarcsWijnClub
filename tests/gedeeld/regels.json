@@ -62,6 +62,10 @@
       "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["hamer_buiten_avond"]
     },
     {
+      "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 2, "veilingEindtijd": "2026-12-15T21:30:00Z" },
+      "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": ["hamer_buiten_avond"]
+    },
+    {
       "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 2, "veilingEindtijd": "2026-12-15T20:00:00Z" },
       "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": []
     }
