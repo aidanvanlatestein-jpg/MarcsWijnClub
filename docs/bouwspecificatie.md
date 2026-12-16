@@ -753,7 +753,7 @@ Alle versies staan vast. De Lambda-functies gebruiken alleen `boto3`, dat in de 
 | `constructs` | 10.6.0 | Hoort bij CDK |
 | `aws-cdk` (npm, via `npx`) | 2.1149.0 | Het programma `cdk` |
 | `react`, `react-dom` | 19.3.1 | Web-app |
-| `vite` | 8.3.5 | Bouwen van de web-app |
+| `vite` | 8.3.8 | Bouwen van de web-app. Sinds 16 december 2026: 8.3.0 tot en met 8.3.6 hebben een kritieke kwetsbaarheid in de ontwikkelserver (GHSA-p4f5-76q4-ffq7); 8.3.8 is uitgebracht op 11 november 2026 en heeft de fix |
 | `@vitejs/plugin-react` | 6.2.1 | Bouwen van de web-app |
 | `typescript` | 7.0.2 | Typecontrole van de web-app |
 | `@types/react`, `@types/react-dom` | 19.3.0 | Typecontrole van de web-app |
