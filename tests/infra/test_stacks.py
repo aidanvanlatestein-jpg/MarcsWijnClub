@@ -4,9 +4,9 @@ from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
-from aws_cdk.assertions import Match, Template
+from aws_cdk.assertions import Annotations, Match, Template
 
-from wijnclub_infra import config, opbouw
+from wijnclub_infra import config, nag, opbouw
 
 VLAGGEN = {
     sleutel: waarde
@@ -15,11 +15,17 @@ VLAGGEN = {
 }
 
 
-def sjablonen(naam, web_map):
+def stacks(naam, web_map, met_nag=False):
     # Dezelfde instellingen als een echte synthese, zodat de test hetzelfde bouwt.
     app = cdk.App(context=VLAGGEN)
+    if met_nag:
+        nag.controleer(app)
     omgeving = config.Omgeving(naam=naam, regio="eu-west-1", afzender_email="noreply@voorbeeld.nl")
-    return {deel: Template.from_stack(stack) for deel, stack in opbouw.bouw(app, omgeving, web_map).items()}
+    return opbouw.bouw(app, omgeving, web_map)
+
+
+def sjablonen(naam, web_map):
+    return {deel: Template.from_stack(stack) for deel, stack in stacks(naam, web_map).items()}
 
 
 @pytest.fixture(scope="module")
@@ -608,3 +614,21 @@ def test_de_naam_van_de_bucket_is_overal_dezelfde():
     assert config.uploads_adres("b", "eu-west-1") == "https://b.s3.eu-west-1.amazonaws.com"
     # S3 staat hoogstens 63 tekens toe.
     assert len(config.uploads_bucket("prod", "123456789012", "eu-central-2")) <= 63
+
+
+# Punt A7 in docs/beveiliging.md: de stacks van prod zijn beschermd tegen verwijderen, die van test niet.
+@pytest.mark.parametrize("naam, beveiligd", [("prod", True), ("test", False)])
+def test_beeindigingsbeveiliging_alleen_in_prod(web_map, naam, beveiligd):
+    for stack in stacks(naam, web_map).values():
+        assert stack.termination_protection is beveiligd, stack.stack_name
+
+
+# Punt D3 in docs/beveiliging.md: cdk-nag (AwsSolutions) vindt geen fout en geen waarschuwing die niet als
+# uitzondering met reden in wijnclub_infra/nag.py staat.
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_cdk_nag_zonder_bevindingen(web_map, naam):
+    for stack in stacks(naam, web_map, met_nag=True).values():
+        meldingen = Annotations.from_stack(stack)
+        fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
+        waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))
+        assert fouten == [] and waarschuwingen == [], (stack.stack_name, fouten + waarschuwingen)
