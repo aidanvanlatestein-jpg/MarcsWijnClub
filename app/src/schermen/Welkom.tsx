@@ -1,9 +1,10 @@
 import { ArrowUpRight, CircleCheck } from 'lucide-react'
-import { useRef, useState, type ClipboardEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Woordmerk } from '../onderdelen/Kop'
 import type { Ga } from '../route'
-import { onthoudAchttien, useKoppeling, useStaat, weetAchttien } from '../staat'
+import { onthoudAchttien, useBron, useKoppeling, useStaat, vergeetAchttien } from '../staat'
+import { stapNaProfiel } from '../leden'
 import { voorbeeldLid } from '../voorbeeld'
 import { Avatar } from '../onderdelen/Avond'
 import { ClubBlad, type Pagina } from './Marc'
@@ -12,10 +13,13 @@ import { CODELENGTE as LENGTE, leesCode } from '../regels'
 /** De code die "Open mail" in het voorbeeld invult. Elke code van acht cijfers werkt. */
 const VOORBEELDCODE = '48291736'
 
-type Stap = 'email' | 'code' | 'achttien'
+type Stap = 'email' | 'code' | 'profiel' | 'achttien' | 'geen-lid'
 
 /**
  * Inloggen (design-v4, schermen 01 tot en met 03): e-mailadres, de code uit de mail, 18 of ouder.
+ * Na de code vraagt de app het profiel op (GET /api/mijn/profiel). Bevestigde het lid de huidige voorwaarden al, dan
+ * slaat de app stap 3 over; Ja zet de bevestiging in het profiel (PUT /api/mijn/profiel). Zonder rij in leden is het
+ * lid geen lid (meer).
  * Met de vlag apiAan doet Cognito dit met een eenmalige code per e-mail (inloggen.ts); inloggen wordt
  * niet zelf gebouwd. Zonder de vlag is het nagebootst: elke code van acht cijfers werkt.
  * De code telt acht cijfers, net als die van Cognito. Typen, plakken en de knop Plak code werken alle drie.
@@ -26,11 +30,14 @@ type Stap = 'email' | 'code' | 'achttien'
  */
 export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean }) {
   const [, dispatch] = useStaat()
+  const bron = useBron()
   const koppeling = useKoppeling()
   const inloggen = koppeling.soort === 'api' ? koppeling.inloggen : null
   const echt = koppeling.soort === 'api'
-  // Ingelogd bij Cognito maar de stap 18 of ouder nog niet gedaan op dit toestel: meteen naar die stap.
-  const [stap, setStap] = useState<Stap>(inloggen?.isIngelogd() ? 'achttien' : 'email')
+  // Ingelogd bij Cognito maar nog niet binnen op dit toestel: eerst het profiel.
+  const [stap, setStap] = useState<Stap>(inloggen?.isIngelogd() ? 'profiel' : 'email')
+  /** De naam uit het profiel, voor "Welkom, …". */
+  const [naam, setNaam] = useState<string | null>(null)
   // Zolang het lid niets typte, volgt het veld de koppeling: config.json is pas na het eerste tekenen gelezen,
   // en blijkt de vlag aan, dan staat er geen voorbeeldadres in het veld.
   const [getypt, setEmail] = useState<string | null>(null)
@@ -46,6 +53,50 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
     if (echt) onthoudAchttien()
     dispatch({ type: 'inloggen' })
     if (!blijfHier) ga({ scherm: 'aanbod' })
+  }
+
+  /** Na de code: het profiel beslist of stap 3 nodig is. */
+  const naProfiel = async () => {
+    setBezig(true)
+    const uit = await bron.profiel()
+    setBezig(false)
+    if (uit.ok) setNaam(uit.waarde.naam || null)
+    const volgende = stapNaProfiel(uit)
+    if (volgende === 'binnen') binnen()
+    else setStap(volgende)
+  }
+
+  // Met een token maar nog niet binnen (bijvoorbeeld na herladen tijdens stap 3): meteen het profiel vragen.
+  const profielGevraagd = useRef(false)
+  useEffect(() => {
+    if (stap !== 'profiel' || profielGevraagd.current) return
+    profielGevraagd.current = true
+    void naProfiel()
+  })
+
+  /** Ja: de bevestiging met de huidige voorwaarden in het profiel, dan naar binnen. */
+  const ja = async () => {
+    if (bezig) return
+    setBezig(true)
+    setFout(null)
+    const uit = await bron.bevestigVolwassen(true)
+    setBezig(false)
+    if (uit.ok) binnen()
+    else if (uit.fout.fout === 'geen_lid') setStap('geen-lid')
+    else setFout(uit.fout.bericht)
+  }
+
+  const uitloggen = () => {
+    if (echt) {
+      vergeetAchttien()
+      void inloggen?.uitloggen()
+    }
+    dispatch({ type: 'uitloggen' })
+    setNee(false)
+    setFout(null)
+    setCode('')
+    profielGevraagd.current = false
+    setStap('email')
   }
 
   const voortgang = stap === 'email' ? 1 : stap === 'code' ? 2 : 3
@@ -85,9 +136,9 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
       invoer.current?.focus()
       return
     }
-    // Cognito zei ja. Wie de stap 18 of ouder op dit toestel al deed, is meteen binnen.
-    if (weetAchttien()) binnen()
-    else setStap('achttien')
+    // Cognito zei ja. Wie de huidige voorwaarden al bevestigde, is meteen binnen.
+    profielGevraagd.current = true
+    void naProfiel()
   }
 
   const zetCode = (waarde: string) => {
@@ -97,7 +148,7 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
     if (schoon.length < LENGTE) return
     // Je gaat automatisch verder zodra de code klopt. In het voorbeeld klopt elke code van acht cijfers.
     if (echt) void bevestig(schoon)
-    else window.setTimeout(() => setStap('achttien'), 350)
+    else window.setTimeout(() => void naProfiel(), 350)
   }
 
   // Plakken vervangt wat er al stond, ook de hele zin uit de mail: leesCode haalt de code eruit.
@@ -208,21 +259,42 @@ export function Welkom({ ga, blijfHier = false }: { ga: Ga; blijfHier?: boolean 
         </div>
       )}
 
+      {stap === 'profiel' && <div className="login-stap vol" aria-busy="true" />}
+
       {stap === 'achttien' && (
         <div className="login-stap vol">
-          {/* Met de vlag aan is de naam er pas met het profiel (bouwplan leden-en-profiel). */}
-          <h1 className="login-groot">{echt ? 'Welkom.' : `Welkom, ${voorbeeldLid.naam}.`}</h1>
+          <h1 className="login-groot">{naam ? `Welkom, ${naam}.` : 'Welkom.'}</h1>
           <p className="tekst">Ik verkoop wijn, dus ik moet het even vragen:</p>
           <p className="login-vraag">Ben je 18 of ouder?</p>
-          {nee && <p className="tekst goud" role="alert">Dan kan ik je helaas geen wijn verkopen. Tot over een paar jaar!</p>}
+          {nee && (
+            <div role="alert" className="login-nee">
+              <p className="tekst goud">Dan kan ik je helaas geen wijn verkopen. Tot over een paar jaar!</p>
+              <p className="tekst gedempt">Je kunt niet bestellen en niet bieden.</p>
+            </div>
+          )}
+          {fout && <p className="fout" role="alert">{fout}</p>}
           <div className="login-onder">
-            <Hoofdknop onClick={binnen}>Ja, kom binnen</Hoofdknop>
-            <button type="button" className="knop-grijs midden" onClick={() => setNee(true)}>Nee</button>
+            <Hoofdknop onClick={() => void ja()} disabled={bezig} aria-busy={bezig || undefined}>Ja, kom binnen</Hoofdknop>
+            {nee ? (
+              <button type="button" className="knop-grijs midden" onClick={uitloggen}>Log uit</button>
+            ) : (
+              <button type="button" className="knop-grijs midden" disabled={bezig} onClick={() => setNee(true)}>Nee</button>
+            )}
             <p className="login-voet">
               Met ‘Ja’ ga je akkoord met de{' '}
               <button type="button" onClick={() => setPagina('voorwaarden')}>clubvoorwaarden</button> en de{' '}
               <button type="button" onClick={() => setPagina('privacy')}>privacyverklaring</button>.
             </p>
+          </div>
+        </div>
+      )}
+
+      {stap === 'geen-lid' && (
+        <div className="login-stap vol">
+          <h1 className="login-groot">Geen lid.</h1>
+          <p className="tekst" role="alert">Je bent geen lid (meer) van de wijnclub. Vraag Marc om een nieuwe uitnodiging.</p>
+          <div className="login-onder">
+            <button type="button" className="knop-grijs midden" onClick={uitloggen}>Log uit</button>
           </div>
         </div>
       )}

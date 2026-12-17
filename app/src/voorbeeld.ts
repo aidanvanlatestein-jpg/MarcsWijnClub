@@ -9,17 +9,20 @@
 import { KENMERKEN } from './schakelaars'
 import type { Bieding, Kleur, Levering, LeverSoort, Lid, Lijst, Volheid } from './types'
 
-/** Verzonnen leden en adressen. Echte namen en adressen van leden komen nooit in de code. */
+/**
+ * Verzonnen leden en adressen. Echte namen en adressen van leden komen nooit in de code. In het prototype staan ze in de
+ * ServerStaat (beginServer in voorbeeldserver.ts), zodat Marc ze kan uitnodigen, bijwerken en verwijderen.
+ */
 export const voorbeeldLid: Lid = {
-  lidId: 'lid-1', naam: 'Lid 1', email: 'lid-1@voorbeeld.nl', adres: { straat: 'Voorbeeldstraat 1', postcode: '0000 AA', plaats: 'Roermond' },
+  lidId: 'lid-1', naam: 'Lid 1', email: 'lid-1@voorbeeld.nl', adres: { straat: 'Voorbeeldstraat 1', postcode: '1234 AA', plaats: 'Roermond' },
 }
 
 export const voorbeeldLeden: Lid[] = [
   voorbeeldLid,
-  { lidId: 'lid-2', naam: 'Lid 2', adres: { straat: 'Voorbeeldstraat 2', postcode: '0000 AA', plaats: 'Roermond' } },
-  { lidId: 'lid-3', naam: 'Lid 3', adres: { straat: 'Voorbeeldweg 3', postcode: '0000 AB', plaats: 'Herten' } },
-  { lidId: 'lid-4', naam: 'Lid 4' },
-  { lidId: 'lid-5', naam: 'Lid 5', adres: { straat: 'Voorbeeldplein 5', postcode: '0000 AC', plaats: 'Swalmen' } },
+  { lidId: 'lid-2', naam: 'Lid 2', email: 'lid-2@voorbeeld.nl', adres: { straat: 'Voorbeeldstraat 2', postcode: '1234 AA', plaats: 'Roermond' } },
+  { lidId: 'lid-3', naam: 'Lid 3', email: 'lid-3@voorbeeld.nl', adres: { straat: 'Voorbeeldweg 3', postcode: '1234 AB', plaats: 'Herten' } },
+  { lidId: 'lid-4', naam: 'Lid 4', email: 'lid-4@voorbeeld.nl' },
+  { lidId: 'lid-5', naam: 'Lid 5', email: 'lid-5@voorbeeld.nl', adres: { straat: 'Voorbeeldplein 5', postcode: '1234 AC', plaats: 'Swalmen' } },
 ]
 
 /** De tijden schuiven in het prototype mee met de avond (zie beginStaat in staat.tsx). */

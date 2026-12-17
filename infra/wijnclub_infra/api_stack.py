@@ -131,6 +131,69 @@ class ApiStack(Stack):
             integration=HttpLambdaIntegration("EtiketIntegratie", etiket),
         )
 
+        self._leden(omgeving, tabellen, user_pool)
+
+    def _leden(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table], user_pool: cognito.UserPool) -> None:
+        """Leden uitnodigen, bijhouden en verwijderen (functie Leden), en het eigen profiel (functie Profiel).
+
+        Leden mag in Cognito alleen vier admin-acties, op alleen deze gebruikerspool, en in SES alleen SendEmail vanaf
+        het afzenderadres. Profiel mag alleen lezen en schrijven in `leden`: geen Cognito, geen SES.
+        """
+        functie = self._functie(
+            "Leden",
+            "wijnclub.handlers.leden.handler",
+            {
+                "TABEL_LEDEN": tabellen["leden"].table_name,
+                "USER_POOL_ID": user_pool.user_pool_id,
+                "AFZENDER_EMAIL": omgeving.afzender_email,
+                "SITE_ADRES": omgeving.site_adres,
+            },
+        )
+        tabellen["leden"].grant(
+            functie, "dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"
+        )
+        # Verwijderen in weergaven en tikken komt erbij als die tabellen er zijn (bouwspecificatie, hoofdstuk 2).
+        for naam in ("weergaven", "tikken"):
+            if naam in tabellen:
+                functie.add_environment("TABEL_{}".format(naam.upper()), tabellen[naam].table_name)
+                tabellen[naam].grant(functie, "dynamodb:Scan", "dynamodb:DeleteItem", "dynamodb:DescribeTable")
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "cognito-idp:AdminCreateUser",
+                    "cognito-idp:AdminDeleteUser",
+                    "cognito-idp:AdminUserGlobalSignOut",
+                    "cognito-idp:AdminListGroupsForUser",
+                ],
+                resources=[user_pool.user_pool_arn],
+            )
+        )
+        # SendEmail toetst SES aan elke identiteit in de mail; in de proefomgeving ook aan die van de ontvanger.
+        # Daarom alle identiteiten van dit account in deze regio, maar alleen vanaf het afzenderadres.
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=["arn:{}:ses:{}:{}:identity/*".format(self.partition, self.region, self.account)],
+                conditions={"StringEquals": {"ses:FromAddress": omgeving.afzender_email}},
+            )
+        )
+        integratie = HttpLambdaIntegration("LedenIntegratie", functie)
+        for pad, methoden in (
+            ("/api/beheer/leden", [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST]),
+            ("/api/beheer/leden/{lidId}", [apigwv2.HttpMethod.DELETE]),
+            ("/api/beheer/leden/{lidId}/adres", [apigwv2.HttpMethod.PUT]),
+            ("/api/beheer/leden/{lidId}/uitnodiging", [apigwv2.HttpMethod.POST]),
+        ):
+            self.api.add_routes(path=pad, methods=methoden, integration=integratie)
+
+        profiel = self._functie("Profiel", "wijnclub.handlers.profiel.handler", {"TABEL_LEDEN": tabellen["leden"].table_name})
+        tabellen["leden"].grant(profiel, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        self.api.add_routes(
+            path="/api/mijn/profiel",
+            methods=[apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT],
+            integration=HttpLambdaIntegration("ProfielIntegratie", profiel),
+        )
+
     def _modelrechten(self, omgeving: Omgeving, taalmodel: str) -> List[iam.PolicyStatement]:
         """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:
         het profiel zelf, en het model erachter in elke regio van het profiel, maar alleen via dat profiel.

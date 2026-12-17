@@ -67,6 +67,12 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
             "sleutel, kiest de server per upload (punt C4 in docs/beveiliging.md).",
             [_regex(r"^Resource::arn:aws:s3:::wijnclub-[a-z]+-uploads-<AWS::AccountId>-[a-z0-9-]+/uploads/\*$")],
         ),
+        _uitzondering(
+            "AwsSolutions-IAM5",
+            "Leden mag alleen ses:SendEmail, met de voorwaarde ses:FromAddress op het afzenderadres. SES toetst elke "
+            "identiteit in de mail, in de proefomgeving ook die van de ontvanger; die staat niet vast.",
+            [_regex(r"^Resource::arn:aws:ses:[a-z0-9-]+:<AWS::AccountId>:identity/\*$")],
+        ),
     ]
     NagSuppressions.add_stack_suppressions(stacks["api"], api)
 

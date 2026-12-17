@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/lid-uitnodiging.schema.json",
+  "title": "Aanvraag van POST /api/beheer/leden",
+  "description": "Een lid uitnodigen. Alleen de groep beheer. volwassen is verplicht true: Marc bevestigt dat het lid 18 jaar of ouder is. Een fout geeft 400 met ongeldig_lid; een e-mailadres dat al lid is 409 met al_lid.",
+  "type": "object",
+  "properties": {
+    "naam": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "email": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 254
+    },
+    "volwassen": {
+      "const": true
+    },
+    "adres": {
+      "$ref": "gedeeld.schema.json#/$defs/adresInvoer"
+    }
+  },
+  "required": [
+    "naam",
+    "email",
+    "volwassen"
+  ],
+  "additionalProperties": false
+}

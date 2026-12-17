@@ -567,3 +567,158 @@ describe('het etiket via de API-bron', () => {
     expect(doeFetch).not.toHaveBeenCalled()
   })
 })
+
+// ---- Leden en het profiel ----
+
+const ADRES = { straat: 'Voorbeeldstraat 1', postcode: '1234 AB', plaats: 'Roermond' }
+
+describe('leden via de voorbeeldbron', () => {
+  it('geeft de lijst zonder adressen, in de vorm van het contract', async () => {
+    const uit = await opzet(beginServer()).bron.leden()
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('leden.schema.json', { leden: uit.waarde })
+    expect(JSON.stringify(uit.waarde)).not.toContain('Voorbeeldstraat')
+    expect(uit.waarde.find((l) => l.lidId === 'lid-4')?.ingelogd).toBe(false)
+  })
+
+  it('nodigt uit, opnieuw, zet het adres en verwijdert, alles in de vorm van het contract', async () => {
+    const { bron, winkel } = opzet(beginServer())
+    const aanvraag = { naam: 'Lid 6', email: 'Lid-6@Voorbeeld.nl', volwassen: true as const, adres: { ...ADRES, postcode: '1234ab' } }
+    past('lid-uitnodiging.schema.json', aanvraag)
+    const uit = await bron.nodigUit(aanvraag)
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('leden.schema.json#/$defs/uitgenodigd', uit.waarde)
+    expect(server.zoekLid(winkel.staat, uit.waarde.lidId)).toMatchObject({ email: 'lid-6@voorbeeld.nl', adres: ADRES, volwassenVolgensMarc: true })
+
+    const opnieuw = await bron.nodigOpnieuwUit(uit.waarde.lidId)
+    if (opnieuw.ok) past('leden.schema.json#/$defs/uitgenodigd', opnieuw.waarde)
+
+    past('adres-aanvraag.schema.json', { adres: null })
+    const gewist = await bron.zetAdres(uit.waarde.lidId, null)
+    expect(gewist).toMatchObject({ ok: true, waarde: { heeftAdres: false } })
+    if (gewist.ok) past('leden.schema.json#/$defs/lid', gewist.waarde)
+
+    const weg = await bron.verwijderLid(uit.waarde.lidId)
+    expect(weg).toEqual({ ok: true, waarde: { lidId: uit.waarde.lidId } })
+    if (weg.ok) past('lid-verwijderd.schema.json', weg.waarde)
+    expect(server.zoekLid(winkel.staat, uit.waarde.lidId)).toBeUndefined()
+  })
+
+  it.each([
+    ['al_lid', { naam: 'Lid 2', email: 'lid-2@voorbeeld.nl', volwassen: true as const }],
+    ['ongeldig_lid', { naam: 'Lid 6', email: 'lid-6', volwassen: true as const }],
+    ['ongeldig_lid', { naam: 'Lid 6', email: 'lid-6@voorbeeld.nl', volwassen: false as unknown as true }],
+  ])('geeft %s als fout uit het contract', async (code, aanvraag) => {
+    const uit = await opzet(beginServer()).bron.nodigUit(aanvraag)
+    expect(uit.ok).toBe(false)
+    if (uit.ok) return
+    expect(uit.fout.fout).toBe(code)
+    past('fout.schema.json', uit.fout)
+  })
+
+  it('geeft ongeldig_adres en lid_is_beheer als fout uit het contract', async () => {
+    const begin = beginServer()
+    const { bron } = opzet({ ...begin, leden: [...begin.leden, { lidId: 'beheer-1', naam: 'Beheer 1', email: 'beheer-1@voorbeeld.nl', uitgenodigdOp: BEGIN, volwassenVolgensMarc: true, beheer: true }] })
+    const adres = await bron.zetAdres('lid-2', { ...ADRES, postcode: '12' })
+    expect(adres.ok ? null : adres.fout.fout).toBe('ongeldig_adres')
+    const weg = await bron.verwijderLid('beheer-1')
+    expect(weg.ok ? null : weg.fout.fout).toBe('lid_is_beheer')
+    if (!weg.ok) past('fout.schema.json', weg.fout)
+  })
+})
+
+describe('het profiel via de voorbeeldbron', () => {
+  it('zet eersteLoginOp één keer en geeft het profiel met adres', async () => {
+    const { bron, winkel } = opzet(beginServer())
+    const eerste = await bron.profiel()
+    expect(eerste.ok).toBe(true)
+    if (!eerste.ok) return
+    past('profiel.schema.json', eerste.waarde)
+    expect(eerste.waarde).toMatchObject({ lidId: LID, magBestellen: false })
+    const gezet = server.zoekLid(winkel.staat, LID)?.eersteLoginOp
+    expect(gezet).toBe(op(2))
+    await bron.profiel()
+    expect(server.zoekLid(winkel.staat, LID)?.eersteLoginOp).toBe(gezet)
+  })
+
+  it('bevestigt 18 jaar met de huidige voorwaarden, en nee verandert niets', async () => {
+    const { bron, winkel } = opzet(beginServer())
+    const nee = await bron.bevestigVolwassen(false)
+    expect(nee).toMatchObject({ ok: true, waarde: { magBestellen: false } })
+    const ja = await bron.bevestigVolwassen(true)
+    expect(ja).toMatchObject({ ok: true, waarde: { magBestellen: true } })
+    if (ja.ok) past('profiel.schema.json', ja.waarde)
+    expect(server.magBestellen(server.zoekLid(winkel.staat, LID))).toBe(true)
+  })
+
+  it('geeft geen_lid voor een verwijderd lid', async () => {
+    const begin = beginServer()
+    const { bron } = opzet({ ...begin, leden: begin.leden.filter((l) => l.lidId !== LID) })
+    const uit = await bron.profiel()
+    expect(uit.ok ? null : uit.fout.fout).toBe('geen_lid')
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+    expect(await bron.bevestigVolwassen(true)).toMatchObject({ ok: false, fout: { fout: 'geen_lid' } })
+  })
+})
+
+describe('leden en het profiel via de API-bron', () => {
+  const json = (status: number, inhoud: unknown) => new Response(JSON.stringify(inhoud), { status })
+  const LID_OVERZICHT = { lidId: 'lid-1', naam: 'Lid 1', email: 'lid-1@voorbeeld.nl', heeftAdres: true, ingelogd: false, uitgenodigdOp: BEGIN }
+
+  function bron(antwoord: Response) {
+    const doeFetch = vi.fn(async (_pad: string, _opties?: RequestInit) => antwoord.clone())
+    return { doeFetch, bron: maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch: doeFetch as unknown as typeof fetch }) }
+  }
+
+  function verzoek(doeFetch: ReturnType<typeof bron>['doeFetch']) {
+    const [pad, opties] = doeFetch.mock.calls[0] as unknown as [string, RequestInit]
+    return { pad, method: opties.method, inhoud: opties.body === undefined ? undefined : (JSON.parse(String(opties.body)) as unknown) }
+  }
+
+  it('vraagt het profiel en bevestigt met de huidige voorwaarden', async () => {
+    const profiel = { lidId: 'lid-1', naam: 'Lid 1', email: 'lid-1@voorbeeld.nl', magBestellen: false }
+    const a = bron(json(200, profiel))
+    expect(await a.bron.profiel()).toEqual({ ok: true, waarde: profiel })
+    expect(verzoek(a.doeFetch)).toEqual({ pad: '/api/mijn/profiel', method: 'GET', inhoud: undefined })
+
+    const b = bron(json(200, { ...profiel, magBestellen: true }))
+    await b.bron.bevestigVolwassen(true)
+    const aanvraag = verzoek(b.doeFetch)
+    expect(aanvraag).toMatchObject({ pad: '/api/mijn/profiel', method: 'PUT', inhoud: { volwassen: true } })
+    past('profiel-aanvraag.schema.json', aanvraag.inhoud)
+
+    const c = bron(json(403, { fout: 'geen_lid', bericht: 'Je bent geen lid (meer) van de wijnclub.' }))
+    expect(await c.bron.profiel()).toMatchObject({ ok: false, fout: { fout: 'geen_lid' } })
+  })
+
+  it('stuurt de aanroepen van het beheer naar de juiste paden', async () => {
+    const lijst = bron(json(200, { leden: [LID_OVERZICHT] }))
+    expect(await lijst.bron.leden()).toEqual({ ok: true, waarde: [LID_OVERZICHT] })
+    expect(verzoek(lijst.doeFetch)).toMatchObject({ pad: '/api/beheer/leden', method: 'GET' })
+
+    const uit = bron(json(201, { ...LID_OVERZICHT, uitnodigingVerstuurd: false }))
+    const aanvraag = { naam: 'Lid 1', email: 'lid-1@voorbeeld.nl', volwassen: true as const }
+    expect(await uit.bron.nodigUit(aanvraag)).toMatchObject({ ok: true, waarde: { uitnodigingVerstuurd: false } })
+    expect(verzoek(uit.doeFetch)).toEqual({ pad: '/api/beheer/leden', method: 'POST', inhoud: aanvraag })
+
+    const opnieuw = bron(json(200, { ...LID_OVERZICHT, uitnodigingVerstuurd: true }))
+    await opnieuw.bron.nodigOpnieuwUit('lid 1/x')
+    expect(verzoek(opnieuw.doeFetch)).toMatchObject({ pad: '/api/beheer/leden/lid%201%2Fx/uitnodiging', method: 'POST' })
+
+    const adres = bron(json(200, LID_OVERZICHT))
+    await adres.bron.zetAdres('lid-1', ADRES)
+    const adresVerzoek = verzoek(adres.doeFetch)
+    expect(adresVerzoek).toEqual({ pad: '/api/beheer/leden/lid-1/adres', method: 'PUT', inhoud: { adres: ADRES } })
+    past('adres-aanvraag.schema.json', adresVerzoek.inhoud)
+
+    const weg = bron(json(200, { lidId: 'lid-1' }))
+    expect(await weg.bron.verwijderLid('lid-1')).toEqual({ ok: true, waarde: { lidId: 'lid-1' } })
+    expect(verzoek(weg.doeFetch)).toMatchObject({ pad: '/api/beheer/leden/lid-1', method: 'DELETE' })
+  })
+
+  it('geeft een lijst zonder leden als algemene fout', async () => {
+    expect(await bron(json(200, { iets: 'anders' })).bron.leden()).toMatchObject({ ok: false, fout: { fout: 'interne_fout' } })
+  })
+})

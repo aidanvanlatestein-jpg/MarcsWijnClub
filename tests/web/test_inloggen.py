@@ -1,6 +1,7 @@
 """Echt inloggen via Cognito, met de vlag apiAan aan, in Chromium en WebKit op telefoonformaat, met de CSP.
 
-Playwright onderschept config.json en elke aanroep naar Cognito: er gaat niets naar AWS. De nagebootste Cognito
+Playwright onderschept config.json, elke aanroep naar Cognito en het profiel (/api/mijn/profiel): er gaat niets naar
+AWS. De nagebootste Cognito
 hieronder kent één code, geeft verzonnen tokens zonder echte handtekening, roteert het refresh-token en
 onthoudt wat er is ingetrokken. Geen echte adressen of leden: lid-1@voorbeeld.nl is verzonnen.
 """
@@ -8,6 +9,7 @@ import base64
 import json
 import re
 import time
+from pathlib import Path
 
 import pytest
 from conftest import CSP, GEWOON, REGIO, _nieuwe_pagina
@@ -41,6 +43,7 @@ class NepCognito:
         self.geldig = set()
         self.ingetrokken = []
         self.volgnummer = 0
+        self.profiel = NepProfiel()
 
     def _tokens(self):
         self.volgnummer += 1
@@ -97,11 +100,46 @@ class NepCognito:
             self._fout(route, "InvalidParameterException")
 
 
+class NepProfiel:
+    """GET en PUT /api/mijn/profiel zoals handlers/profiel.py ze geeft, voor het verzonnen lid-1."""
+
+    def __init__(self):
+        self.bestaat = True
+        self.bevestigd = False
+        self.aanroepen = []
+
+    def _profiel(self):
+        profiel = {"lidId": "lid-1", "naam": "Lid 1", "email": EMAIL, "magBestellen": self.bevestigd}
+        if self.bevestigd:
+            op = "2026-12-17T10:00:00Z"
+            profiel.update(volwassenBevestigdOp=op, voorwaardenVersie=VOORWAARDEN_VERSIE, voorwaardenGeaccepteerdOp=op)
+        return profiel
+
+    def __call__(self, route):
+        verzoek = route.request
+        self.aanroepen.append(verzoek.method)
+        assert verzoek.headers.get("authorization", "").startswith("Bearer "), "het profiel zonder token"
+        if not self.bestaat:
+            fout = {"fout": "geen_lid", "bericht": "Je bent geen lid (meer) van de wijnclub."}
+            route.fulfill(status=403, content_type="application/json", body=json.dumps(fout))
+            return
+        if verzoek.method == "PUT":
+            inhoud = json.loads(verzoek.post_data or "{}")
+            if inhoud.get("volwassen") is True:
+                assert inhoud.get("voorwaardenVersie") == VOORWAARDEN_VERSIE
+                self.bevestigd = True
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(self._profiel()))
+
+
+VOORWAARDEN_VERSIE = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text())["voorwaardenVersie"]
+
+
 def _met_cognito(cognito):
     def voor_laden(context):
         context.route("**/config.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(CONFIG)))
         context.route(COGNITO + "**", cognito)
         context.route(COGNITO, cognito)
+        context.route("**/api/mijn/profiel", cognito.profiel)
 
     return voor_laden
 
@@ -156,13 +194,59 @@ def test_inloggen_in_drie_stappen(echte_telefoon):
     pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I)).click()
     expect(pagina.locator(".login")).to_have_count(0)
     assert pagina.cognito.aanroepen == ["InitiateAuth", "RespondToAuthChallenge"]
+    # Ja staat in het profiel, met de huidige voorwaarden.
+    assert pagina.cognito.profiel.aanroepen == ["GET", "PUT"]
+    assert pagina.cognito.profiel.bevestigd
     # Alleen het refresh-token en de stap 18 of ouder in localStorage; nergens een access- of id-token.
     assert _opslag(pagina) == {"wijnclub-sessie": "refresh-1", "wijnclub-achttien": "ja"}
     assert "eyJ" not in _alle_opslag(pagina)
-    # Een volgende keer op dit toestel vraagt de app de 18 jaar niet opnieuw.
+    # Uitloggen vergeet de stap op dit toestel; bij de volgende keer zegt het profiel dat hij al gedaan is.
     pagina.get_by_role("button", name=re.compile("voorbeeld", re.I)).first.click()
     pagina.get_by_role("dialog").get_by_role("button", name=re.compile("Log uit", re.I)).click()
+    pagina.wait_for_function("() => localStorage.getItem('wijnclub-achttien') === null")
     echt_inloggen(pagina, achttien=False)
+    assert pagina.cognito.profiel.aanroepen == ["GET", "PUT", "GET"]
+
+
+def test_stap_drie_overgeslagen_als_het_profiel_al_bevestigd_is(echte_telefoon):
+    """Een lid dat op een ander toestel al ja zei: na de code meteen binnen, zonder de vraag."""
+    pagina = echte_telefoon
+    pagina.cognito.profiel.bevestigd = True
+    echt_inloggen(pagina, achttien=False)
+    assert pagina.cognito.profiel.aanroepen == ["GET"]
+    expect(pagina.get_by_text("Ben je 18 of ouder?")).to_have_count(0)
+
+
+def test_nee_bij_achttien(echte_telefoon):
+    """Nee: het lid kan niet bestellen en niet bieden, het profiel verandert niet, en uitloggen kan."""
+    pagina = echte_telefoon
+    pagina.goto(pagina.adres + "/#/")
+    pagina.locator("#email").fill(EMAIL)
+    pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
+    pagina.locator("#code").fill(CODE)
+    expect(pagina.get_by_role("heading", name="Welkom, Lid 1.")).to_be_visible()
+    pagina.get_by_role("button", name="Nee").click()
+    expect(pagina.get_by_role("alert")).to_contain_text("Je kunt niet bestellen en niet bieden.")
+    assert pagina.cognito.profiel.aanroepen == ["GET"]
+    pagina.get_by_role("button", name="Log uit").click()
+    expect(pagina.locator("#email")).to_be_visible()
+    pagina.wait_for_function("() => localStorage.getItem('wijnclub-sessie') === null")
+
+
+def test_geen_lid_meer(echte_telefoon):
+    """Een verwijderd lid met nog een geldige code: geen rij in leden, dus de app laat hem niet binnen."""
+    pagina = echte_telefoon
+    pagina.cognito.profiel.bestaat = False
+    pagina.goto(pagina.adres + "/#/")
+    pagina.locator("#email").fill(EMAIL)
+    pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
+    pagina.locator("#code").fill(CODE)
+    expect(pagina.get_by_role("alert")).to_contain_text("geen lid (meer)")
+    expect(pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I))).to_have_count(0)
+    # De 403 is hier de bedoeling; de browser meldt hem als fout in de console.
+    pagina.fouten[:] = [f for f in pagina.fouten if "403" not in f]
+    pagina.get_by_role("button", name="Log uit").click()
+    expect(pagina.locator("#email")).to_be_visible()
 
 
 def test_een_verkeerde_code(echte_telefoon):

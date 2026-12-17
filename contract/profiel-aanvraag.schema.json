@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/profiel-aanvraag.schema.json",
+  "title": "Aanvraag van PUT /api/mijn/profiel",
+  "description": "Alleen deze velden; email, uitgenodigdOp, volwassenVolgensMarc en eersteLoginOp zet een lid nooit zelf. volwassen true mag alleen met de huidige voorwaardenVersie. volwassen false verandert niets. Een fout geeft 400 met ongeldig_profiel.",
+  "type": "object",
+  "properties": {
+    "naam": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "telefoon": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 20
+    },
+    "leveringVoorkeur": {
+      "$ref": "gedeeld.schema.json#/$defs/leverSoort"
+    },
+    "adres": {
+      "$ref": "gedeeld.schema.json#/$defs/adresInvoer"
+    },
+    "volwassen": {
+      "type": "boolean"
+    },
+    "voorwaardenVersie": {
+      "$ref": "gedeeld.schema.json#/$defs/tekst"
+    }
+  },
+  "additionalProperties": false,
+  "dependentRequired": {
+    "voorwaardenVersie": [
+      "volwassen"
+    ]
+  }
+}

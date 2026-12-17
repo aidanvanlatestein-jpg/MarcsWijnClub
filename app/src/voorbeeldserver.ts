@@ -10,8 +10,11 @@
 // tests/gedeeld/regels.json blijven gelden. De vorm naar buiten (het contract) maakt bron.ts.
 import type { Bestelling, Bieding, Fase, FeedItem, Levering, LeverSoort, Lijst, LogItem, Regel, Wijn, Wijnkaart } from './types'
 import { euro, tijd, tijdvak } from './opmaak'
-import { betaalVoor, hoogsteToegestaneBod, nieuweEindtijd, plus, totaal, waaromNietAankondigen, type Reden } from './regels'
-import { voorbeeldBiedingen, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
+import {
+  betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen,
+  type Adres, type Reden,
+} from './regels'
+import { voorbeeldBiedingen, voorbeeldLeden, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
 
 /** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
 export const LID = voorbeeldLid.lidId
@@ -87,9 +90,29 @@ export interface ServerStaat {
   volgendId: number
   /** Het lid koos "herinner mij" voor de aangekondigde avond. */
   herinnering: boolean
+  /** De tabel leden: wie Marc uitnodigde, met het profiel. Verzonnen leden (voorbeeld.ts). */
+  leden: LidStaat[]
 }
 
-export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering'] as const
+/** Een rij in de tabel leden (bouwspecificatie, hoofdstuk 2). */
+export interface LidStaat {
+  lidId: string
+  naam: string
+  email: string
+  adres?: Adres
+  telefoon?: string
+  leveringVoorkeur?: LeverSoort
+  uitgenodigdOp: string
+  volwassenVolgensMarc: boolean
+  volwassenBevestigdOp?: string
+  voorwaardenVersie?: string
+  voorwaardenGeaccepteerdOp?: string
+  eersteLoginOp?: string
+  /** In de groep beheer van Cognito. Zo iemand verwijder je hier niet. */
+  beheer?: boolean
+}
+
+export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering', 'leden'] as const
 
 /** De foutcodes die de voorbeeldserver geeft; contract.test.ts toetst dat ze in contract/fout.schema.json staan. */
 export const FOUTCODES = [
@@ -99,6 +122,7 @@ export const FOUTCODES = [
   'niet_open', 'niet_betaald', 'al_afgeleverd',
   'bod_te_laag', 'bod_te_hoog', 'al_hoogste', 'bieding_gesloten',
   'ongeldig_bericht',
+  'ongeldig_lid', 'al_lid', 'ongeldig_adres', 'lid_is_beheer', 'geen_lid', 'ongeldig_profiel',
 ] as const
 
 /** De foutcodes die alleen de echte API geeft: inloggen, toegang en het taalmodel. Ook die staan in het contract. */
@@ -231,7 +255,27 @@ export function beginServer(): ServerStaat {
     volgendeBon: 144,
     volgendId: 1,
     herinnering: false,
+    leden: voorbeeldLedenStaat(nu),
   }
+}
+
+/**
+ * De verzonnen leden als rijen in leden. Lid 1 is het ingelogde lid van het prototype en heeft nog nooit ingelogd;
+ * Lid 4 ook niet. De anderen bevestigden 18 jaar met de huidige voorwaarden.
+ */
+function voorbeeldLedenStaat(nu: string): LidStaat[] {
+  const uitgenodigd = heleMinuut(plus(nu, -10 * 24 * UUR))
+  const ingelogd = heleMinuut(plus(nu, -9 * 24 * UUR))
+  return voorbeeldLeden.map((l) => {
+    const lid: LidStaat = {
+      lidId: l.lidId, naam: l.naam, email: l.email ?? `${l.lidId}@voorbeeld.nl`, uitgenodigdOp: uitgenodigd, volwassenVolgensMarc: true,
+    }
+    if (l.adres) lid.adres = { ...l.adres }
+    if (l.lidId !== LID && l.lidId !== 'lid-4') {
+      Object.assign(lid, { eersteLoginOp: ingelogd, volwassenBevestigdOp: ingelogd, voorwaardenVersie: VOORWAARDEN_VERSIE, voorwaardenGeaccepteerdOp: ingelogd })
+    }
+    return lid
+  })
 }
 
 // ---- Opzoeken ----
@@ -877,4 +921,92 @@ export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: stri
     feed: [],
     herinnering: false,
   }
+}
+
+
+// ---- Leden: uitnodigen, bijhouden, verwijderen en het profiel (bouwspecificatie, hoofdstuk 5 en 6) ----
+// Dezelfde regels en foutcodes als handlers/leden.py en handlers/profiel.py. Er gaat geen mail weg.
+
+export interface Uitnodiging {
+  naam: string
+  email: string
+  volwassen: boolean
+  adres?: Adres | null
+}
+
+/** Het lid uit het token mag bestellen en bieden: 18 jaar of ouder bevestigd, met de huidige voorwaarden. */
+export function magBestellen(lid: LidStaat | undefined): boolean {
+  return !!lid?.volwassenBevestigdOp && lid.voorwaardenVersie === VOORWAARDEN_VERSIE
+}
+
+export function zoekLid(s: ServerStaat, lidId: string): LidStaat | undefined {
+  return s.leden.find((l) => l.lidId === lidId)
+}
+
+function metLid(s: ServerStaat, lid: LidStaat): ServerStaat {
+  return { ...s, leden: s.leden.map((l) => (l.lidId === lid.lidId ? lid : l)) }
+}
+
+/** POST /api/beheer/leden. Marc vinkt verplicht aan dat het lid 18 jaar of ouder is. */
+export function nodigUit(s: ServerStaat, invoer: Uitnodiging & { nu: string }): Uitvoer<LidStaat> {
+  const naam = leesNaam(invoer.naam)
+  const email = leesEmail(invoer.email)
+  const adres = controleerAdres(invoer.adres ?? null)
+  if (!naam || !email || invoer.volwassen !== true || adres.fout) {
+    return mislukt(s, 'ongeldig_lid', 'Vul een naam en een geldig e-mailadres in, en vink 18 jaar of ouder aan.')
+  }
+  if (s.leden.some((l) => l.email === email)) return mislukt(s, 'al_lid', 'Dit e-mailadres is al lid.')
+  const lid: LidStaat = { lidId: `lid-n${s.volgendId}`, naam, email, uitgenodigdOp: invoer.nu, volwassenVolgensMarc: true }
+  if (adres.adres) lid.adres = adres.adres
+  return gelukt({ ...s, leden: [...s.leden, lid], volgendId: s.volgendId + 1 }, lid)
+}
+
+/** POST /api/beheer/leden/{lidId}/uitnodiging: dezelfde mail opnieuw, uitgenodigdOp op nu. */
+export function nodigOpnieuwUit(s: ServerStaat, { lidId, nu }: { lidId: string; nu: string }): Uitvoer<LidStaat> {
+  const lid = zoekLid(s, lidId)
+  if (!lid) return mislukt(s, 'niet_gevonden', 'Dit lid bestaat niet (meer).')
+  const na = { ...lid, uitgenodigdOp: nu }
+  return gelukt(metLid(s, na), na)
+}
+
+/** PUT /api/beheer/leden/{lidId}/adres. Leeg wist het adres. */
+export function zetAdres(s: ServerStaat, { lidId, adres }: { lidId: string; adres: Adres | null }): Uitvoer<LidStaat> {
+  const gelezen = controleerAdres(adres)
+  if (gelezen.fout) return mislukt(s, 'ongeldig_adres', 'Vul straat met huisnummer, postcode en plaats in, of laat alles leeg.')
+  const lid = zoekLid(s, lidId)
+  if (!lid) return mislukt(s, 'niet_gevonden', 'Dit lid bestaat niet (meer).')
+  const { adres: _oud, ...zonder } = lid
+  const na: LidStaat = gelezen.adres ? { ...zonder, adres: gelezen.adres } : zonder
+  return gelukt(metLid(s, na), na)
+}
+
+/**
+ * DELETE /api/beheer/leden/{lidId}. Iemand van het beheer niet. Een lid dat al weg is, telt als gelukt. Bestellingen
+ * en biedingen blijven staan.
+ */
+export function verwijderLid(s: ServerStaat, { lidId }: { lidId: string }): Uitvoer<{ lidId: string }> {
+  if (zoekLid(s, lidId)?.beheer) return mislukt(s, 'lid_is_beheer', 'Iemand van het beheer kun je hier niet verwijderen.')
+  return gelukt({ ...s, leden: s.leden.filter((l) => l.lidId !== lidId) }, { lidId })
+}
+
+/** GET /api/mijn/profiel. Zonder rij: geen_lid. De eerste aanroep zet eersteLoginOp. */
+export function profiel(s: ServerStaat, { lidId, nu }: { lidId: string; nu: string }): Uitvoer<LidStaat> {
+  const lid = zoekLid(s, lidId)
+  if (!lid) return mislukt(s, 'geen_lid', 'Je bent geen lid (meer) van de wijnclub.')
+  if (lid.eersteLoginOp) return gelukt(s, lid)
+  const na = { ...lid, eersteLoginOp: nu }
+  return gelukt(metLid(s, na), na)
+}
+
+/** PUT /api/mijn/profiel met de bevestiging van 18 jaar. Nee verandert niets. */
+export function bevestigVolwassen(
+  s: ServerStaat,
+  { lidId, volwassen, voorwaardenVersie, nu }: { lidId: string; volwassen: boolean; voorwaardenVersie?: string; nu: string },
+): Uitvoer<LidStaat> {
+  const lid = zoekLid(s, lidId)
+  if (!lid) return mislukt(s, 'geen_lid', 'Je bent geen lid (meer) van de wijnclub.')
+  if (!volwassen) return gelukt(s, lid)
+  if (voorwaardenVersie !== VOORWAARDEN_VERSIE) return mislukt(s, 'ongeldig_profiel', 'Dit kun je zo niet opslaan.')
+  const na = { ...lid, volwassenBevestigdOp: nu, voorwaardenVersie: VOORWAARDEN_VERSIE, voorwaardenGeaccepteerdOp: nu }
+  return gelukt(metLid(s, na), na)
 }

@@ -13,7 +13,8 @@
         "bod_te_laag", "bod_te_hoog", "al_hoogste", "bieding_gesloten",
         "ongeldig_bericht", "ongeldige_notitie", "model_niet_beschikbaar",
         "geen_levering_aangeboden", "ongeldige_levering", "ongeldig_moment", "geen_ophaalplek",
-        "veiling_loopt", "ongeldig_bestand"
+        "veiling_loopt", "ongeldig_bestand",
+        "ongeldig_lid", "al_lid", "ongeldig_adres", "lid_is_beheer", "geen_lid", "ongeldig_profiel"
       ]
     },
     "bericht": { "$ref": "gedeeld.schema.json#/$defs/tekst" },

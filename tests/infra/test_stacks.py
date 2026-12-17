@@ -632,3 +632,97 @@ def test_cdk_nag_zonder_bevindingen(web_map, naam):
         fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
         waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))
         assert fouten == [] and waarschuwingen == [], (stack.stack_name, fouten + waarschuwingen)
+
+
+# ---- Leden en het profiel ----
+
+LEDEN = "wijnclub.handlers.leden.handler"
+PROFIEL_FUNCTIE = "wijnclub.handlers.profiel.handler"
+COGNITO_ACTIES = {
+    "cognito-idp:AdminCreateUser", "cognito-idp:AdminDeleteUser",
+    "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminListGroupsForUser",
+}
+LEDEN_ROUTES = [
+    "GET /api/beheer/leden", "POST /api/beheer/leden", "DELETE /api/beheer/leden/{lidId}",
+    "PUT /api/beheer/leden/{lidId}/adres", "POST /api/beheer/leden/{lidId}/uitnodiging",
+]
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_profiel_mag_alleen_leden_lezen_en_bijwerken(naam, test, prod):
+    regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], PROFIEL_FUNCTIE)
+    alle = {actie for regel in regels for actie in _acties(regel)}
+    assert alle == {"dynamodb:GetItem", "dynamodb:UpdateItem"}
+    assert all("Leden" in json.dumps(regel["Resource"]) for regel in regels)
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_leden_mag_vier_admin_acties_op_de_eigen_pool_en_ses_alleen_vanaf_de_afzender(naam, test, prod):
+    regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], LEDEN)
+    cognito = [regel for regel in regels if any(a.startswith("cognito-idp:") for a in _acties(regel))]
+    assert len(cognito) == 1
+    assert set(_acties(cognito[0])) == COGNITO_ACTIES
+    # Alleen de gebruikerspool uit de stack Inloggen, nooit een ster.
+    bron = json.dumps(cognito[0]["Resource"])
+    assert "Wijnclub-{}-Inloggen".format(naam) in bron and "*" not in bron
+
+    ses = [regel for regel in regels if any(a.startswith("ses:") for a in _acties(regel))]
+    assert len(ses) == 1
+    assert _acties(ses[0]) == ["ses:SendEmail"]
+    assert ses[0]["Condition"] == {"StringEquals": {"ses:FromAddress": "noreply@voorbeeld.nl"}}
+    assert _bronnen(ses[0]) == ["arn:aws:ses:eu-west-1:<AWS::AccountId>:identity/*"]
+
+    dynamo = {actie for regel in regels for actie in _acties(regel) if actie.startswith("dynamodb:")}
+    assert dynamo == {"dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
+    alle = {actie for regel in regels for actie in _acties(regel)}
+    assert alle == dynamo | COGNITO_ACTIES | {"ses:SendEmail"}
+
+
+def test_alleen_leden_mag_bij_cognito_en_ses(test):
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    rol = functie["Properties"]["Role"]["Fn::GetAtt"][0]
+    for document in test["api"].find_resources("AWS::IAM::Policy").values():
+        if {"Ref": rol} in document["Properties"]["Roles"]:
+            continue
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            assert not any(a.startswith(("cognito-idp:", "ses:")) for a in _acties(regel))
+
+
+def test_leden_krijgt_pool_afzender_en_site(web_map):
+    app = cdk.App(context=VLAGGEN)
+    omgeving = config.Omgeving(
+        naam="test", regio="eu-west-1", afzender_email="noreply@voorbeeld.nl", site_adres="https://d1234.cloudfront.net"
+    )
+    sjabloon = Template.from_stack(opbouw.bouw(app, omgeving, web_map)["api"])
+    functie = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    variabelen = functie["Properties"]["Environment"]["Variables"]
+    assert set(variabelen) == {"TABEL_LEDEN", "USER_POOL_ID", "AFZENDER_EMAIL", "SITE_ADRES"}
+    assert variabelen["AFZENDER_EMAIL"] == "noreply@voorbeeld.nl"
+    assert variabelen["SITE_ADRES"] == "https://d1234.cloudfront.net"
+    profiel = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": PROFIEL_FUNCTIE}}).values()))
+    assert set(profiel["Properties"]["Environment"]["Variables"]) == {"TABEL_LEDEN"}
+
+
+@pytest.mark.parametrize("route", [*LEDEN_ROUTES, "GET /api/mijn/profiel", "PUT /api/mijn/profiel"])
+def test_leden_en_profiel_vragen_een_token(test, route):
+    test["api"].has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+
+
+def test_elke_route_vraagt_een_token(test, prod):
+    for sjabloon in (test, prod):
+        routes = sjabloon["api"].find_resources("AWS::ApiGatewayV2::Route")
+        assert routes
+        for route in routes.values():
+            assert route["Properties"]["AuthorizationType"] == "JWT", route["Properties"]["RouteKey"]
+
+
+def test_site_adres_komt_uit_de_context():
+    def adres(waarde):
+        app = cdk.App(context={"afzender_email": "noreply@voorbeeld.nl", "site_adres": waarde})
+        return config.laad(app).site_adres
+
+    assert adres("") == ""
+    assert adres("https://d1234.cloudfront.net/") == "https://d1234.cloudfront.net"
+    for fout in ("http://d1234.cloudfront.net", "https://d1234.cloudfront.net/pad", "d1234.cloudfront.net"):
+        with pytest.raises(ValueError):
+            adres(fout)

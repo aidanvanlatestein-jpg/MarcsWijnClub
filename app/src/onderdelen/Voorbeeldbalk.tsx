@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { nuUtc, tijd } from '../opmaak'
 import type { Ga } from '../route'
-import { beginStaat, isBinnen, klaar, korteNaam, mandjeRegels, opTafel, useKoppeling, useStaat, veilingVanAvond } from '../staat'
+import { beginStaat, isBinnen, klaar, korteNaam, mandjeRegels, opTafel, useKoppeling, useStaat, veilingVanAvond, vergeetAchttien } from '../staat'
 import { Blad } from './Blad'
 
 interface Proef {
@@ -41,7 +41,10 @@ export function Voorbeeldbalk({ ga }: { ga: Ga }) {
       uitleg: 'Het inloggen begint opnieuw bij je e-mailadres',
       doe: () => {
         // Met de vlag aan: het refresh-token intrekken bij Cognito en vergeten. Zonder netwerk toch uitgelogd.
-        if (koppeling.soort === 'api') void koppeling.inloggen?.uitloggen()
+        if (koppeling.soort === 'api') {
+          vergeetAchttien()
+          void koppeling.inloggen?.uitloggen()
+        }
         dispatch({ type: 'uitloggen' })
         ga({ scherm: 'welkom' })
       },

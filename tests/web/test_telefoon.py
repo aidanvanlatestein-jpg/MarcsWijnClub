@@ -20,7 +20,7 @@ FOTO = Path(__file__).resolve().parents[2] / "app" / "public" / "voorbeeld" / "c
 # "avond" is het aanbod tijdens de lopende avond; dat zet de test klaar met een proefactie.
 SCHERMEN = [
     "#/", "avond", "#/mijn-bestelling", "#/marc", "#/beheer", "#/beheer/nieuw", "#/beheer/afleveren", "#/beheer/namens",
-    "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48",
+    "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48", "#/beheer/leden",
 ]
 
 
@@ -32,7 +32,15 @@ def inloggen(pagina):
     pagina.locator("#email").fill("lid-1@voorbeeld.nl")
     pagina.get_by_role("button", name=re.compile("Stuur mij een code", re.I)).click()
     pagina.locator("#code").fill("12345678")
-    pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I)).click()
+    # Stap 3 alleen als het profiel de huidige voorwaarden nog niet bevestigd heeft.
+    ja = pagina.get_by_role("button", name=re.compile("Ja, kom binnen", re.I))
+    for _ in range(50):
+        if ja.is_visible():
+            ja.click()
+            break
+        if not re.search(r"#/welkom$", pagina.url):
+            break
+        pagina.wait_for_timeout(100)
     expect(pagina).not_to_have_url(re.compile(r"#/welkom$"))
 
 
@@ -394,3 +402,58 @@ def test_beheermenu_is_een_rij(gewone_telefoon):
     gewone_telefoon.goto(gewone_telefoon.adres + "/#/beheer/nieuw")
     expect(gewone_telefoon.get_by_label("Maak de foto")).to_be_attached()
     expect(gewone_telefoon.get_by_role("navigation", name="Beheer")).to_be_hidden()
+
+
+def test_leden(telefoon):
+    """Beheer: de leden op de telefoon. Via Afleveren naar Leden, uitnodigen (alleen met het vinkje 18 jaar), het
+    adres wijzigen en een lid verwijderen na een bevestiging. Alle leden zijn verzonnen; er gaat geen mail weg."""
+    telefoon.goto(telefoon.adres + "/#/beheer/afleveren")
+    telefoon.get_by_role("link", name="Leden").click()
+    expect(telefoon).to_have_url(re.compile(r"#/beheer/leden$"))
+    tabel = telefoon.get_by_role("table", name="Leden")
+    expect(tabel.get_by_role("row").filter(has_text="Lid 4")).to_contain_text("Nog niet ingelogd")
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+
+    # Uitnodigen: zonder vinkje gaat er niets weg.
+    telefoon.get_by_role("button", name="Lid uitnodigen").click()
+    blad = telefoon.get_by_role("dialog")
+    blad.get_by_role("textbox", name="Naam").fill("Lid 6")
+    blad.get_by_role("textbox", name="E-mail").fill("lid-6@voorbeeld.nl")
+    stuur = blad.get_by_role("button", name="Stuur de uitnodiging")
+    expect(stuur).to_be_disabled()
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    blad.get_by_role("checkbox", name="18 jaar of ouder").click()
+    stuur.click()
+    expect(telefoon.get_by_text("Lid 6 is uitgenodigd")).to_be_visible()
+    rij = tabel.get_by_role("row").filter(has_text="Lid 6")
+    expect(rij).to_contain_text("Geen adres")
+    expect(rij).to_contain_text("Nog niet ingelogd")
+
+    # Een e-mailadres dat al lid is.
+    telefoon.get_by_role("button", name="Lid uitnodigen").click()
+    blad.get_by_role("textbox", name="Naam").fill("Lid 7")
+    blad.get_by_role("textbox", name="E-mail").fill("lid-6@voorbeeld.nl")
+    blad.get_by_role("checkbox", name="18 jaar of ouder").click()
+    blad.get_by_role("button", name="Stuur de uitnodiging").click()
+    expect(blad.get_by_role("alert")).to_have_text("Dit e-mailadres is al lid.")
+    telefoon.keyboard.press("Escape")
+    expect(blad).to_have_count(0)
+
+    # Het adres wijzigen.
+    rij.get_by_role("button", name="Adres van Lid 6").click()
+    blad.get_by_role("textbox", name="Straat en huisnummer").fill("Voorbeeldstraat 6")
+    blad.get_by_role("textbox", name="Postcode").fill("1234ab")
+    blad.get_by_role("textbox", name="Plaats").fill("Roermond")
+    blad.get_by_role("button", name="Bewaar het adres").click()
+    expect(telefoon.get_by_text("Het adres van Lid 6 is gewijzigd.")).to_be_visible()
+    expect(rij).to_contain_text("Adres bekend")
+
+    # Verwijderen vraagt eerst of het zeker is; Toch niet laat het lid staan.
+    rij.get_by_role("button", name="Verwijder Lid 6").click()
+    expect(blad).to_contain_text("Dit kun je niet terugdraaien.")
+    blad.get_by_role("button", name="Toch niet").click()
+    expect(rij).to_have_count(1)
+    rij.get_by_role("button", name="Verwijder Lid 6").click()
+    blad.get_by_role("button", name="Verwijder Lid 6").click()
+    expect(telefoon.get_by_text("Lid 6 is verwijderd")).to_be_visible()
+    expect(rij).to_have_count(0)
