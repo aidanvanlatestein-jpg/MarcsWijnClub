@@ -162,7 +162,21 @@ def uitzonderingen_github(stack: cdk.Stack) -> None:
     ])
 
 
+# De tabellen met een index die de functies mogen lezen, met de uitvoer van de stack Data waarmee de API ze kent. CDK
+# maakt die naam uit het logische id van de tabel; hij verandert alleen als de tabel een ander id krijgt.
+_INDEXEN = (
+    "PublishOutputFnGetAttLijsten42CB9DDBArnD1D3358F",
+    "PublishOutputFnGetAttWijnen8735CCD5ArnA11B564B",
+    "PublishOutputFnGetAttBestellingenB685C5D2ArnB8E9DE1A",
+)
+
+
 def _indexen(api: cdk.Stack) -> list:
     """De indexen van de tabellen die de functies mogen lezen, zoals cdk-nag ze noemt."""
-    # TODO: vervangen door de letterlijke bevindingen uit het rapport van cdk-nag.
-    return []
+    data = "Wijnclub-{}-Data".format(_omgeving(api))
+    return [
+        'Resource::{{"Fn::GetStackOutput":{{"StackName":"{}","Region":"{}","OutputName":"{}"}}}}/index/*'.format(
+            data, api.region, uitvoer
+        )
+        for uitvoer in _INDEXEN
+    ]
