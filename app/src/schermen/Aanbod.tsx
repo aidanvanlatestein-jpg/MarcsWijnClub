@@ -8,18 +8,40 @@ import { Woordmerk } from '../onderdelen/Kop'
 import { datumLang, euro, flessen, minutenTussen, naamMetJaar, tijd, weekdag } from '../opmaak'
 import type { Ga } from '../route'
 import {
-  gesorteerd, korteNaam, LID, lopendeVeiling, mijnBiedingBestelling, mijnLijstBestellingen, nieuwste, tellers, useNu, useStaat, veilingVanAvond,
+  gesorteerd, korteNaam, LID, lopendeVeiling, mijnBiedingBestelling, mijnLijstBestellingen, nieuwste, tellers, useLaden, useNu, useStaat, veilingVanAvond,
   type Staat,
 } from '../staat'
+import { startBestelduur } from '../bestelduur'
 import type { FeedItem, Wijn } from '../types'
 import { voorbeeldBerichten, voorbeeldLedenBinnen } from '../voorbeeld'
 
 /** "/": de aankondiging, het aanbod tijdens de avond, of na afloop de terugblik met "Niets open." */
 export function Aanbod({ ga }: { ga: Ga }) {
   const [staat] = useStaat()
+  const laden = useLaden()
+  // Met de API: tot het eerste aanbod er is, of als het niet kwam (M12 in hoofdstuk 10).
+  if (staat.spiegel && !staat.lijst.lijstId && laden.status !== 'klaar') return <AanbodLaden fout={laden.status !== 'laden'} opnieuw={laden.opnieuw} ga={ga} />
   if (staat.lijst.fase === 'aangekondigd') return <Aankondiging ga={ga} />
   if (staat.lijst.fase === 'live') return <HetAanbod ga={ga} />
   return <NaAfloop ga={ga} />
+}
+
+/** Het aanbod komt van de API: even geduld, of het lukte niet en het lid kan het opnieuw proberen. */
+function AanbodLaden({ fout, opnieuw, ga }: { fout: boolean; opnieuw: () => void; ga: Ga }) {
+  return (
+    <>
+      <main aria-busy={!fout}>
+        <div className="masthead" style={{ paddingTop: 24, paddingBottom: 28 }}>
+          <Woordmerk />
+          <h1 className="groot spook" style={{ fontSize: 'min(96px, 24vw)', marginTop: 16 }}>{fout ? <>Even<br />geen verbinding.</> : <>Even<br />kijken.</>}</h1>
+          <p className="tekst" style={{ marginTop: 16 }} role="status">
+            {fout ? 'Het aanbod kwam niet binnen. Kijk of je internet hebt en probeer het opnieuw.' : 'Ik haal het aanbod op.'}
+          </p>
+        </div>
+      </main>
+      {fout && <Onderkant ga={ga} knop={<Hoofdknop onClick={opnieuw}>Probeer opnieuw</Hoofdknop>} />}
+    </>
+  )
 }
 
 /** "ROOD · ITALIË" */
@@ -113,6 +135,8 @@ function HetAanbod({ ga }: { ga: Ga }) {
   const veiling = veilingVanAvond(staat)
   const [nieuw, setNieuw] = useState(false)
   const lengte = useRef(staat.feed.length)
+  // De bestelduur loopt vanaf het openen van het aanbod (bestelduur.ts).
+  useEffect(() => startBestelduur(), [])
   // De nieuwste staat bovenaan (plan, stap 5 van de avond). De feed zelf bewaart de volgorde van de avond.
   const feed = [...staat.feed].reverse()
 
@@ -283,7 +307,7 @@ function NaAfloop({ ga }: { ga: Ga }) {
       <main>
         <NietsOpen />
         <NaarLopendeVeiling ga={ga} />
-        <Terugblik />
+        {staat.lijst.lijstId && <Terugblik />}
         {iets && (
           <div className="sectie">
             <button type="button" className="tekstlink" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'mijn-bestelling' })}>
@@ -350,11 +374,19 @@ export function Terugblik() {
   return (
     <section className="terugblik" aria-labelledby="terugblik">
       <h2 id="terugblik" className="label">De avond van {weekdag(staat.lijst.begin)}</h2>
-      <div className="tellers lijn-boven lijn-onder">
-        <div><strong>{t.flessen}</strong><span>FLESSEN</span></div>
-        <div><strong>{t.leden}</strong><span>LEDEN</span></div>
-        <div><strong>{t.biedingen}</strong><span>BIEDINGEN</span></div>
-      </div>
+      {staat.spiegel ? (
+        // Met de API weet het lid niet hoeveel leden bestelden; de veiling staat nog alleen in het voorbeeld.
+        <div className="tellers lijn-boven lijn-onder">
+          <div><strong>{t.flessen}</strong><span>FLESSEN</span></div>
+          <div><strong>{wijnen.length}</strong><span>WIJNEN</span></div>
+        </div>
+      ) : (
+        <div className="tellers lijn-boven lijn-onder">
+          <div><strong>{t.flessen}</strong><span>FLESSEN</span></div>
+          <div><strong>{t.leden}</strong><span>LEDEN</span></div>
+          <div><strong>{t.biedingen}</strong><span>BIEDINGEN</span></div>
+        </div>
+      )}
       <ul className="terugblik-wijnen">
         {wijnen.map((w) => (
           <li key={w.wijnId}>

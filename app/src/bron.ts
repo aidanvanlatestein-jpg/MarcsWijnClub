@@ -3,14 +3,19 @@
 // antwoorden van de voorbeeldbron daaraan (contract.test.ts), pytest de handlers (tests/contract).
 //
 // Een Promise, ook in de voorbeeldbron: de schermen wachten nu al en tonen een fout, net als straks met de API.
-// De API-bron kent nu aanbod, herken, leesEtiket, het profiel en de leden; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
-// api.ts, met het access-token uit inloggen.ts.
-import type { Bestelling as AppBestelling, LeverSoort, Levering } from './types'
+// De API-bron kent het aanbod, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond, herken,
+// leesEtiket, het profiel en de leden. Bieden en brengen of halen na een gewonnen veiling staan nog alleen op de
+// voorbeeldbron: de API heeft de veiling nog niet (week 6). Elke aanroep gaat via vraag() in api.ts, met het
+// access-token uit inloggen.ts. Wat de API-bron ontvangt, zet hij met de spiegel (spiegel.ts) in de staat van de app.
+import type { Bestelling as AppBestelling, LeverSoort, Levering, Wijn, Wijnkaart } from './types'
 import { herkenBericht, hoogsteToegestaneBod, VOORWAARDEN_VERSIE, type Adres } from './regels'
 import { ALGEMEEN, maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
 import { voorbeeldEtiket } from './voorbeeld'
 import * as server from './voorbeeldserver'
-import { iso, LID, magBestellen, type BiedingStaat, type Fout, type LidStaat, type Melding, type ServerStaat } from './voorbeeldserver'
+import {
+  iso, LID, magBestellen, redenenVoorConcept, zoekConcept, zoekWijn,
+  type BiedingStaat, type Concept, type Fout, type FoutCode, type LidStaat, type Melding, type ServerStaat,
+} from './voorbeeldserver'
 
 export type { Fout } from './voorbeeldserver'
 
@@ -91,7 +96,61 @@ export interface Aanbod {
     biedlog: { tijdstip: string; bedrag: number; bieder?: number; jij: boolean }[]
     [veld: string]: unknown
   }
-  feed?: { tijdstipId: string; tijdstip: string; soort: 'wijn' | 'bericht' | 'gebeurtenis'; wijnId?: string; tekst?: string }[]
+  feed?: FeedRij[]
+}
+
+/** contract/aanbod.schema.json#/$defs/feedItem: één rij uit de feed, ook het antwoord van POST .../feed. */
+export interface FeedRij {
+  tijdstipId: string
+  tijdstip: string
+  soort: 'wijn' | 'bericht' | 'gebeurtenis'
+  wijnId?: string
+  tekst?: string
+}
+
+/** contract/beheer-wijn.schema.json: een wijn zoals Marc hem ziet, ook voordat hij op tafel staat. */
+export interface BeheerWijn {
+  wijnId: string
+  lijstId: string
+  kaartId?: string
+  volgorde?: number
+  soort: 'vast' | 'bieding'
+  letter?: string
+  naam: string
+  korteNaam?: string
+  producent?: string
+  jaargang?: number
+  streek?: string
+  kleur?: string
+  land?: string
+  volheid?: 'licht' | 'midden' | 'vol'
+  druif?: string
+  tekst?: string
+  spijs?: string
+  drinken?: string
+  foto?: string
+  prijs?: number
+  voorraad?: number
+  partij?: number
+  opTafelSinds?: string
+  opSinds?: string
+  [veld: string]: unknown
+}
+
+/** contract/beheer-lijst.schema.json: één avond in beheer, met alle wijnen en de tellers van betaalde bonnen. */
+export interface BeheerLijst {
+  lijstId: string
+  titel?: string
+  inleiding?: string
+  status: 'concept' | 'aangekondigd' | 'open' | 'gesloten'
+  openVan?: string
+  openTot?: string
+  levering?: Levering
+  aangemaakt?: string
+  aangekondigdOp?: string
+  geslotenOp?: string
+  wijnen: BeheerWijn[]
+  tellers?: { flessen: number; bonnen: number; betaald: number }
 }
 
 /** contract/herkend.schema.json: de velden uit Marcs bericht. Wat er niet in stond, is null en staat in ontbreekt. */
@@ -179,12 +238,16 @@ export interface Profiel {
 export type { Uitkomst } from './api'
 
 export interface Bron {
-  /** GET /api/aanbod */
-  aanbod(): Promise<Aanbod>
+  /** GET /api/aanbod, met ?sinds= alleen de rijen uit de feed vanaf dat tijdstip. Weigert bij een fout. */
+  aanbod(sinds?: string): Promise<Aanbod>
   /** POST /api/bestellingen */
   bestel(aanvraag: BestelAanvraag): Promise<Uitkomst<Bestelling>>
   /** POST /api/mijn/betalingen */
   startBetaling(bestellingId: string): Promise<Uitkomst<{ betaalUrl: string }>>
+  /** GET /api/bestellingen/{id}: de status van een eigen bon. */
+  bestelling(bestellingId: string): Promise<Uitkomst<Bestelling>>
+  /** POST /api/bestellingen/{id}/terug: het lid kwam terug van de betaalpagina. Geeft de bon. */
+  terugVanBetalen(bestellingId: string): Promise<Uitkomst<Bestelling>>
   /** POST /api/wijnen/{wijnId}/biedingen */
   bied(wijnId: string, bedrag: number): Promise<Uitkomst<void>>
   /** PUT /api/bestellingen/{id}/levering */
@@ -212,6 +275,22 @@ export interface Bron {
   zetAdres(lidId: string, adres: Adres | null): Promise<Uitkomst<LidOverzicht>>
   /** DELETE /api/beheer/leden/{lidId}. Niet terug te draaien. */
   verwijderLid(lidId: string): Promise<Uitkomst<{ lidId: string }>>
+  /** GET /api/beheer/lijsten: de avond die open, aangekondigd of het laatst gesloten is, met alle wijnen. Geen: null. */
+  beheerAvond(): Promise<Uitkomst<BeheerLijst | null>>
+  /** Een concept uit Plannen aankondigen: met de API POST /api/beheer/lijsten, de wijnen, dan PUT met aangekondigd. */
+  kondigAan(concept: Concept): Promise<Uitkomst<BeheerLijst>>
+  /** PUT /api/beheer/lijsten/{lijstId} met status open: Begin de avond. */
+  beginAvond(lijstId: string): Promise<Uitkomst<BeheerLijst>>
+  /** PUT /api/beheer/lijsten/{lijstId} met status gesloten: Sluit de avond. Niet terug te draaien. */
+  sluitAvond(lijstId: string): Promise<Uitkomst<BeheerLijst>>
+  /** POST /api/beheer/wijnen/{wijnId}/op-tafel */
+  zetOpTafel(wijnId: string): Promise<Uitkomst<BeheerWijn>>
+  /** POST /api/beheer/lijsten/{lijstId}/feed: iets tegen de tafel zeggen. */
+  zegTegenTafel(lijstId: string, tekst: string): Promise<Uitkomst<FeedRij>>
+  /** POST /api/beheer/wijnen: een kaart uit de voorraad klaarzetten op de avond die aangekondigd of open is. */
+  zetKlaar(lijstId: string, kaart: Wijnkaart, prijs: number, aantal: number): Promise<Uitkomst<BeheerWijn>>
+  /** PUT /api/beheer/wijnen/{wijnId}: prijs en aantal van een wijn die nog klaarstaat. */
+  wijzigKlaargezet(wijnId: string, prijs: number, aantal: number): Promise<Uitkomst<BeheerWijn>>
 }
 
 // ---- Van de voorbeeldserver naar het contract ----
@@ -311,13 +390,72 @@ export function naarAanbod(s: ServerStaat): Aanbod {
     }),
     wijnen,
     veiling: veiling ? naarVeiling(s, veiling) : undefined,
-    feed: s.feed.length
-      ? s.feed.map((f) =>
-          f.soort === 'wijn'
-            ? { tijdstipId: `${f.op}#${f.id}`, tijdstip: f.op, soort: f.soort, wijnId: f.wijnId }
-            : { tijdstipId: `${f.op}#${f.id}`, tijdstip: f.op, soort: f.soort, tekst: f.tekst },
-        )
-      : undefined,
+    feed: s.feed.length ? s.feed.map(naarFeedRij) : undefined,
+  })
+}
+
+/** Een rij uit de feed van de voorbeeldserver, in de vorm van het contract. */
+export function naarFeedRij(f: ServerStaat['feed'][number]): FeedRij {
+  return f.soort === 'wijn'
+    ? { tijdstipId: `${f.op}#${f.id}`, tijdstip: f.op, soort: f.soort, wijnId: f.wijnId }
+    : { tijdstipId: `${f.op}#${f.id}`, tijdstip: f.op, soort: f.soort, tekst: f.tekst }
+}
+
+const KLEUREN = ['rood', 'wit', 'rosé', 'bubbels', 'zoet']
+
+/** Een wijn van de voorbeeldserver zoals Marc hem in beheer ziet (contract/beheer-wijn.schema.json). */
+export function naarBeheerWijn(w: Wijn, lijstId: string): BeheerWijn {
+  return zonderLeeg({
+    wijnId: w.wijnId, lijstId, kaartId: w.kaartId, volgorde: w.volgorde, soort: 'vast' as const, letter: w.letter, naam: w.naam,
+    korteNaam: w.korteNaam, producent: w.producent, jaargang: w.jaargang, streek: w.streek,
+    kleur: w.kleur && KLEUREN.includes(w.kleur) ? w.kleur : undefined, land: w.land, volheid: w.volheid, druif: w.druif,
+    tekst: w.tekst || undefined, spijs: w.spijs, drinken: w.drinken, foto: w.foto, prijs: w.prijs, voorraad: w.voorraad,
+    partij: w.partij, opTafelSinds: w.opTafelSinds, opSinds: w.opSinds,
+  })
+}
+
+/** De avond van de voorbeeldserver zoals GET /api/beheer/lijsten hem geeft, met de tellers van betaalde bonnen. */
+export function naarBeheerLijst(s: ServerStaat): BeheerLijst {
+  const l = s.lijst
+  const status: BeheerLijst['status'] = l.status === 'gesloten' || l.fase === 'gesloten' ? 'gesloten' : l.fase === 'live' ? 'open' : 'aangekondigd'
+  const betaald = s.bestellingen.filter((b) => b.lijstId === l.lijstId && b.status === 'betaald')
+  return zonderLeeg({
+    lijstId: l.lijstId, titel: l.titel, inleiding: l.inleiding, status, openVan: l.openVan, openTot: l.openTot, levering: l.levering,
+    aangekondigdOp: l.aankondigingOp, geslotenOp: l.geslotenOp,
+    wijnen: l.wijnen.map((w) => naarBeheerWijn(w, l.lijstId)),
+    tellers: {
+      flessen: betaald.reduce((som, b) => som + b.regels.reduce((x, r) => x + r.aantal, 0), 0),
+      bonnen: betaald.length,
+      betaald: betaald.reduce((som, b) => som + b.totaal, 0),
+    },
+  })
+}
+
+/** Een tekst voor een veld met minLength 1: een lege tekst gaat niet mee. */
+function tekstOf(waarde: string | undefined, max: number): string | undefined {
+  const schoon = waarde?.trim()
+  return schoon ? schoon.slice(0, max) : undefined
+}
+
+/** POST /api/beheer/wijnen (contract/wijn-aanvraag.schema.json) uit een wijn of kaart, met prijs en aantal. */
+export function wijnAanvraag(lijstId: string, w: Omit<Wijn, 'wijnId' | 'letter' | 'volgorde' | 'prijs' | 'voorraad'> & { letter?: string }, prijs: number, aantal: number) {
+  return zonderLeeg({
+    lijstId,
+    naam: w.naam.trim().slice(0, 120),
+    korteNaam: tekstOf(w.korteNaam, 40),
+    producent: tekstOf(w.producent, 120),
+    jaargang: w.jaargang && w.jaargang >= 1900 && w.jaargang <= 2100 ? w.jaargang : undefined,
+    streek: tekstOf(w.streek, 60),
+    kleur: w.kleur && KLEUREN.includes(w.kleur) ? w.kleur : undefined,
+    land: tekstOf(w.land, 40),
+    volheid: w.volheid,
+    druif: tekstOf(w.druif, 120),
+    tekst: tekstOf(w.tekst, 1000),
+    spijs: tekstOf(w.spijs, 200),
+    drinken: tekstOf(w.drinken, 200),
+    prijs,
+    voorraad: aantal,
+    letter: w.letter && /^[A-Z]{1,2}$/.test(w.letter) ? w.letter : undefined,
   })
 }
 
@@ -365,8 +503,13 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
     return { ok: true, waarde: vorm(uit.antwoord as T) }
   }
   return {
-    async aanbod() {
-      return naarAanbod(winkel.lees())
+    async aanbod(sinds) {
+      const aanbod = naarAanbod(winkel.lees())
+      if (sinds === undefined || !aanbod.feed) return aanbod
+      // sinds is inclusief, zoals in de handler: de rijen met tijdstipId vanaf dat tijdstip.
+      const feed = aanbod.feed.filter((r) => r.tijdstipId >= sinds)
+      const { feed: _, ...zonder } = aanbod
+      return feed.length ? { ...zonder, feed } : zonder
     },
     async bestel(aanvraag) {
       const s = winkel.lees()
@@ -381,6 +524,13 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
     },
     async startBetaling(bestellingId) {
       return uitkomst(server.startBetaling(winkel.lees(), { lidId: LID, bestellingId, nu: klok() }), (a) => a)
+    },
+    async bestelling(bestellingId) {
+      return eigenBestelling(winkel.lees(), bestellingId)
+    },
+    async terugVanBetalen(bestellingId) {
+      // Het nagebootste betalen heeft geen tijdlijn; terugkomen verandert niets.
+      return eigenBestelling(winkel.lees(), bestellingId)
     },
     async bied(wijnId, bedrag) {
       return uitkomst(server.bied(winkel.lees(), { wijnId, bedrag, nu: klok() }), () => undefined)
@@ -429,7 +579,85 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
     async verwijderLid(lidId) {
       return uitkomst(server.verwijderLid(winkel.lees(), { lidId }), (a) => a)
     },
+    async beheerAvond() {
+      return { ok: true, waarde: naarBeheerLijst(winkel.lees()) }
+    },
+    async kondigAan(concept) {
+      const s = winkel.lees()
+      const c = zoekConcept(s, concept.lijstId)
+      if (!c) return { ok: false, fout: { fout: 'niet_gevonden', bericht: 'Deze avond is er niet (meer).' } }
+      const redenen = redenenVoorConcept(s, c, klok())
+      if (redenen.length > 0) return { ok: false, fout: { fout: 'niet_aan_te_kondigen', bericht: 'De avond is nog niet klaar om aan te kondigen.', redenen } }
+      const na = server.kondigAan(s, c.lijstId, klok())
+      winkel.schrijf(na)
+      return { ok: true, waarde: naarBeheerLijst(na) }
+    },
+    async beginAvond(lijstId) {
+      const s = winkel.lees()
+      if (s.lijst.lijstId !== lijstId) return { ok: false, fout: NIET_GEVONDEN }
+      if (s.lijst.fase !== 'aangekondigd') return { ok: false, fout: ANDERE_STAND }
+      return uitkomst(server.beginAvond(s, klok()), () => naarBeheerLijst(winkel.lees()))
+    },
+    async sluitAvond(lijstId) {
+      const s = winkel.lees()
+      if (s.lijst.lijstId !== lijstId) return { ok: false, fout: NIET_GEVONDEN }
+      if (s.lijst.fase !== 'live' || s.lijst.status !== 'open') return { ok: false, fout: ANDERE_STAND }
+      return uitkomst(server.sluitLijst(s, klok()), () => naarBeheerLijst(winkel.lees()))
+    },
+    async zetOpTafel(wijnId) {
+      const s = winkel.lees()
+      const w = zoekWijn(s, wijnId)
+      if (!w) return { ok: false, fout: NIET_GEVONDEN }
+      if (s.lijst.fase !== 'live' || s.lijst.status !== 'open') return { ok: false, fout: AVOND_DICHT }
+      if (w.opTafelSinds) return { ok: false, fout: AL_OP_TAFEL }
+      const na = server.zetOpTafel(s, wijnId, klok())
+      winkel.schrijf(na)
+      return { ok: true, waarde: naarBeheerWijn(zoekWijn(na, wijnId)!, na.lijst.lijstId) }
+    },
+    async zegTegenTafel(lijstId, tekst) {
+      const s = winkel.lees()
+      const schoon = tekst.trim()
+      if (!schoon || schoon.length > MAX_TAFELBERICHT || /[\r\n]/.test(schoon) || /https?:\/\/|www\./i.test(schoon)) {
+        return { ok: false, fout: { fout: 'ongeldig_bericht', bericht: 'Schrijf één regel van hoogstens 280 tekens, zonder link.' } }
+      }
+      if (s.lijst.lijstId !== lijstId) return { ok: false, fout: NIET_GEVONDEN }
+      if (s.lijst.fase !== 'live' || s.lijst.status !== 'open') return { ok: false, fout: AVOND_DICHT }
+      const na = server.bericht(s, schoon, klok())
+      winkel.schrijf(na)
+      return { ok: true, waarde: naarFeedRij(na.feed.at(-1)!) }
+    },
+    async zetKlaar(lijstId, kaart, prijs, aantal) {
+      const s = winkel.lees()
+      const wijnId = `wijn-${Date.now()}`
+      const na = server.zetKlaar(s, { lijstId, kaartId: kaart.kaartId, wijnId, prijs, aantal })
+      if (na === s) return { ok: false, fout: { fout: 'ongeldige_wijn', bericht: 'Deze wijn kan niet op die avond. Staat hij er al?' } }
+      winkel.schrijf(na)
+      const w = zoekWijn(na, wijnId)
+      return { ok: true, waarde: w ? naarBeheerWijn(w, lijstId) : { wijnId, lijstId, soort: 'vast', naam: kaart.naam, prijs, voorraad: aantal } }
+    },
+    async wijzigKlaargezet(wijnId, prijs, aantal) {
+      const s = winkel.lees()
+      const na = server.wijzigKlaargezet(s, s.lijst.lijstId, wijnId, { prijs, aantal })
+      if (na === s) return { ok: false, fout: AL_OP_TAFEL }
+      winkel.schrijf(na)
+      return { ok: true, waarde: naarBeheerWijn(zoekWijn(na, wijnId)!, na.lijst.lijstId) }
+    },
   }
+}
+
+/** Zo lang mag een bericht aan de tafel zijn (contract/feed-aanvraag.schema.json). */
+export const MAX_TAFELBERICHT = 280
+
+const NIET_GEVONDEN: Fout = { fout: 'niet_gevonden', bericht: 'Dit is er niet (meer).' }
+const ANDERE_STAND: Fout = { fout: 'ongeldige_overgang', bericht: 'De avond staat al anders. Kijk hoe hij nu staat.' }
+const AVOND_DICHT: Fout = { fout: 'avond_dicht', bericht: 'De avond is niet open.' }
+const AL_OP_TAFEL: Fout = { fout: 'al_op_tafel', bericht: 'Deze wijn staat al op tafel.' }
+
+/** Een bon van het ingelogde lid in de vorm van het contract; van een ander lid niet_gevonden, net als de handler. */
+function eigenBestelling(s: ServerStaat, bestellingId: string): Uitkomst<Bestelling> {
+  const b = server.zoekBestelling(s, bestellingId)
+  if (!b || b.lidId !== LID) return { ok: false, fout: { fout: 'niet_gevonden', bericht: 'Deze bon is er niet (meer).' } }
+  return { ok: true, waarde: naarBestelling(b) }
 }
 
 /** Zo lang doet de voorbeeldbron over het etiket: lang genoeg om "Ik lees het etiket…" te zien. */
@@ -480,6 +708,8 @@ export function nietGekoppeldeBron(): Bron {
     aanbod: () => Promise.reject(new Error(fout.bericht)),
     bestel: nee,
     startBetaling: nee,
+    bestelling: nee,
+    terugVanBetalen: nee,
     bied: nee,
     kiesLevering: nee,
     mijnBestellingen: () => Promise.reject(new Error(fout.bericht)),
@@ -492,10 +722,44 @@ export function nietGekoppeldeBron(): Bron {
     nodigOpnieuwUit: nee,
     zetAdres: nee,
     verwijderLid: nee,
+    beheerAvond: nee,
+    kondigAan: nee,
+    beginAvond: nee,
+    sluitAvond: nee,
+    zetOpTafel: nee,
+    zegTegenTafel: nee,
+    zetKlaar: nee,
+    wijzigKlaargezet: nee,
   }
 }
 
 // ---- De API-bron ----
+
+/**
+ * Waar de API-bron zet wat hij ontvangt: de staat van de app, via spiegel.ts. Zo lezen de schermen de gegevens van de
+ * API op dezelfde plek als die van de voorbeeldbron. Zonder spiegel (in de tests) geeft de bron alleen antwoord.
+ */
+export interface Spiegel {
+  /** Het hele aanbod, zonder ?sinds=. Het pollen (pollen.ts) zet de tussenstanden zelf. */
+  aanbod(aanbod: Aanbod): void
+  /** alles: GET /api/mijn/bestellingen, dat vervangt wat er stond. Anders één bon die bijgewerkt is. */
+  bestellingen(bestellingen: Bestelling[], alles: boolean): void
+  beheerLijst(lijst: BeheerLijst): void
+}
+
+/** De avond die Marc nu ziet: open, anders aangekondigd, anders de laatst gesloten. Zoals opslag.huidige_avond. */
+export function huidigeAvond(lijsten: BeheerLijst[]): BeheerLijst | null {
+  for (const status of ['open', 'aangekondigd', 'gesloten'] as const) {
+    const gevonden = lijsten.filter((l) => l.status === status).sort((a, b) => ((a.openTot ?? '') < (b.openTot ?? '') ? 1 : -1))[0]
+    if (gevonden) return gevonden
+  }
+  return null
+}
+
+const VEILING_NOG_NIET: Fout = {
+  fout: 'fout',
+  bericht: 'Een veiling kan de app nog niet aankondigen. Haal de veiling van deze avond en probeer het opnieuw.',
+}
 
 /** Wat de API-bron nodig heeft. De sessie en fetch zijn te vervangen, voor de tests. */
 export interface ApiOpties {
@@ -506,23 +770,112 @@ export interface ApiOpties {
   /** Alleen een token, zonder verversen. Voor de tests. */
   token?: () => Promise<string | undefined>
   doeFetch?: typeof fetch
+  /** Waar de antwoorden heen gaan; zie Spiegel. */
+  spiegel?: Spiegel
 }
 
 /**
- * De bron die met de API praat. Nu aanbod, herken en leesEtiket; de andere methoden geven "nog niet gekoppeld" tot hun route
- * aangesloten is. Een fout gaat nooit als uitzondering naar het scherm, en nooit met details van het netwerk.
+ * De bron die met de API praat. Bieden en brengen of halen na een gewonnen veiling geven "nog niet gekoppeld" tot de
+ * veiling er is (week 6). Een fout gaat nooit als uitzondering naar het scherm, en nooit met details van het netwerk.
  * Alleen aanbod() en mijnBestellingen() weigeren hun Promise, zoals de voorbeeldbron.
  */
-export function maakApiBron({ api, sessie, token, doeFetch }: ApiOpties): Bron {
+export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties): Bron {
   const vraag = maakVraag({ api, sessie: sessie ?? (token ? { ...ZONDER_SESSIE, token } : ZONDER_SESSIE), doeFetch })
   const naarS3 = doeFetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
+  const pad = (deel: string) => encodeURIComponent(deel)
+  /** Een concept dat half aangekondigd is: de avond en de wijnen die al op de server staan. Opnieuw gaat verder. */
+  const halfAangekondigd = new Map<string, { lijstId: string; wijnen: Set<string> }>()
+
+  async function aanbod(sinds?: string): Promise<Aanbod> {
+    const uit = await vraag<Aanbod>(sinds === undefined ? '/aanbod' : `/aanbod?sinds=${encodeURIComponent(sinds)}`)
+    if (!uit.ok) throw new Error(uit.fout.bericht)
+    if (!Array.isArray(uit.waarde.wijnen)) throw new Error(ALGEMEEN.bericht)
+    return uit.waarde
+  }
+  /** Na een wijziging: het hele aanbod opnieuw in de spiegel. Lukt het niet, dan haalt het pollen het in. */
+  async function ververs(): Promise<void> {
+    if (!spiegel) return
+    try {
+      spiegel.aanbod(await aanbod())
+    } catch {
+      // Het pollen vraagt over drie seconden opnieuw.
+    }
+  }
+  async function beheerAvond(): Promise<Uitkomst<BeheerLijst | null>> {
+    const uit = await vraag<{ lijsten: BeheerLijst[] }>('/beheer/lijsten')
+    if (!uit.ok) return uit
+    if (!Array.isArray(uit.waarde.lijsten)) return { ok: false, fout: ALGEMEEN }
+    const avond = huidigeAvond(uit.waarde.lijsten)
+    if (avond) spiegel?.beheerLijst(avond)
+    return { ok: true, waarde: avond }
+  }
+  /** Na een knop van Marc: zijn avond en het aanbod opnieuw, zodat tellers, voorraad en feed kloppen. */
+  async function naMarc<T>(uit: Uitkomst<T>): Promise<Uitkomst<T>> {
+    if (uit.ok) await Promise.all([beheerAvond(), ververs()])
+    return uit
+  }
+  async function eenBon(uit: Uitkomst<Bestelling>): Promise<Uitkomst<Bestelling>> {
+    if (uit.ok) spiegel?.bestellingen([uit.waarde], false)
+    return uit
+  }
   return {
     ...nietGekoppeldeBron(),
-    async aanbod() {
-      const uit = await vraag<Aanbod>('/aanbod')
-      if (!uit.ok) throw new Error(uit.fout.bericht)
-      return uit.waarde
+    aanbod,
+    async bestel(aanvraag) {
+      const uit = await vraag<Bestelling>('/bestellingen', { method: 'POST', inhoud: aanvraag })
+      if (uit.ok) {
+        const { betaalUrl: _, ...bon } = uit.waarde
+        spiegel?.bestellingen([bon], false)
+      }
+      // Is er iets net op, of veranderde de avond, dan meteen de nieuwe stand: het scherm Net op zegt dan welke wijn.
+      if (!uit.ok && ['uitverkocht', 'niet_op_tafel', 'avond_dicht'].includes(uit.fout.fout)) await ververs()
+      return uit
     },
+    startBetaling: (bestellingId) => vraag<{ betaalUrl: string }>('/mijn/betalingen', { method: 'POST', inhoud: { bestellingId } }),
+    bestelling: async (bestellingId) => eenBon(await vraag<Bestelling>(`/bestellingen/${pad(bestellingId)}`)),
+    terugVanBetalen: async (bestellingId) => eenBon(await vraag<Bestelling>(`/bestellingen/${pad(bestellingId)}/terug`, { method: 'POST' })),
+    async mijnBestellingen() {
+      const uit = await vraag<{ bestellingen: Bestelling[] }>('/mijn/bestellingen')
+      if (!uit.ok) throw new Error(uit.fout.bericht)
+      if (!Array.isArray(uit.waarde.bestellingen)) throw new Error(ALGEMEEN.bericht)
+      spiegel?.bestellingen(uit.waarde.bestellingen, true)
+      return uit.waarde.bestellingen
+    },
+    beheerAvond,
+    async kondigAan(concept) {
+      if (concept.veiling) return { ok: false, fout: VEILING_NOG_NIET }
+      let stand = halfAangekondigd.get(concept.lijstId)
+      if (!stand) {
+        const nieuw = await vraag<BeheerLijst>('/beheer/lijsten', {
+          method: 'POST',
+          inhoud: zonderLeeg({
+            titel: concept.titel.trim() || undefined,
+            inleiding: concept.inleiding?.trim() || undefined,
+            openVan: concept.openVan,
+            openTot: concept.openTot,
+            levering: concept.levering,
+          }),
+        })
+        if (!nieuw.ok) return nieuw
+        stand = { lijstId: nieuw.waarde.lijstId, wijnen: new Set() }
+        halfAangekondigd.set(concept.lijstId, stand)
+      }
+      for (const w of [...concept.wijnen].sort((a, b) => a.volgorde - b.volgorde)) {
+        if (stand.wijnen.has(w.wijnId)) continue
+        const klaar = await vraag<BeheerWijn>('/beheer/wijnen', { method: 'POST', inhoud: wijnAanvraag(stand.lijstId, w, w.prijs, w.partij ?? w.voorraad) })
+        if (!klaar.ok) return klaar
+        stand.wijnen.add(w.wijnId)
+      }
+      const uit = await vraag<BeheerLijst>(`/beheer/lijsten/${pad(stand.lijstId)}`, { method: 'PUT', inhoud: { status: 'aangekondigd' } })
+      if (uit.ok) halfAangekondigd.delete(concept.lijstId)
+      return naMarc(uit)
+    },
+    beginAvond: async (lijstId) => naMarc(await vraag<BeheerLijst>(`/beheer/lijsten/${pad(lijstId)}`, { method: 'PUT', inhoud: { status: 'open' } })),
+    sluitAvond: async (lijstId) => naMarc(await vraag<BeheerLijst>(`/beheer/lijsten/${pad(lijstId)}`, { method: 'PUT', inhoud: { status: 'gesloten' } })),
+    zetOpTafel: async (wijnId) => naMarc(await vraag<BeheerWijn>(`/beheer/wijnen/${pad(wijnId)}/op-tafel`, { method: 'POST' })),
+    zegTegenTafel: async (lijstId, tekst) => naMarc(await vraag<FeedRij>(`/beheer/lijsten/${pad(lijstId)}/feed`, { method: 'POST', inhoud: { tekst: tekst.trim() } })),
+    zetKlaar: async (lijstId, kaart, prijs, aantal) => naMarc(await vraag<BeheerWijn>('/beheer/wijnen', { method: 'POST', inhoud: wijnAanvraag(lijstId, kaart, prijs, aantal) })),
+    wijzigKlaargezet: async (wijnId, prijs, aantal) => naMarc(await vraag<BeheerWijn>(`/beheer/wijnen/${pad(wijnId)}`, { method: 'PUT', inhoud: { prijs, voorraad: aantal } })),
     herken: (bericht) => vraag<HerkendBericht>('/beheer/herken', { method: 'POST', inhoud: { bericht } }),
     async leesEtiket(foto) {
       if (!(FOTO_TYPES as readonly string[]).includes(foto.type) || foto.size === 0 || foto.size > MAX_FOTO) return { ok: false, fout: ONGELDIGE_FOTO }
@@ -587,7 +940,7 @@ export function kiesBron(config: Config | null | undefined): 'voorbeeld' | 'api'
 export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbeeld' | 'api', config: Config) => Bron): Bron {
   const gekozen = laad().then((config) => maak(kiesBron(config), config))
   return {
-    aanbod: async () => (await gekozen).aanbod(),
+    aanbod: async (sinds) => (await gekozen).aanbod(sinds),
     bestel: async (aanvraag) => (await gekozen).bestel(aanvraag),
     startBetaling: async (bestellingId) => (await gekozen).startBetaling(bestellingId),
     bied: async (wijnId, bedrag) => (await gekozen).bied(wijnId, bedrag),
@@ -602,6 +955,16 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     nodigOpnieuwUit: async (lidId) => (await gekozen).nodigOpnieuwUit(lidId),
     zetAdres: async (lidId, adres) => (await gekozen).zetAdres(lidId, adres),
     verwijderLid: async (lidId) => (await gekozen).verwijderLid(lidId),
+    bestelling: async (bestellingId) => (await gekozen).bestelling(bestellingId),
+    terugVanBetalen: async (bestellingId) => (await gekozen).terugVanBetalen(bestellingId),
+    beheerAvond: async () => (await gekozen).beheerAvond(),
+    kondigAan: async (concept) => (await gekozen).kondigAan(concept),
+    beginAvond: async (lijstId) => (await gekozen).beginAvond(lijstId),
+    sluitAvond: async (lijstId) => (await gekozen).sluitAvond(lijstId),
+    zetOpTafel: async (wijnId) => (await gekozen).zetOpTafel(wijnId),
+    zegTegenTafel: async (lijstId, tekst) => (await gekozen).zegTegenTafel(lijstId, tekst),
+    zetKlaar: async (lijstId, kaart, prijs, aantal) => (await gekozen).zetKlaar(lijstId, kaart, prijs, aantal),
+    wijzigKlaargezet: async (wijnId, prijs, aantal) => (await gekozen).wijzigKlaargezet(wijnId, prijs, aantal),
   }
 }
 
@@ -632,33 +995,82 @@ export function nieuweSleutel(): string {
   return Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10).padEnd(8, '0')).join('-')
 }
 
-// ---- Een fout op het scherm ----
+// ---- Naar de betaalpagina ----
 
-const KOP: Partial<Record<Fout['fout'], string>> = {
-  uitverkocht: 'Net op',
-  niet_op_tafel: 'Nog niet op tafel',
-  avond_dicht: 'De avond is gesloten',
-  levering_niet_aangeboden: 'Kies opnieuw',
-  onbekende_levering: 'Kies opnieuw',
-  ongeldige_regels: 'Bestellen lukte niet',
-  niet_open: 'Betalen kan niet',
-  niet_betaald: 'Eerst betalen',
-  al_afgeleverd: 'Al afgeleverd',
-  bod_te_laag: 'Je bod is te laag',
-  bod_te_hoog: 'Je bod is te hoog',
-  al_hoogste: 'Je bent al de hoogste',
-  bieding_gesloten: 'Bieden kan niet',
-  niet_gevonden: 'Niet gevonden',
-  niet_ingelogd: 'Log opnieuw in',
-  geen_toegang: 'Geen toegang',
-  al_lid: 'Al lid',
-  ongeldig_lid: 'Uitnodigen lukte niet',
-  ongeldig_adres: 'Adres klopt niet',
-  lid_is_beheer: 'Kan niet',
-  geen_lid: 'Geen lid',
+/**
+ * Waar de betaalUrl heen wijst. Een adres binnen de app (#/bon/…): de nagebootste betaalpagina van de voorbeeldbron.
+ * Anders de betaalpagina van Mollie, alleen over https en alleen op een adres van Mollie: een ander adres volgt de app
+ * niet, ook niet als het uit de API komt.
+ */
+export type Betaalpagina = { soort: 'app'; bestellingId: string } | { soort: 'mollie'; url: string } | { soort: 'geen' }
+
+export function betaalpagina(betaalUrl: string | undefined, bestellingId: string): Betaalpagina {
+  if (!betaalUrl) return { soort: 'geen' }
+  if (betaalUrl.startsWith('#/')) return { soort: 'app', bestellingId }
+  try {
+    const adres = new URL(betaalUrl)
+    if (adres.protocol === 'https:' && (adres.hostname === 'mollie.com' || adres.hostname.endsWith('.mollie.com'))) return { soort: 'mollie', url: adres.href }
+  } catch {
+    // Geen geldig adres.
+  }
+  return { soort: 'geen' }
 }
 
-/** De melding bij een fout van de bron, in de je-vorm. */
+// ---- Een fout op het scherm ----
+
+/**
+ * Elke foutcode uit contract/fout.schema.json met een tekst voor het lid, in de je-vorm, en altijd met een weg
+ * verder: wat je nu kunt doen. bericht: de fout zegt zelf iets dat de app niet weet (welke wijn op is, het minimale
+ * bod, waarom een lid niet uitgenodigd kan worden); dan staat dat bericht op het scherm.
+ */
+export const FOUTTEKSTEN: Record<FoutCode, { kop: string; tekst: string; bericht?: true }> = {
+  niet_ingelogd: { kop: 'Log opnieuw in', tekst: 'Je bent uitgelogd. Log opnieuw in met je e-mailadres; je keuze blijft staan.' },
+  niet_bevestigd: { kop: 'Eerst je leeftijd', tekst: 'Bevestig dat je 18 jaar of ouder bent. Daarna kun je bestellen en bieden.' },
+  geen_toegang: { kop: 'Geen toegang', tekst: 'Dit kan alleen Marc. Ga terug naar het aanbod.' },
+  te_veel: { kop: 'Even rustig aan', tekst: 'Dat ging net heel vaak. Wacht een minuut en probeer het opnieuw.' },
+  fout: { kop: 'Dat lukte niet', tekst: 'Er ging iets mis. Probeer het opnieuw.', bericht: true },
+  niet_gevonden: { kop: 'Niet gevonden', tekst: 'Dit is er niet (meer). Kijk in het aanbod of bij je bestellingen.' },
+  geen_levering: { kop: 'Kies breng of haal', tekst: 'Kies of Marc je flessen brengt of dat je ze haalt.' },
+  onbekende_levering: { kop: 'Kies opnieuw', tekst: 'Kies breng of haal.' },
+  levering_niet_aangeboden: { kop: 'Kies opnieuw', tekst: 'Dat biedt Marc deze keer niet aan. Kies de andere manier.' },
+  geen_adres: { kop: 'Geen adres bekend', tekst: 'Marc heeft nog geen adres van je. Kies haal, of vraag Marc je adres toe te voegen.' },
+  ongeldige_regels: { kop: 'Bestellen lukte niet', tekst: 'Je bon klopt niet meer. Kies je flessen opnieuw.' },
+  uitverkocht: { kop: 'Net op', tekst: 'Een van je wijnen is net op. Er is niets besteld.', bericht: true },
+  niet_op_tafel: { kop: 'Nog niet op tafel', tekst: 'Die wijn staat nog niet op tafel. Wacht tot Marc hem neerzet.', bericht: true },
+  avond_dicht: { kop: 'De avond is gesloten', tekst: 'Er kan nu niets meer bij. Kijk in het aanbod hoe de avond staat.' },
+  niet_open: { kop: 'Betalen kan niet', tekst: 'Deze bon is al betaald of vervallen. Kijk bij je bestellingen.' },
+  niet_betaald: { kop: 'Eerst betalen', tekst: 'Betaal eerst; daarna kies je breng of haal.' },
+  al_afgeleverd: { kop: 'Al afgeleverd', tekst: 'Je fles is al bij je. Iets niet goed? Vraag het Marc.' },
+  bod_te_laag: { kop: 'Je bod is te laag', tekst: 'Iemand bood al hoger. Kies een hoger bod.', bericht: true },
+  bod_te_hoog: { kop: 'Je bod is te hoog', tekst: 'Een bod is hoogstens drie keer het minimum. Kies een lager bod.', bericht: true },
+  al_hoogste: { kop: 'Je bent al de hoogste', tekst: 'Je hebt het hoogste bod. Wacht tot iemand je overbiedt.' },
+  bieding_gesloten: { kop: 'Bieden kan niet', tekst: 'De veiling is nog niet begonnen of al voorbij.', bericht: true },
+  ongeldig_bedrag: { kop: 'Bod klopt niet', tekst: 'Kies een bod uit de lijst en probeer het opnieuw.' },
+  ongeldig_bericht: { kop: 'Bericht klopt niet', tekst: 'Leeg, te lang of met een link. Pas het aan en probeer het opnieuw.' },
+  ongeldige_notitie: { kop: 'Notitie klopt niet', tekst: 'Schrijf een paar woorden, hoogstens 500 tekens.' },
+  model_niet_beschikbaar: { kop: 'Geen antwoord', tekst: 'Het lezen lukt nu niet. Vul zelf in.', bericht: true },
+  geen_levering_aangeboden: { kop: 'Brengen of halen?', tekst: 'Bied minstens brengen of halen aan.' },
+  ongeldige_levering: { kop: 'Levering klopt niet', tekst: 'Kijk de tijden van brengen en halen na: het begin vóór het einde, en halen met een plek.' },
+  ongeldig_moment: { kop: 'Tijden kloppen niet', tekst: 'Het begin moet vóór het einde liggen. Pas de tijden aan.' },
+  geen_ophaalplek: { kop: 'Waar ophalen?', tekst: 'Vul in waar leden hun flessen halen.' },
+  veiling_loopt: { kop: 'De veiling loopt nog', tekst: 'Sluiten kan na de hamer.' },
+  ongeldig_bestand: { kop: 'Foto klopt niet', tekst: 'Deze foto kan de app niet lezen. Vul zelf in.', bericht: true },
+  ongeldige_avond: { kop: 'Avond klopt niet', tekst: 'Kijk titel en aankondiging na: een titel van hoogstens 120 tekens op één regel.' },
+  niet_aan_te_kondigen: { kop: 'Nog niet aan te kondigen', tekst: 'Kijk bij Controleren wat er nog ontbreekt.' },
+  ongeldige_overgang: { kop: 'Dat kan nu niet', tekst: 'De avond veranderde net. Kijk hoe hij nu staat en probeer het opnieuw.' },
+  ongeldige_wijn: { kop: 'Wijn klopt niet', tekst: 'Kijk naam, prijs en aantal na.', bericht: true },
+  al_op_tafel: { kop: 'Staat al op tafel', tekst: 'Deze wijn staat al op tafel; wijzigen kan niet meer.' },
+  ongeldig_lid: { kop: 'Uitnodigen lukte niet', tekst: 'Kijk naam en e-mailadres na.', bericht: true },
+  al_lid: { kop: 'Al lid', tekst: 'Dit e-mailadres is al lid. Stuur zo nodig de uitnodiging opnieuw.', bericht: true },
+  ongeldig_adres: { kop: 'Adres klopt niet', tekst: 'Kijk straat, postcode en plaats na.', bericht: true },
+  lid_is_beheer: { kop: 'Kan niet', tekst: 'Iemand van het beheer verwijder je hier niet.', bericht: true },
+  geen_lid: { kop: 'Geen lid', tekst: 'Je bent geen lid (meer). Vraag Marc om een nieuwe uitnodiging.' },
+  ongeldig_profiel: { kop: 'Profiel klopt niet', tekst: 'Kijk je gegevens na en probeer het opnieuw.' },
+}
+
+/** De melding bij een fout van de bron, in de je-vorm. Een onbekende code krijgt het bericht van de fout. */
 export function meldingVoor(fout: Fout): Melding {
-  return { kop: KOP[fout.fout] ?? 'Dat lukte niet', tekst: fout.bericht }
+  const t = (FOUTTEKSTEN as Partial<Record<string, { kop: string; tekst: string; bericht?: true }>>)[fout.fout]
+  if (!t) return { kop: 'Dat lukte niet', tekst: fout.bericht || ALGEMEEN.bericht }
+  return { kop: t.kop, tekst: t.bericht && fout.bericht ? fout.bericht : t.tekst }
 }

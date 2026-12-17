@@ -3,7 +3,10 @@
 // geven. pytest toetst de handlers aan dezelfde schema's (tests/contract).
 import Ajv2020 from 'ajv/dist/2020'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bronNaConfig, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, naarAanbod, nieuweSleutel, nietGekoppeldeBron, VOORBEELD_LEESTIJD, type Bron } from './bron'
+import {
+  betaalpagina, bronNaConfig, FOUTTEKSTEN, huidigeAvond, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, meldingVoor, naarAanbod, naarBeheerLijst,
+  naarBestelling, nieuweSleutel, nietGekoppeldeBron, VOORBEELD_LEESTIJD, wijnAanvraag, type BeheerLijst, type Bron, type Spiegel,
+} from './bron'
 import { plus } from './regels'
 import * as server from './voorbeeldserver'
 import { API_FOUTCODES, beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
@@ -29,6 +32,14 @@ function fouten(naam: string, inhoud: unknown): string[] {
 
 function past(naam: string, inhoud: unknown) {
   expect(fouten(naam, inhoud), `past niet bij ${naam}`).toEqual([])
+}
+
+/** Wat een fout uit het contract naast fout en bericht nodig heeft. */
+function extraVoor(code: string): Record<string, unknown> {
+  if (code === 'uitverkocht') return { wijnen: ['w-1'] }
+  if (code === 'niet_aan_te_kondigen') return { redenen: ['geen_wijn'] }
+  if (['bod_te_laag', 'bod_te_hoog', 'al_hoogste'].includes(code)) return { minimaalVolgendBod: 100, hoogstToegestaan: 300 }
+  return {}
 }
 
 const BEGIN = '2026-11-22T18:30:00Z'
@@ -72,8 +83,16 @@ describe('het contract', () => {
 
   it('kent elke foutcode van de voorbeeldserver en de API', () => {
     for (const code of [...FOUTCODES, ...API_FOUTCODES]) {
-      const extra = code === 'uitverkocht' ? { wijnen: ['w-1'] } : ['bod_te_laag', 'bod_te_hoog', 'al_hoogste'].includes(code) ? { minimaalVolgendBod: 100, hoogstToegestaan: 300 } : {}
-      past('fout.schema.json', { fout: code, bericht: 'x', ...extra })
+      past('fout.schema.json', { fout: code, bericht: 'x', ...extraVoor(code) })
+    }
+  })
+
+  it('kent precies de foutcodes uit fout.schema.json, en elke code heeft een tekst voor het lid', () => {
+    const schema = SCHEMAS['../../contract/fout.schema.json'] as { properties: { fout: { enum: string[] } } }
+    expect([...FOUTCODES, ...API_FOUTCODES].sort()).toEqual([...schema.properties.fout.enum].sort())
+    for (const code of schema.properties.fout.enum) {
+      const melding = meldingVoor({ fout: code as never, bericht: 'Bericht van de handler.' })
+      expect({ code, kop: melding.kop.length > 0, tekst: melding.tekst.length > 0, bekend: code in FOUTTEKSTEN }).toEqual({ code, kop: true, tekst: true, bekend: true })
     }
   })
 
@@ -390,13 +409,14 @@ describe('herkennen via de API-bron', () => {
     expect(uit).toEqual({ ok: false, fout: { fout: 'fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
   })
 
-  it('geeft voor de andere methoden een fout uit het contract tot hun route er is', async () => {
+  it('geeft voor bieden en de levering van een gewonnen fles een fout uit het contract tot de veiling er is', async () => {
     const doeFetch = vi.fn()
     const bron = maakApiBron({ api: '/api', doeFetch })
     const uit = await bron.bied('bieding-1', 25000)
     expect(uit.ok).toBe(false)
     if (!uit.ok) past('fout.schema.json', uit.fout)
-    await expect(bron.mijnBestellingen()).rejects.toThrow()
+    const levering = await bron.kiesLevering('b-1', 'halen')
+    expect(levering.ok).toBe(false)
     expect(doeFetch).not.toHaveBeenCalled()
   })
 })
@@ -720,5 +740,367 @@ describe('leden en het profiel via de API-bron', () => {
 
   it('geeft een lijst zonder leden als algemene fout', async () => {
     expect(await bron(json(200, { iets: 'anders' })).bron.leden()).toMatchObject({ ok: false, fout: { fout: 'fout' } })
+  })
+})
+
+// ---- De avond: bestellen, betalen, de bon en Marcs knoppen ----
+
+/** Een bon zoals handlers/bestellingen.py hem geeft (voor_lid): zonder lidId, met levering. Verzonnen. */
+const API_BESTELLING = {
+  bestellingId: `b-${'0123456789abcdef'.repeat(2)}`,
+  soort: 'lijst',
+  lijstId: 'lijst-1',
+  regels: [{ wijnId: 'wijn-1', naam: 'Rood', jaargang: 2022, aantal: 2, prijs: 1450 }],
+  totaal: 2900,
+  status: 'open',
+  betaalVoor: '2026-11-22T18:47:00Z',
+  levering: 'halen',
+  ingevoerdDoor: 'lid',
+  aangemaakt: '2026-11-22T18:32:00Z',
+} as const
+const BETAAL_URL = 'https://www.mollie.com/checkout/test-mode?token=nep'
+
+/** Een avond in beheer zoals GET /api/beheer/lijsten hem geeft. Verzonnen. */
+function beheerLijst(lijstId: string, status: BeheerLijst['status']): BeheerLijst {
+  return {
+    lijstId, titel: 'Voorbeeldavond', status, openVan: '2026-11-22T18:30:00Z', openTot: '2026-11-22T21:30:00Z',
+    levering: { halen: { van: '2026-11-24T10:00:00Z', tot: '2026-11-24T12:00:00Z', waar: 'Voorbeeldstraat 1' } },
+    wijnen: [{ wijnId: 'wijn-1', lijstId, soort: 'vast', naam: 'Voorbeeldwijn', prijs: 1450, voorraad: 6, letter: 'A', volgorde: 1 }],
+    tellers: { flessen: 2, bonnen: 1, betaald: 2900 },
+  }
+}
+
+interface Aanroep {
+  pad: string
+  methode: string
+  inhoud: unknown
+}
+
+/** Een API-bron op een nagebootste fetch: antwoord kiest per aanroep; aanroepen en de spiegel worden onthouden. */
+function apiOpzet(antwoord: (a: Aanroep) => [number, unknown]) {
+  const aanroepen: Aanroep[] = []
+  const doeFetch = vi.fn(async (pad: string, opties?: RequestInit) => {
+    const a = { pad, methode: opties?.method ?? 'GET', inhoud: opties?.body === undefined ? undefined : JSON.parse(String(opties.body)) as unknown }
+    aanroepen.push(a)
+    const [status, inhoud] = antwoord(a)
+    return new Response(inhoud === undefined ? '' : JSON.stringify(inhoud), { status })
+  })
+  const spiegel = { aanbod: vi.fn(), bestellingen: vi.fn(), beheerLijst: vi.fn() } satisfies Spiegel
+  const bron = maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch: doeFetch as unknown as typeof fetch, spiegel })
+  return { bron, aanroepen, spiegel }
+}
+
+/** De standaardantwoorden van de nagebootste API. */
+function standaard(a: Aanroep): [number, unknown] {
+  if (a.pad.startsWith('/api/aanbod')) return [200, naarAanbod(avond())]
+  if (a.pad === '/api/beheer/lijsten' && a.methode === 'GET') return [200, { lijsten: [beheerLijst('lijst-oud', 'gesloten'), beheerLijst('lijst-1', 'open')] }]
+  if (a.pad === '/api/mijn/bestellingen') return [200, { bestellingen: [API_BESTELLING] }]
+  return [404, { fout: 'niet_gevonden', bericht: 'Niet gevonden.' }]
+}
+
+describe('de avond via de API-bron', () => {
+  it('vraagt het aanbod met ?sinds= het tijdstip van de laatste rij', async () => {
+    const { bron, aanroepen } = apiOpzet(standaard)
+    const aanbod = await bron.aanbod('2026-11-22T18:31:00Z')
+    past('aanbod.schema.json', aanbod)
+    expect(aanroepen[0]).toEqual({ pad: '/api/aanbod?sinds=2026-11-22T18%3A31%3A00Z', methode: 'GET', inhoud: undefined })
+  })
+
+  it('weigert een aanbod zonder wijnen, met een fout zonder details', async () => {
+    const { bron } = apiOpzet(() => [200, { avond: null }])
+    await expect(bron.aanbod()).rejects.toThrow('Er ging iets mis. Probeer het opnieuw.')
+  })
+
+  it('bestelt met POST /api/bestellingen, geeft de betaalUrl en zet de bon in de staat', async () => {
+    const { bron, aanroepen, spiegel } = apiOpzet((a) => (a.pad === '/api/bestellingen' ? [201, { ...API_BESTELLING, betaalUrl: BETAAL_URL }] : standaard(a)))
+    const aanvraag = { regels: [{ wijnId: 'wijn-1', aantal: 2 }], levering: 'halen' as const, sleutel: nieuweSleutel(), bestelduur: 42 }
+    const uit = await bron.bestel(aanvraag)
+    expect(aanroepen[0].pad).toBe('/api/bestellingen')
+    expect(aanroepen[0].methode).toBe('POST')
+    past('bestelling-aanvraag.schema.json', aanroepen[0].inhoud)
+    expect(uit).toEqual({ ok: true, waarde: { ...API_BESTELLING, betaalUrl: BETAAL_URL } })
+    if (uit.ok) past('bestelling.schema.json', uit.waarde)
+    expect(spiegel.bestellingen).toHaveBeenCalledWith([API_BESTELLING], false)
+  })
+
+  it('haalt bij uitverkocht meteen het aanbod opnieuw, zodat Net op de juiste wijn noemt', async () => {
+    const fout = { fout: 'uitverkocht', bericht: 'De Rood is net op. Er is niets besteld.', wijnen: ['wijn-1'] }
+    past('fout.schema.json', fout)
+    const { bron, aanroepen, spiegel } = apiOpzet((a) => (a.pad === '/api/bestellingen' ? [409, fout] : standaard(a)))
+    const uit = await bron.bestel({ regels: [{ wijnId: 'wijn-1', aantal: 2 }], levering: 'halen', sleutel: nieuweSleutel() })
+    expect(uit).toEqual({ ok: false, fout })
+    expect(aanroepen.map((a) => a.pad)).toEqual(['/api/bestellingen', '/api/aanbod'])
+    expect(spiegel.aanbod).toHaveBeenCalledTimes(1)
+    expect(spiegel.bestellingen).not.toHaveBeenCalled()
+  })
+
+  it('geeft elke foutcode uit het contract ongewijzigd door aan het scherm', async () => {
+    const schema = SCHEMAS['../../contract/fout.schema.json'] as { properties: { fout: { enum: string[] } } }
+    for (const code of schema.properties.fout.enum) {
+      const fout = { fout: code, bericht: 'Bericht van de handler.', ...extraVoor(code) }
+      past('fout.schema.json', fout)
+      const { bron } = apiOpzet((a) => (a.pad === '/api/bestellingen' ? [code === 'niet_ingelogd' ? 400 : 409, fout] : standaard(a)))
+      const uit = await bron.bestel({ regels: [{ wijnId: 'wijn-1', aantal: 1 }], levering: 'halen', sleutel: nieuweSleutel() })
+      expect({ code, uit }).toEqual({ code, uit: { ok: false, fout } })
+    }
+  })
+
+  it('start een nieuwe betaling met POST /api/mijn/betalingen', async () => {
+    const { bron, aanroepen } = apiOpzet((a) => (a.pad === '/api/mijn/betalingen' ? [201, { betaalUrl: BETAAL_URL }] : standaard(a)))
+    const uit = await bron.startBetaling(API_BESTELLING.bestellingId)
+    expect(aanroepen[0]).toMatchObject({ pad: '/api/mijn/betalingen', methode: 'POST' })
+    past('betaling-aanvraag.schema.json', aanroepen[0].inhoud)
+    expect(uit).toEqual({ ok: true, waarde: { betaalUrl: BETAAL_URL } })
+    if (uit.ok) past('betaling.schema.json', uit.waarde)
+  })
+
+  it('vraagt de status van een bon en meldt de terugkomst van de betaalpagina', async () => {
+    const id = API_BESTELLING.bestellingId
+    const { bron, aanroepen, spiegel } = apiOpzet((a) => (a.pad.startsWith('/api/bestellingen/') ? [200, { ...API_BESTELLING, status: 'betaald', betaaldOp: '2026-11-22T18:34:00Z' }] : standaard(a)))
+    const terug = await bron.terugVanBetalen(id)
+    const status = await bron.bestelling(id)
+    expect(aanroepen.map((a) => `${a.methode} ${a.pad}`)).toEqual([`POST /api/bestellingen/${id}/terug`, `GET /api/bestellingen/${id}`])
+    expect(aanroepen[0].inhoud).toBeUndefined()
+    for (const uit of [terug, status]) {
+      expect(uit.ok).toBe(true)
+      if (uit.ok) past('bestelling.schema.json', uit.waarde)
+    }
+    expect(spiegel.bestellingen).toHaveBeenCalledTimes(2)
+    expect(spiegel.bestellingen.mock.calls[0][1]).toBe(false)
+  })
+
+  it('codeert het id van een bon in het pad', async () => {
+    const { bron, aanroepen } = apiOpzet(standaard)
+    await bron.bestelling('b-1/../beheer')
+    expect(aanroepen[0].pad).toBe('/api/bestellingen/b-1%2F..%2Fbeheer')
+  })
+
+  it('geeft niet_gevonden voor een bon van een ander lid door', async () => {
+    const { bron, spiegel } = apiOpzet(standaard)
+    expect(await bron.bestelling('b-onbekend')).toEqual({ ok: false, fout: { fout: 'niet_gevonden', bericht: 'Niet gevonden.' } })
+    expect(spiegel.bestellingen).not.toHaveBeenCalled()
+  })
+
+  it('vraagt je bestellingen met GET /api/mijn/bestellingen en vervangt ze in de staat', async () => {
+    past('mijn-bestellingen.schema.json', { bestellingen: [API_BESTELLING] })
+    const { bron, aanroepen, spiegel } = apiOpzet(standaard)
+    expect(await bron.mijnBestellingen()).toEqual([API_BESTELLING])
+    expect(aanroepen[0]).toEqual({ pad: '/api/mijn/bestellingen', methode: 'GET', inhoud: undefined })
+    expect(spiegel.bestellingen).toHaveBeenCalledWith([API_BESTELLING], true)
+  })
+
+  it('weigert je bestellingen bij een fout of een andere vorm', async () => {
+    await expect(apiOpzet(() => [503, { fout: 'fout', bericht: 'Er ging iets mis.' }]).bron.mijnBestellingen()).rejects.toThrow()
+    await expect(apiOpzet(() => [200, { iets: [] }]).bron.mijnBestellingen()).rejects.toThrow()
+  })
+
+  it('kiest in beheer de avond die open is, anders aangekondigd, anders de laatst gesloten', async () => {
+    past('beheer-lijsten.schema.json', { lijsten: [beheerLijst('lijst-oud', 'gesloten'), beheerLijst('lijst-1', 'open')] })
+    const { bron, spiegel } = apiOpzet(standaard)
+    const uit = await bron.beheerAvond()
+    expect(uit.ok && uit.waarde?.lijstId).toBe('lijst-1')
+    expect(spiegel.beheerLijst).toHaveBeenCalledWith(expect.objectContaining({ lijstId: 'lijst-1' }))
+    expect(huidigeAvond([beheerLijst('a', 'gesloten'), beheerLijst('b', 'aangekondigd'), beheerLijst('c', 'concept')])?.lijstId).toBe('b')
+    expect(huidigeAvond([beheerLijst('c', 'concept')])).toBeNull()
+  })
+
+  it.each([
+    ['beginAvond', 'open'],
+    ['sluitAvond', 'gesloten'],
+  ] as const)('%s zet de status met PUT /api/beheer/lijsten/{lijstId} en haalt daarna de avond en het aanbod opnieuw', async (methode, status) => {
+    const { bron, aanroepen, spiegel } = apiOpzet((a) => (a.methode === 'PUT' ? [200, beheerLijst('lijst-1', status)] : standaard(a)))
+    const uit = await bron[methode]('lijst-1')
+    expect(uit.ok).toBe(true)
+    if (uit.ok) past('beheer-lijst.schema.json', uit.waarde)
+    expect(aanroepen[0]).toEqual({ pad: '/api/beheer/lijsten/lijst-1', methode: 'PUT', inhoud: { status } })
+    past('lijst-aanvraag.schema.json', aanroepen[0].inhoud)
+    expect(aanroepen.slice(1).map((a) => a.pad).sort()).toEqual(['/api/aanbod', '/api/beheer/lijsten'])
+    expect(spiegel.aanbod).toHaveBeenCalledTimes(1)
+  })
+
+  it('haalt na een fout van Marcs knop niets opnieuw', async () => {
+    const fout = { fout: 'ongeldige_overgang', bericht: 'Dat kan nu niet.' }
+    const { bron, aanroepen } = apiOpzet((a) => (a.methode === 'PUT' ? [409, fout] : standaard(a)))
+    expect(await bron.beginAvond('lijst-1')).toEqual({ ok: false, fout })
+    expect(aanroepen).toHaveLength(1)
+  })
+
+  it('zet een wijn op tafel met POST /api/beheer/wijnen/{wijnId}/op-tafel', async () => {
+    const wijn = { wijnId: 'wijn-2', lijstId: 'lijst-1', soort: 'vast', naam: 'Voorbeeldwijn', opTafelSinds: '2026-11-22T18:40:00Z' }
+    past('beheer-wijn.schema.json', wijn)
+    const { bron, aanroepen } = apiOpzet((a) => (a.pad.endsWith('/op-tafel') ? [200, wijn] : standaard(a)))
+    expect(await bron.zetOpTafel('wijn-2')).toEqual({ ok: true, waarde: wijn })
+    expect(aanroepen[0]).toEqual({ pad: '/api/beheer/wijnen/wijn-2/op-tafel', methode: 'POST', inhoud: undefined })
+  })
+
+  it('zegt iets tegen de tafel met POST /api/beheer/lijsten/{lijstId}/feed', async () => {
+    const rij = { tijdstipId: '2026-11-22T18:41:00Z#f3', tijdstip: '2026-11-22T18:41:00Z', soort: 'bericht', tekst: 'De witte staat koud.' }
+    const { bron, aanroepen } = apiOpzet((a) => (a.pad.endsWith('/feed') ? [201, rij] : standaard(a)))
+    const uit = await bron.zegTegenTafel('lijst-1', '  De witte staat koud. ')
+    expect(uit).toEqual({ ok: true, waarde: rij })
+    expect(aanroepen[0]).toMatchObject({ pad: '/api/beheer/lijsten/lijst-1/feed', methode: 'POST', inhoud: { tekst: 'De witte staat koud.' } })
+    past('feed-aanvraag.schema.json', aanroepen[0].inhoud)
+    past('aanbod.schema.json#/$defs/feedItem', rij)
+  })
+
+  it('zet een kaart klaar met POST /api/beheer/wijnen en wijzigt prijs en aantal met PUT', async () => {
+    const kaart = beginServer().voorraad[0]
+    const wijn = { wijnId: 'wijn-9', lijstId: 'lijst-1', soort: 'vast', naam: kaart.naam, prijs: 1450, voorraad: 6 }
+    const { bron, aanroepen } = apiOpzet((a) => (a.pad.startsWith('/api/beheer/wijnen') ? [a.methode === 'POST' ? 201 : 200, wijn] : standaard(a)))
+    expect((await bron.zetKlaar('lijst-1', kaart, 1450, 6)).ok).toBe(true)
+    expect(aanroepen[0]).toMatchObject({ pad: '/api/beheer/wijnen', methode: 'POST' })
+    past('wijn-aanvraag.schema.json', aanroepen[0].inhoud)
+    expect(aanroepen[0].inhoud).toMatchObject({ lijstId: 'lijst-1', naam: kaart.naam, prijs: 1450, voorraad: 6 })
+    aanroepen.length = 0
+    expect((await bron.wijzigKlaargezet('wijn-9', 1500, 4)).ok).toBe(true)
+    expect(aanroepen[0]).toEqual({ pad: '/api/beheer/wijnen/wijn-9', methode: 'PUT', inhoud: { prijs: 1500, voorraad: 4 } })
+    past('wijn-aanvraag.schema.json#/$defs/wijziging', aanroepen[0].inhoud)
+  })
+
+  it('maakt van elke kaart in de voorraad een aanvraag die het contract aanneemt', () => {
+    for (const kaart of beginServer().voorraad) past('wijn-aanvraag.schema.json', wijnAanvraag('lijst-1', kaart, 1450, 6))
+  })
+
+  it('kondigt een concept aan: de avond, de wijnen en dan de status; opnieuw gaat verder waar het stopte', async () => {
+    const concept = { ...beginServer().concepten[0], veiling: undefined }
+    expect(concept.wijnen.length).toBeGreaterThan(1)
+    let wijnFout = true
+    const { bron, aanroepen } = apiOpzet((a) => {
+      if (a.pad === '/api/beheer/lijsten' && a.methode === 'POST') return [201, beheerLijst('lijst-9', 'concept')]
+      if (a.pad === '/api/beheer/wijnen') {
+        // De tweede wijn mislukt de eerste keer.
+        if (aanroepen.filter((x) => x.pad === '/api/beheer/wijnen').length === 2 && wijnFout) {
+          wijnFout = false
+          return [503, { fout: 'fout', bericht: 'Er ging iets mis.' }]
+        }
+        return [201, { wijnId: `w-${aanroepen.length}`, lijstId: 'lijst-9', soort: 'vast', naam: 'x' }]
+      }
+      if (a.methode === 'PUT') return [200, beheerLijst('lijst-9', 'aangekondigd')]
+      return standaard(a)
+    })
+    expect((await bron.kondigAan(concept)).ok).toBe(false)
+    const uit = await bron.kondigAan(concept)
+    expect(uit.ok).toBe(true)
+    const lijsten = aanroepen.filter((a) => a.pad === '/api/beheer/lijsten' && a.methode === 'POST')
+    expect(lijsten).toHaveLength(1)
+    past('lijst-aanvraag.schema.json', lijsten[0].inhoud)
+    const wijnen = aanroepen.filter((a) => a.pad === '/api/beheer/wijnen')
+    expect(wijnen).toHaveLength(concept.wijnen.length + 1)
+    for (const w of wijnen) past('wijn-aanvraag.schema.json', w.inhoud)
+    const put = aanroepen.find((a) => a.methode === 'PUT')
+    expect(put).toEqual({ pad: '/api/beheer/lijsten/lijst-9', methode: 'PUT', inhoud: { status: 'aangekondigd' } })
+  })
+
+  it('kondigt geen avond met een veiling aan zolang de veiling niet aan de API hangt', async () => {
+    const s = beginServer()
+    const concept = { ...s.concepten[0], veiling: s.biedingen[0] }
+    expect(concept.veiling).toBeDefined()
+    const { bron, aanroepen } = apiOpzet(standaard)
+    const uit = await bron.kondigAan(concept)
+    expect(uit.ok).toBe(false)
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+    expect(aanroepen).toEqual([])
+  })
+})
+
+describe('de betaalpagina', () => {
+  it.each([
+    ['#/bon/b-1', 'app'],
+    ['https://www.mollie.com/checkout/test-mode?token=x', 'mollie'],
+    ['https://mollie.com/p/x', 'mollie'],
+    ['http://www.mollie.com/checkout', 'geen'],
+    ['https://www.mollie.com.voorbeeld.invalid/checkout', 'geen'],
+    ['https://voorbeeld.invalid/?naar=mollie.com', 'geen'],
+    ['javascript:alert(1)', 'geen'],
+    ['geen adres', 'geen'],
+    [undefined, 'geen'],
+  ])('volgt %s als %s', (url, soort) => {
+    expect(betaalpagina(url, 'b-1').soort).toBe(soort)
+  })
+})
+
+describe('de avond via de voorbeeldbron', () => {
+  it('geeft de avond in beheer en de wijnen in de vorm van het contract', async () => {
+    const { bron } = opzet(avond())
+    const uit = await bron.beheerAvond()
+    expect(uit.ok).toBe(true)
+    if (uit.ok) past('beheer-lijst.schema.json', uit.waarde)
+    past('beheer-lijst.schema.json', naarBeheerLijst(beginServer()))
+  })
+
+  it('zet een wijn op tafel, en dezelfde wijn een tweede keer niet', async () => {
+    const { bron, winkel } = opzet(avond())
+    const wijnId = winkel.staat.lijst.wijnen.find((w) => !w.opTafelSinds)!.wijnId
+    const uit = await bron.zetOpTafel(wijnId)
+    expect(uit.ok).toBe(true)
+    if (uit.ok) past('beheer-wijn.schema.json', uit.waarde)
+    const weer = await bron.zetOpTafel(wijnId)
+    expect(weer).toMatchObject({ ok: false, fout: { fout: 'al_op_tafel' } })
+    if (!weer.ok) past('fout.schema.json', weer.fout)
+  })
+
+  it('zegt iets tegen de tafel, maar geen lege regel of een link', async () => {
+    const { bron, winkel } = opzet(avond())
+    const uit = await bron.zegTegenTafel(winkel.staat.lijst.lijstId, 'Nog tien minuten.')
+    expect(uit.ok).toBe(true)
+    if (uit.ok) past('aanbod.schema.json#/$defs/feedItem', uit.waarde)
+    for (const tekst of ['  ', 'Kijk op https://voorbeeld.invalid', 'twee\nregels', 'x'.repeat(281)]) {
+      const fout = await bron.zegTegenTafel(winkel.staat.lijst.lijstId, tekst)
+      expect(fout).toMatchObject({ ok: false, fout: { fout: 'ongeldig_bericht' } })
+    }
+  })
+
+  it('begint een aangekondigde avond en sluit een lopende, en weigert de verkeerde overgang', async () => {
+    const { bron, winkel } = opzet(beginServer())
+    const lijstId = winkel.staat.lijst.lijstId
+    expect(await bron.sluitAvond(lijstId)).toMatchObject({ ok: false, fout: { fout: 'ongeldige_overgang' } })
+    const begin = await bron.beginAvond(lijstId)
+    expect(begin).toMatchObject({ ok: true, waarde: { status: 'open' } })
+    expect(await bron.beginAvond(lijstId)).toMatchObject({ ok: false, fout: { fout: 'ongeldige_overgang' } })
+    const dicht = await bron.sluitAvond(lijstId)
+    expect(dicht).toMatchObject({ ok: true, waarde: { status: 'gesloten' } })
+    if (dicht.ok) past('beheer-lijst.schema.json', dicht.waarde)
+    expect(winkel.meldingen.at(-1)?.kop).toBe('De avond is gesloten')
+    expect(await bron.zetOpTafel(winkel.staat.lijst.wijnen[0].wijnId)).toMatchObject({ ok: false })
+  })
+
+  it('kondigt een concept aan, of zegt waarom niet', async () => {
+    const s = beginServer()
+    const { bron, winkel } = opzet({ ...s, lijst: { ...s.lijst, status: 'gesloten', fase: 'gesloten' } })
+    const leeg = { ...winkel.staat.concepten[0], wijnen: [] }
+    const { bron: leegBron } = opzet({ ...winkel.staat, concepten: [leeg] })
+    const nee = await leegBron.kondigAan(leeg)
+    expect(nee).toMatchObject({ ok: false, fout: { fout: 'niet_aan_te_kondigen' } })
+    if (!nee.ok) past('fout.schema.json', nee.fout)
+    const uit = await bron.kondigAan(winkel.staat.concepten[0])
+    expect(uit).toMatchObject({ ok: true, waarde: { status: 'aangekondigd' } })
+    if (uit.ok) past('beheer-lijst.schema.json', uit.waarde)
+  })
+
+  it('geeft de eigen bon, ook na terugkomst, en niet die van een ander lid', async () => {
+    const s = avond()
+    const vanAnder = server.bestel(s, { lidId: 'lid-3', door: 'lid', levering: server.levermomenten(s)[0].soort, regels: [{ wijnId: 'wijn-h', aantal: 1 }], nu: op(2) })
+    const { bron, winkel } = opzet(vanAnder.staat)
+    const ander = vanAnder.antwoord!
+    const besteld = await bron.bestel({ regels: [{ wijnId: 'wijn-f', aantal: 1 }], levering: server.levermomenten(s)[0].soort, sleutel: nieuweSleutel() })
+    expect(besteld.ok).toBe(true)
+    if (!besteld.ok) return
+    for (const uit of [await bron.bestelling(besteld.waarde.bestellingId), await bron.terugVanBetalen(besteld.waarde.bestellingId)]) {
+      expect(uit).toEqual({ ok: true, waarde: naarBestelling(server.zoekBestelling(winkel.staat, besteld.waarde.bestellingId)!) })
+      if (uit.ok) past('bestelling.schema.json', uit.waarde)
+    }
+    expect(await bron.bestelling(ander.bestellingId)).toMatchObject({ ok: false, fout: { fout: 'niet_gevonden' } })
+    expect(await bron.bestelling('b-onbekend')).toMatchObject({ ok: false, fout: { fout: 'niet_gevonden' } })
+  })
+
+  it('geeft met ?sinds= alleen de rijen vanaf dat tijdstip', async () => {
+    const { bron } = opzet(avond())
+    const alles = await bron.aanbod()
+    expect(alles.feed!.length).toBeGreaterThan(1)
+    const laatste = alles.feed!.at(-1)!
+    const sinds = await bron.aanbod(laatste.tijdstip)
+    past('aanbod.schema.json', sinds)
+    expect(sinds.feed).toEqual(alles.feed!.filter((r) => r.tijdstip >= laatste.tijdstip))
+    expect((await bron.aanbod('2099-01-01T00:00:00Z')).feed).toBeUndefined()
   })
 })

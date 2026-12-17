@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { regelNaam } from '../onderdelen/Bon'
 import { Duim } from '../onderdelen/Foto'
 import { Hoofdknop, Onderkant } from '../onderdelen/Knoppen'
 import { TerugLink } from '../onderdelen/Kop'
 import { dagEnTijd, euro, tijd } from '../opmaak'
 import { terug, type Ga } from '../route'
-import { LID, levermoment, useStaat, type Staat } from '../staat'
+import { LID, levermoment, useBron, useStaat, type Staat } from '../staat'
 import type { Bestelling } from '../types'
 import { LEVER_WOORD } from './Bestelling'
 
@@ -16,6 +17,20 @@ import { LEVER_WOORD } from './Bestelling'
  */
 export function MijnBestelling({ ga }: { ga: Ga }) {
   const [staat] = useStaat()
+  const bron = useBron()
+  // Bij het openen je bonnen opnieuw van de bron (GET /api/mijn/bestellingen); de staat toont ze.
+  const [fout, setFout] = useState(false)
+  const [poging, setPoging] = useState(0)
+  useEffect(() => {
+    let weg = false
+    bron.mijnBestellingen().then(
+      () => !weg && setFout(false),
+      () => !weg && setFout(true),
+    )
+    return () => {
+      weg = true
+    }
+  }, [bron, poging])
   const bestellingen = staat.bestellingen.filter((b) => b.lidId === LID && b.status !== 'verlopen').reverse()
   return (
     <>
@@ -30,8 +45,14 @@ export function MijnBestelling({ ga }: { ga: Ga }) {
           </section>
         ) : (
           <section className="sectie lijn-boven">
-            <p className="tekst">Je hebt nog niets besteld.</p>
+            <p className="tekst">{fout ? 'Je bestellingen kwamen niet binnen.' : 'Je hebt nog niets besteld.'}</p>
           </section>
+        )}
+        {fout && (
+          <div className="sectie">
+            <p className="tekst klein gedempt" role="status">Kijk of je internet hebt.</p>
+            <button type="button" className="tekstlink" style={{ alignSelf: 'flex-start' }} onClick={() => setPoging((x) => x + 1)}>Probeer opnieuw</button>
+          </div>
         )}
         <div className="sectie">
           <button type="button" className="tekstlink" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'marc' })}>

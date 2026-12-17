@@ -35,6 +35,11 @@ export interface LijstStaat extends Lijst {
   /** Wanneer de veiling begint als Marc niet eerder op NU STARTEN tikt. */
   veilingBegin: string
   aankondigingOp: string
+  /**
+   * De tellers zoals de API ze geeft (GET /api/beheer/lijsten): alleen betaalde bonnen. Alleen in de spiegel van de
+   * API (spiegel.ts); de voorbeeldserver telt zelf uit de bestellingen.
+   */
+  tellers?: { flessen: number; bonnen?: number; betaald?: number }
 }
 
 export interface BiedingStaat extends Bieding {
@@ -125,8 +130,17 @@ export const FOUTCODES = [
   'ongeldig_lid', 'al_lid', 'ongeldig_adres', 'lid_is_beheer', 'geen_lid', 'ongeldig_profiel',
 ] as const
 
-/** De foutcodes die alleen de echte API geeft: inloggen, toegang en het taalmodel. Ook die staan in het contract. */
-export const API_FOUTCODES = ['niet_ingelogd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar', 'ongeldig_bestand'] as const
+/**
+ * De foutcodes die alleen de echte API geeft: inloggen, toegang, het taalmodel, het profiel, de levering, het bieden
+ * en de avond in beheer. Samen met FOUTCODES zijn dit precies de codes in contract/fout.schema.json; contract.test.ts
+ * houdt dat vast, en bron.ts geeft elke code een tekst voor het lid.
+ */
+export const API_FOUTCODES = [
+  'niet_ingelogd', 'niet_bevestigd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar', 'ongeldig_bestand',
+  'geen_levering', 'geen_adres', 'ongeldig_bedrag', 'ongeldige_notitie',
+  'geen_levering_aangeboden', 'ongeldige_levering', 'ongeldig_moment', 'geen_ophaalplek', 'veiling_loopt',
+  'ongeldige_avond', 'niet_aan_te_kondigen', 'ongeldige_overgang', 'ongeldige_wijn', 'al_op_tafel',
+] as const
 
 export type FoutCode = (typeof FOUTCODES)[number] | (typeof API_FOUTCODES)[number]
 
@@ -139,6 +153,8 @@ export interface Fout {
   /** Bij een geweigerd bod. */
   minimaalVolgendBod?: number
   hoogstToegestaan?: number
+  /** Bij niet_aan_te_kondigen: waarom niet, in de volgorde van domein/avond.py. */
+  redenen?: string[]
 }
 
 export type Uitvoer<T = undefined, S extends ServerStaat = ServerStaat> =
