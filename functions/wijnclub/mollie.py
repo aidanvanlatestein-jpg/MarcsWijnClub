@@ -140,7 +140,9 @@ def maak_betaling(
     uit = _vraag("POST", API, inhoud, {"Idempotency-Key": idempotentie})
     betaling_id = uit.get("id")
     betaal_url = ((uit.get("_links") or {}).get("checkout") or {}).get("href")
-    if not is_betaling_id(betaling_id) or not isinstance(betaal_url, str) or not betaal_url.startswith("https://"):
+    if not isinstance(betaling_id, str) or not is_betaling_id(betaling_id):
+        raise MollieFout("onbekend_antwoord")
+    if not isinstance(betaal_url, str) or not betaal_url.startswith("https://"):
         raise MollieFout("onbekend_antwoord")
     return betaling_id, betaal_url
 

@@ -63,7 +63,7 @@ def bestel(event: Mapping[str, Any], lid: str) -> Dict[str, Any]:
     bestelduur = inhoud.get("bestelduur")
 
     lid_rij = opslag.lees("leden", lidId=lid)
-    if not leden.mag_bestellen(lid_rij):
+    if lid_rij is None or not leden.mag_bestellen(lid_rij):
         raise LidFout("niet_bevestigd")
 
     bestaand = opslag.lees("bestellingen", bestellingId=bestelling_id)
