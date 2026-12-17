@@ -1,5 +1,5 @@
 aws-cdk-lib==2.255.0
-constructs==10.6.0
+constructs==10.8.1
 # De regels van AwsSolutions bij cdk synth (wijnclub_infra/nag.py). Uitgebracht op 27 april 2026; PyPI meldde op
 # 16 december 2026 geen bekende kwetsbaarheden. Versie 3 vraagt aws-cdk-lib 2.257.0 of hoger en Python 3.10.
 cdk-nag==2.38.2
