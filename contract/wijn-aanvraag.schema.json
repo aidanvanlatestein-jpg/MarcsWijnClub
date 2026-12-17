@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/wijn-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/wijnen: een wijn van de lijst klaarzetten",
+  "description": "Alleen soort vast. letter mag ontbreken: dan geeft de app de volgende vrije letter. volgorde geeft de app. De veiling en een foto komen later. PUT /api/beheer/wijnen/{wijnId} gebruikt $defs/wijziging.",
+  "type": "object",
+  "properties": {
+    "lijstId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+    "naam": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "korteNaam": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "producent": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "jaargang": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+    "streek": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "kleur": { "enum": ["rood", "wit", "rosé", "bubbels", "zoet"] },
+    "land": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "volheid": { "enum": ["licht", "midden", "vol"] },
+    "kenmerkenBron": { "enum": ["model", "marc"] },
+    "druif": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "tekst": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "tekstBron": { "enum": ["bericht", "voorstel", "voorstel-aangepast", "zelf"] },
+    "spijs": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "drinken": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "prijs": { "type": "integer", "minimum": 1, "maximum": 100000 },
+    "voorraad": { "type": "integer", "minimum": 1, "maximum": 999 },
+    "letter": { "type": "string", "pattern": "^[A-Z]{1,2}$" }
+  },
+  "required": ["lijstId", "naam", "prijs", "voorraad"],
+  "additionalProperties": false,
+  "$defs": {
+    "wijziging": {
+      "description": "PUT /api/beheer/wijnen/{wijnId}: dezelfde velden zonder lijstId, alle optioneel, plus volgorde. Alleen zolang de wijn niet op tafel staat.",
+      "type": "object",
+      "properties": {
+        "naam": { "$ref": "#/properties/naam" },
+        "korteNaam": { "$ref": "#/properties/korteNaam" },
+        "producent": { "$ref": "#/properties/producent" },
+        "jaargang": { "$ref": "#/properties/jaargang" },
+        "streek": { "$ref": "#/properties/streek" },
+        "kleur": { "$ref": "#/properties/kleur" },
+        "land": { "$ref": "#/properties/land" },
+        "volheid": { "$ref": "#/properties/volheid" },
+        "kenmerkenBron": { "$ref": "#/properties/kenmerkenBron" },
+        "druif": { "$ref": "#/properties/druif" },
+        "tekst": { "$ref": "#/properties/tekst" },
+        "tekstBron": { "$ref": "#/properties/tekstBron" },
+        "spijs": { "$ref": "#/properties/spijs" },
+        "drinken": { "$ref": "#/properties/drinken" },
+        "prijs": { "$ref": "#/properties/prijs" },
+        "voorraad": { "$ref": "#/properties/voorraad" },
+        "letter": { "$ref": "#/properties/letter" },
+        "volgorde": { "type": "integer", "minimum": 1, "maximum": 999 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

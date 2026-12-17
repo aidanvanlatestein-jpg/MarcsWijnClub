@@ -46,9 +46,9 @@ def prod(web_map):
     return sjablonen("prod", web_map)
 
 
-def test_zeven_tabellen_met_betalen_naar_gebruik_en_herstel(test):
+def test_acht_tabellen_met_betalen_naar_gebruik_en_herstel(test):
     tabellen = test["data"].find_resources("AWS::DynamoDB::Table")
-    assert len(tabellen) == 7
+    assert len(tabellen) == 8
     for tabel in tabellen.values():
         eigenschappen = tabel["Properties"]
         assert eigenschappen["BillingMode"] == "PAY_PER_REQUEST"
@@ -87,6 +87,7 @@ SLEUTELS = {
     ("bestellingen", "betaal-index"): ["status", "betaalVoor"],
     ("betalingen",): ["mollieBetalingId"],
     ("tellers",): ["tellerId"],
+    ("feed",): ["lijstId", "tijdstipId"],
 }
 
 
@@ -256,7 +257,7 @@ def test_aanbod_vraagt_een_token(test):
 def test_api_is_begrensd(test):
     test["api"].has_resource_properties(
         "AWS::ApiGatewayV2::Stage",
-        {"DefaultRouteSettings": {"ThrottlingRateLimit": 20, "ThrottlingBurstLimit": 40}},
+        {"DefaultRouteSettings": {"ThrottlingRateLimit": 50, "ThrottlingBurstLimit": 100}},
     )
 
 
@@ -632,3 +633,148 @@ def test_cdk_nag_zonder_bevindingen(web_map, naam):
         fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
         waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))
         assert fouten == [] and waarschuwingen == [], (stack.stack_name, fouten + waarschuwingen)
+
+
+# ---- De avond: beheer, de feed en de taken in EventBridge Scheduler ----
+
+BEHEER_LIJSTEN = "wijnclub.handlers.beheer_lijsten.handler"
+BEHEER_WIJNEN = "wijnclub.handlers.beheer_wijnen.handler"
+TAAK = "wijnclub.handlers.taak.handler"
+AVONDROUTES = [
+    "GET /api/beheer/lijsten",
+    "POST /api/beheer/lijsten",
+    "GET /api/beheer/lijsten/{lijstId}",
+    "PUT /api/beheer/lijsten/{lijstId}",
+    "POST /api/beheer/lijsten/{lijstId}/feed",
+    "POST /api/beheer/wijnen",
+    "PUT /api/beheer/wijnen/{wijnId}",
+    "POST /api/beheer/wijnen/{wijnId}/op-tafel",
+]
+
+
+def _routes(sjabloon):
+    return {route["Properties"]["RouteKey"]: route["Properties"] for route in sjabloon.find_resources("AWS::ApiGatewayV2::Route").values()}
+
+
+@pytest.mark.parametrize("route", AVONDROUTES)
+def test_de_routes_van_de_avond_vragen_een_token(test, route):
+    assert _routes(test["api"])[route]["AuthorizationType"] == "JWT"
+
+
+def test_elke_route_vraagt_een_token(test, prod):
+    # Er is nog geen route zonder token. De melding van Mollie (deel 2) wordt de enige; pas deze test dan aan.
+    for sjabloon in (test, prod):
+        for route, eigenschappen in _routes(sjabloon["api"]).items():
+            assert eigenschappen.get("AuthorizationType") == "JWT", route
+
+
+def _functie(sjabloon, handler):
+    return next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}}).values()))
+
+
+def _dynamo(regels):
+    """Per tabel (Lijsten, Wijnen, Feed, ...) de acties die de functie mag. CDK voegt regels met dezelfde acties samen."""
+    per_tabel = {}
+    for regel in regels:
+        acties = [a for a in _acties(regel) if a.startswith("dynamodb:")]
+        if not acties:
+            continue
+        bronnen = regel["Resource"] if isinstance(regel["Resource"], list) else [regel["Resource"]]
+        for bron in bronnen:
+            tabellen = [naam for naam in TABELNAMEN if '"PublishOutputFnGetAtt{}'.format(naam) in json.dumps(bron)]
+            assert len(tabellen) == 1, bron
+            per_tabel.setdefault(tabellen[0], set()).update(acties)
+    return per_tabel
+
+
+TABELNAMEN = ("Lijsten", "Wijnen", "Feed", "Tellers", "Bestellingen", "Leden", "Biedingen", "Betalingen")
+LEZEN = {
+    "dynamodb:BatchGetItem", "dynamodb:ConditionCheckItem", "dynamodb:DescribeTable", "dynamodb:GetItem",
+    "dynamodb:GetRecords", "dynamodb:GetShardIterator", "dynamodb:Query", "dynamodb:Scan",
+}
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_de_taak_mag_alleen_de_status_van_een_avond_bijwerken(naam, test, prod):
+    regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], TAAK)
+    assert _dynamo(regels) == {"Lijsten": {"dynamodb:UpdateItem"}}
+    assert {a for regel in regels for a in _acties(regel)} == {"dynamodb:UpdateItem"}
+    assert set(_functie({"test": test, "prod": prod}[naam]["api"], TAAK)["Properties"]["Environment"]["Variables"]) == {"TABEL_LIJSTEN"}
+
+
+def test_beheer_lijsten_mag_alleen_wat_hij_doet(test):
+    regels = _beleid_van(test["api"], BEHEER_LIJSTEN)
+    assert _dynamo(regels) == {
+        "Lijsten": LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"},
+        "Wijnen": LEZEN,
+        "Feed": {"dynamodb:PutItem"},
+    }
+    alle = {a for regel in regels for a in _acties(regel)}
+    assert not any(a.startswith(("dynamodb:Delete", "dynamodb:BatchWrite", "scheduler:Delete", "lambda:")) for a in alle)
+
+
+def test_beheer_wijnen_mag_alleen_wat_hij_doet(test):
+    regels = _beleid_van(test["api"], BEHEER_WIJNEN)
+    assert _dynamo(regels) == {
+        "Lijsten": {"dynamodb:GetItem", "dynamodb:ConditionCheckItem"},
+        "Wijnen": LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"},
+        "Feed": {"dynamodb:PutItem"},
+    }
+    assert {a for regel in regels for a in _acties(regel)} <= LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"}
+
+
+def test_het_aanbod_leest_ook_de_feed(test):
+    assert _dynamo(_beleid_van(test["api"], "wijnclub.handlers.aanbod.handler")) == {"Lijsten": LEZEN, "Wijnen": LEZEN, "Feed": LEZEN}
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_een_schemagroep_per_omgeving(naam, test, prod):
+    groepen = {"test": test, "prod": prod}[naam]["api"].find_resources("AWS::Scheduler::ScheduleGroup")
+    assert [groep["Properties"]["Name"] for groep in groepen.values()] == ["wijnclub-{}".format(naam)]
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_taken_zetten_alleen_in_de_eigen_groep_met_de_eigen_rol(naam, test, prod):
+    sjabloon = {"test": test, "prod": prod}[naam]["api"]
+    regels = _beleid_van(sjabloon, BEHEER_LIJSTEN)
+    scheduler = [regel for regel in regels if any(a.startswith("scheduler:") for a in _acties(regel))]
+    assert len(scheduler) == 1
+    assert sorted(_acties(scheduler[0])) == ["scheduler:CreateSchedule", "scheduler:UpdateSchedule"]
+    assert _bronnen(scheduler[0]) == ["arn:aws:scheduler:eu-west-1:<AWS::AccountId>:schedule/wijnclub-{}/l-*".format(naam)]
+
+    doorgeven = [regel for regel in regels if "iam:PassRole" in _acties(regel)]
+    assert len(doorgeven) == 1
+    rol = next(iter(sjabloon.find_resources("AWS::IAM::Role", {"Properties": {"Description": Match.string_like_regexp("Scheduler")}})))
+    assert doorgeven[0]["Resource"] == {"Fn::GetAtt": [rol, "Arn"]}
+    assert doorgeven[0]["Condition"] == {"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}}
+
+    variabelen = _functie(sjabloon, BEHEER_LIJSTEN)["Properties"]["Environment"]["Variables"]
+    assert variabelen["TAKEN_GROEP"] == "wijnclub-{}".format(naam)
+    assert variabelen["TAKEN_ROL"] == {"Fn::GetAtt": [rol, "Arn"]}
+
+
+def test_de_rol_van_de_taken_mag_alleen_de_functie_taak_aanroepen(test):
+    sjabloon = test["api"]
+    rollen = sjabloon.find_resources("AWS::IAM::Role", {"Properties": {"Description": Match.string_like_regexp("Scheduler")}})
+    assert len(rollen) == 1
+    naam, rol = next(iter(rollen.items()))
+    vertrouwen = rol["Properties"]["AssumeRolePolicyDocument"]["Statement"]
+    assert vertrouwen == [{
+        "Action": "sts:AssumeRole", "Effect": "Allow", "Principal": {"Service": "scheduler.amazonaws.com"},
+        "Condition": {"StringEquals": {"aws:SourceAccount": {"Ref": "AWS::AccountId"}}},
+    }]
+    taak = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": TAAK}})))
+    regels = [
+        regel
+        for document in sjabloon.find_resources("AWS::IAM::Policy").values()
+        if {"Ref": naam} in document["Properties"]["Roles"]
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]
+    ]
+    assert regels == [{"Action": "lambda:InvokeFunction", "Effect": "Allow", "Resource": {"Fn::GetAtt": [taak, "Arn"]}}]
+    assert rol["Properties"].get("ManagedPolicyArns") is None
+
+
+def test_de_taak_heeft_geen_route(test):
+    taak = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": TAAK}})))
+    for integratie in test["api"].find_resources("AWS::ApiGatewayV2::Integration").values():
+        assert taak not in json.dumps(integratie)

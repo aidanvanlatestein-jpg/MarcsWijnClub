@@ -35,4 +35,4 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return antwoord.fout(401, "niet_ingelogd", "Log opnieuw in.")
     except Exception:
         logger.exception("uploadlink mislukt")
-        return antwoord.fout(500, "interne_fout", "Er ging iets mis. Probeer het opnieuw.")
+        return antwoord.fout(500, "fout", "Er ging iets mis. Probeer het opnieuw.")

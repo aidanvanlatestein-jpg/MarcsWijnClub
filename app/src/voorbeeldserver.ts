@@ -93,7 +93,7 @@ export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'be
 
 /** De foutcodes die de voorbeeldserver geeft; contract.test.ts toetst dat ze in contract/fout.schema.json staan. */
 export const FOUTCODES = [
-  'niet_gevonden', 'interne_fout',
+  'niet_gevonden', 'fout',
   'ongeldige_regels', 'onbekende_levering', 'levering_niet_aangeboden',
   'uitverkocht', 'niet_op_tafel', 'avond_dicht',
   'niet_open', 'niet_betaald', 'al_afgeleverd',

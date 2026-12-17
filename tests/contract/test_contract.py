@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from wijnclub import antwoord, opslag
-from wijnclub.domein import bieding
+from wijnclub import antwoord, beheer, opslag
+from wijnclub.domein import avond, bestelling, bieding
 from wijnclub.handlers import aanbod
 
 FUNCTIES = Path(__file__).resolve().parents[2] / "functions" / "wijnclub"
@@ -45,7 +45,11 @@ def test_het_hulpje_noemt_het_pad_naar_het_veld(fouten):
     {"fout": "bod_te_laag", "bericht": "Te laag."},
     {"fout": "niet_ingelogd", "bericht": "Log opnieuw in.", "wijnen": ["w-1"]},
     {"fout": "bestaat_niet", "bericht": "x"},
-    {"fout": "interne_fout", "bericht": "x", "spoor": "Traceback ..."},
+    {"fout": "fout", "bericht": "x", "spoor": "Traceback ..."},
+    {"fout": "interne_fout", "bericht": "x"},
+    {"fout": "niet_aan_te_kondigen", "bericht": "x"},
+    {"fout": "avond_dicht", "bericht": "x", "redenen": ["geen_wijn"]},
+    {"fout": "niet_aan_te_kondigen", "bericht": "x", "redenen": ["lid_niet_blij"]},
 ])
 def test_een_fout_buiten_het_contract_faalt(fouten, inhoud):
     assert fouten("fout.schema.json", inhoud)
@@ -72,7 +76,7 @@ def _foutcodes():
 
 
 def test_de_handlers_geven_foutcodes():
-    assert {"niet_ingelogd", "interne_fout", "ongeldig_bericht"} <= set(_foutcodes())
+    assert {"niet_ingelogd", "fout", "ongeldig_bericht", "geen_toegang"} <= set(_foutcodes())
 
 
 @pytest.mark.parametrize("code", _foutcodes())
@@ -90,31 +94,75 @@ def test_aanbod_zonder_token_past_bij_het_contract(past):
 
 
 def test_aanbod_met_een_storing_past_bij_het_contract(past, monkeypatch):
-    def kapot(nu):
+    def kapot():
         raise RuntimeError("tabel weg")
 
-    monkeypatch.setattr(opslag, "open_lijsten", kapot)
+    monkeypatch.setattr(opslag, "huidige_avond", kapot)
     uit = aanbod.handler(aanvraag(), None)
     assert uit["statusCode"] == 500
     past("fout.schema.json", body(uit))
 
 
+@pytest.mark.parametrize("code", sorted(avond.FOUTEN))
+def test_elke_foutcode_van_de_avond_staat_in_het_contract(past, code):
+    extra = {"redenen": ["geen_wijn"]} if code == "niet_aan_te_kondigen" else {}
+    past("fout.schema.json", body(beheer.avond_fout(avond.AvondFout(code, **extra))))
+
+
+def test_niet_aan_te_kondigen_noemt_elke_reden_uit_het_domein(past):
+    past("fout.schema.json", body(beheer.avond_fout(avond.AvondFout("niet_aan_te_kondigen", list(avond.REDENEN)))))
+
+
+@pytest.mark.parametrize("code", sorted({bestelling.code_voor_web(c) for c in (*bestelling.REGELCODES, *bestelling.LEVERCODES, "?")}))
+def test_de_codes_van_bestellen_naar_de_web_app_staan_in_het_contract(past, code):
+    past("fout.schema.json", body(antwoord.fout(400, code, "x")))
+
+
 # ---- Het aanbod ----
 
-@pytest.mark.xfail(strict=True, reason="oude vorm, zie hoofdstuk 8")
-def test_aanbod_past_bij_het_contract(past, monkeypatch):
-    monkeypatch.setattr(opslag, "open_lijsten", lambda nu: [{
-        "lijstId": "lijst-1", "titel": "Week 47", "status": "open",
-        "openVan": "2026-11-22T18:30:00Z", "openTot": "2026-11-22T21:00:00Z",
-        "levering": {"brengen": {"van": "2026-11-26T17:00:00Z", "tot": "2026-11-26T19:00:00Z"}},
-    }])
-    monkeypatch.setattr(opslag, "wijnen_van_lijst", lambda lijst_id: [
-        {"wijnId": "w-1", "letter": "A", "naam": "Verdejo", "prijs": Decimal("975"), "voorraad": Decimal("6"), "volgorde": Decimal("1")},
-    ])
-    monkeypatch.setattr(opslag, "open_biedingen", lambda nu: [])
-    uit = aanbod.handler(aanvraag(), None)
+AVOND = {
+    "lijstId": "lijst-1", "titel": "Week 47", "inleiding": "Voor het gewone glas.",
+    "openVan": "2026-11-22T18:30:00Z", "openTot": "2026-11-22T21:00:00Z",
+    "levering": {"brengen": {"van": "2026-11-26T17:00:00Z", "tot": "2026-11-26T19:00:00Z"}},
+}
+WIJNEN = [
+    {"wijnId": "w-1", "lijstId": "lijst-1", "soort": "vast", "letter": "A", "naam": "Verdejo", "korteNaam": "Verdejo",
+     "producent": "Bodega Voorbeeld", "jaargang": Decimal("2024"), "kleur": "wit", "land": "Spanje", "volheid": "licht",
+     "kenmerkenBron": "model", "tekstBron": "zelf", "prijs": Decimal("975"), "voorraad": Decimal("0"),
+     "partij": Decimal("6"), "volgorde": Decimal("1"), "opTafelSinds": "2026-11-22T18:41:00Z",
+     "opSinds": "2026-11-22T19:10:00Z"},
+    {"wijnId": "w-2", "lijstId": "lijst-1", "soort": "vast", "letter": "B", "naam": "Chianti", "prijs": Decimal("1600"),
+     "voorraad": Decimal("6"), "volgorde": Decimal("2")},
+]
+
+
+def _rij(moment, kenmerk, **inhoud):
+    return {"lijstId": "lijst-1", "tijdstipId": "{}#{}".format(moment, kenmerk), "tijdstip": moment, **inhoud}
+
+
+@pytest.mark.parametrize("status", ["aangekondigd", "open", "gesloten"])
+@pytest.mark.parametrize("sinds", [None, "2026-11-22T18:41:00Z", "2026-11-22T23:00:00Z"])
+def test_aanbod_past_bij_het_contract_in_elke_status(past, monkeypatch, status, sinds):
+    wijnen = WIJNEN + [_veiling(lijstId="lijst-1", biedingStatus="klaar" if status == "aangekondigd" else "open")]
+    feed = [
+        _rij("2026-11-22T18:41:00Z", "abc123", soort="wijn", wijnId="w-1"),
+        _rij("2026-11-22T18:50:00Z", "def456", soort="bericht", tekst="Proost"),
+        _rij("2026-11-22T21:00:00Z", "ghi789", soort="gebeurtenis", tekst="Marc sloot de avond"),
+    ]
+    monkeypatch.setattr(opslag, "huidige_avond", lambda: {**AVOND, "status": status})
+    monkeypatch.setattr(opslag, "wijnen_van_lijst", lambda lijst_id: wijnen)
+    monkeypatch.setattr(opslag, "feed_van", lambda lijst_id, van=None: [r for r in feed if van is None or r["tijdstipId"] >= van])
+    event = aanvraag()
+    if sinds:
+        event["queryStringParameters"] = {"sinds": sinds}
+    uit = aanbod.handler(event, None)
     assert uit["statusCode"] == 200
     past("aanbod.schema.json", body(uit))
+
+
+def test_aanbod_zonder_avond_past_bij_het_contract(past, monkeypatch):
+    monkeypatch.setattr(opslag, "huidige_avond", lambda: None)
+    past("aanbod.schema.json", body(aanbod.handler(aanvraag(), None)))
 
 
 def _veiling(**anders):
@@ -226,3 +274,149 @@ def test_etiket_met_een_vreemd_bestand_past_bij_het_contract(past, monkeypatch):
     uit = etiket.handler(_beheer({"uploadId": UPLOAD_ID}), None)
     assert uit["statusCode"] == 400
     past("fout.schema.json", body(uit))
+
+
+# ---- De avond in beheer ----
+
+LEVERING = {
+    "brengen": {"van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z"},
+    "halen": {"van": "2026-12-19T09:00:00Z", "tot": "2026-12-19T11:00:00Z", "waar": "Bij Marc"},
+}
+NIEUWE_WIJN = {
+    "lijstId": "l-1", "naam": "Verdejo 2024", "korteNaam": "Verdejo", "producent": "Bodega Voorbeeld", "jaargang": 2024,
+    "streek": "Rueda", "kleur": "wit", "land": "Spanje", "volheid": "licht", "kenmerkenBron": "marc", "druif": "Verdejo",
+    "tekst": "Fris en strak.", "tekstBron": "zelf", "spijs": "Vis", "drinken": "Nu", "prijs": 975,
+    "voorraad": 12, "letter": "J",
+}
+
+
+def _beheer_aanvraag(route, inhoud=None, **pad):
+    event = _beheer(inhoud if inhoud is not None else {})
+    event.update({"routeKey": route, "pathParameters": pad})
+    return event
+
+
+class _Opslag:
+    def __init__(self):
+        self.lijsten = {"l-1": {
+            "lijstId": "l-1", "status": "open", "titel": "Week 51", "inleiding": "Tot dan.", "aangemaakt": "2026-12-01T10:00:00Z",
+            "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": LEVERING,
+            "aangekondigdOp": "2026-12-10T10:00:00Z",
+        }}
+        self.wijnen = {
+            "w-1": {"wijnId": "w-1", "lijstId": "l-1", "soort": "vast", "letter": "A", "naam": "Verdejo", "prijs": Decimal("975"),
+                    "voorraad": Decimal("12"), "volgorde": Decimal("1")},
+            "w-9": {**_veiling(lijstId="l-1"), "volgorde": Decimal("9")},
+        }
+
+    def lees(self, naam, **sleutel):
+        waarde = next(iter(sleutel.values()))
+        return dict(getattr(self, naam).get(waarde) or {}) or None
+
+
+@pytest.fixture
+def beheeropslag(monkeypatch):
+    from wijnclub import taken
+
+    nep = _Opslag()
+    monkeypatch.setattr(opslag, "lees", nep.lees)
+    monkeypatch.setattr(opslag, "schrijf", lambda stappen: None)
+    monkeypatch.setattr(opslag, "tabelnamen", lambda *namen: {naam: "t-" + naam for naam in namen})
+    monkeypatch.setattr(opslag, "wijnen_van_lijst", lambda lijst_id: list(nep.wijnen.values()))
+    monkeypatch.setattr(opslag, "alle_lijsten", lambda: list(nep.lijsten.values()))
+    monkeypatch.setattr(opslag, "andere_avond_open", lambda lijst_id: False)
+    monkeypatch.setattr(taken, "zet", lambda nieuw: None)
+    return nep
+
+
+def test_alle_avonden_passen_bij_het_contract(past, beheeropslag):
+    from wijnclub.handlers import beheer_lijsten
+
+    uit = beheer_lijsten.handler(_beheer_aanvraag("GET /api/beheer/lijsten"), None)
+    assert uit["statusCode"] == 200
+    past("beheer-lijsten.schema.json", body(uit))
+    assert "hoogsteBieder" not in uit["body"]
+
+
+@pytest.mark.parametrize("route, inhoud", [
+    ("GET /api/beheer/lijsten/{lijstId}", None),
+    ("PUT /api/beheer/lijsten/{lijstId}", {"titel": "Week 51, kerst"}),
+    ("PUT /api/beheer/lijsten/{lijstId}", {"status": "gesloten"}),
+])
+def test_een_avond_past_bij_het_contract(past, beheeropslag, route, inhoud):
+    from wijnclub.handlers import beheer_lijsten
+
+    if inhoud is not None:
+        past("lijst-aanvraag.schema.json", inhoud)
+    uit = beheer_lijsten.handler(_beheer_aanvraag(route, inhoud, lijstId="l-1"), None)
+    assert uit["statusCode"] == 200, uit["body"]
+    past("beheer-lijst.schema.json", body(uit))
+
+
+def test_een_nieuw_concept_past_bij_het_contract(past, beheeropslag):
+    from wijnclub.handlers import beheer_lijsten
+
+    inhoud = {"titel": "Week 52", "inleiding": "Bubbels.", "openVan": "2026-12-29T18:30:00Z", "openTot": "2026-12-29T21:00:00Z",
+              "levering": LEVERING}
+    past("lijst-aanvraag.schema.json", inhoud)
+    uit = beheer_lijsten.handler(_beheer_aanvraag("POST /api/beheer/lijsten", inhoud), None)
+    assert uit["statusCode"] == 201
+    past("beheer-lijst.schema.json", body(uit))
+
+
+def test_aankondigen_dat_niet_kan_past_bij_het_contract(past, beheeropslag):
+    from wijnclub.handlers import beheer_lijsten
+
+    beheeropslag.lijsten["l-1"].update(status="concept", titel=None)
+    uit = beheer_lijsten.handler(_beheer_aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"status": "aangekondigd"}, lijstId="l-1"), None)
+    assert uit["statusCode"] == 409
+    past("fout.schema.json", body(uit))
+
+
+def test_een_bericht_past_bij_het_contract(past, beheeropslag):
+    from wijnclub.handlers import beheer_lijsten
+
+    past("feed-aanvraag.schema.json", {"tekst": "De Barolo komt eraan"})
+    uit = beheer_lijsten.handler(
+        _beheer_aanvraag("POST /api/beheer/lijsten/{lijstId}/feed", {"tekst": "De Barolo komt eraan"}, lijstId="l-1"), None
+    )
+    assert uit["statusCode"] == 201
+    past("aanbod.schema.json#/$defs/feedItem", body(uit))
+
+
+def test_een_wijn_klaarzetten_past_bij_het_contract(past, beheeropslag):
+    from wijnclub.handlers import beheer_wijnen
+
+    inhoud = {**NIEUWE_WIJN, "tekst": "Fris en strak.\nLekker bij vis."}
+    past("wijn-aanvraag.schema.json", inhoud)
+    uit = beheer_wijnen.handler(_beheer_aanvraag("POST /api/beheer/wijnen", inhoud), None)
+    assert uit["statusCode"] == 201, uit["body"]
+    past("beheer-wijn.schema.json", body(uit))
+
+
+@pytest.mark.parametrize("route, inhoud", [
+    ("PUT /api/beheer/wijnen/{wijnId}", {"prijs": 1050, "volgorde": 3}),
+    ("POST /api/beheer/wijnen/{wijnId}/op-tafel", None),
+])
+def test_een_wijn_in_beheer_past_bij_het_contract(past, beheeropslag, route, inhoud):
+    from wijnclub.handlers import beheer_wijnen
+
+    if inhoud is not None:
+        past("wijn-aanvraag.schema.json#/$defs/wijziging", inhoud)
+    uit = beheer_wijnen.handler(_beheer_aanvraag(route, inhoud, wijnId="w-1"), None)
+    assert uit["statusCode"] == 200, uit["body"]
+    past("beheer-wijn.schema.json", body(uit))
+
+
+@pytest.mark.parametrize("schema, inhoud", [
+    ("lijst-aanvraag.schema.json", {"titel": ""}),
+    ("lijst-aanvraag.schema.json", {"status": "concept"}),
+    ("lijst-aanvraag.schema.json", {"lidId": "lid-1"}),
+    ("wijn-aanvraag.schema.json", {"lijstId": "l-1", "naam": "x", "prijs": 9.75, "voorraad": 1}),
+    ("wijn-aanvraag.schema.json", {"lijstId": "l-1", "naam": "x", "prijs": 975, "voorraad": 1, "soort": "bieding"}),
+    ("wijn-aanvraag.schema.json#/$defs/wijziging", {"lijstId": "l-2"}),
+    ("feed-aanvraag.schema.json", {"tekst": "twee\nregels"}),
+    ("feed-aanvraag.schema.json", {"tekst": "x" * 281}),
+])
+def test_een_aanvraag_buiten_het_contract_faalt(fouten, schema, inhoud):
+    assert fouten(schema, inhoud)

@@ -212,7 +212,7 @@ def test_een_onverwachte_fout_geeft_de_algemene_fout(monkeypatch, met_model, cap
     monkeypatch.setattr(opslag, "tel_modelaanroep", stuk)
     resultaat = herken.handler(aanvraag({"bericht": SOAVE}), None)
     assert resultaat["statusCode"] == 500
-    assert inhoud(resultaat) == {"fout": "interne_fout", "bericht": "Er ging iets mis. Probeer het opnieuw."}
+    assert inhoud(resultaat) == {"fout": "fout", "bericht": "Er ging iets mis. Probeer het opnieuw."}
     assert "tabel weg" not in resultaat["body"]
 
 

@@ -1,4 +1,4 @@
-"""De zeven tabellen. Zie docs/bouwspecificatie.md, hoofdstuk 2."""
+"""De tabellen. Zie docs/bouwspecificatie.md, hoofdstuk 2."""
 from __future__ import annotations
 
 from typing import Dict, Optional
@@ -58,6 +58,8 @@ class DataStack(Stack):
         self._tabel("betalingen", "mollieBetalingId")
         # De grens op het taalmodel: één teller per dag, die DynamoDB na een paar dagen verwijdert.
         self._tabel("tellers", "tellerId", vervalt="vervaltOp")
+        # De feed van een avond, op volgorde: tijdstipId is <tijdstip>#<6 willekeurige tekens>.
+        self._tabel("feed", "lijstId", "tijdstipId")
 
     def _tabel(
         self, naam: str, sleutel: str, sorteer: Optional[str] = None, vervalt: Optional[str] = None

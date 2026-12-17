@@ -70,6 +70,6 @@ describe('vraag', () => {
 
   it('gooit nooit: zonder netwerk een algemene fout', async () => {
     const uit = await maakVraag({ api: '/api', sessie: sessie(), doeFetch: async () => { throw new TypeError('Failed to fetch') } })('/aanbod')
-    expect(uit).toEqual({ ok: false, fout: { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
+    expect(uit).toEqual({ ok: false, fout: { fout: 'fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
   })
 })

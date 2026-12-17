@@ -137,7 +137,7 @@ export const MAX_FOTO = 5 * 1024 * 1024
 const S3_ADRES = /^https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\/$/
 
 const ONGELDIGE_FOTO: Fout = { fout: 'ongeldig_bestand', bericht: 'Deze foto kan de app niet lezen. Vul zelf in.' }
-const UPLOAD_MISLUKT: Fout = { fout: 'interne_fout', bericht: 'De foto kwam niet aan. Vul zelf in.' }
+const UPLOAD_MISLUKT: Fout = { fout: 'fout', bericht: 'De foto kwam niet aan. Vul zelf in.' }
 
 export type { Uitkomst } from './api'
 
@@ -379,7 +379,7 @@ export function herkenMetRegel(bericht: string): Uitkomst<HerkendBericht> {
 
 /** Zolang de koppeling er niet is: een duidelijke fout in plaats van voorbeeldgegevens die echt lijken. */
 export function nietGekoppeldeBron(): Bron {
-  const fout: Fout = { fout: 'interne_fout', bericht: 'De koppeling met de wijnclub is er nog niet.' }
+  const fout: Fout = { fout: 'fout', bericht: 'De koppeling met de wijnclub is er nog niet.' }
   const nee = async () => ({ ok: false as const, fout })
   return {
     aanbod: () => Promise.reject(new Error(fout.bericht)),
