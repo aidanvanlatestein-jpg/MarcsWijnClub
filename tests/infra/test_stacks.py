@@ -262,10 +262,10 @@ def test_api_is_begrensd(test):
     )
 
 
-def test_functie_draait_op_python_3_14_met_logboek_van_een_maand(test):
+def test_functie_draait_op_python_3_15_met_logboek_van_een_maand(test):
     test["api"].has_resource_properties(
         "AWS::Lambda::Function",
-        {"Runtime": "python3.14", "Handler": "wijnclub.handlers.aanbod.handler", "Architectures": ["arm64"]},
+        {"Runtime": "python3.15", "Handler": "wijnclub.handlers.aanbod.handler", "Architectures": ["arm64"]},
     )
     test["api"].has_resource_properties("AWS::Logs::LogGroup", {"RetentionInDays": 30})
 

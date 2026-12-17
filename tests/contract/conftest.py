@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 if os.environ.get("WIJNCLUB_INTEGRATIE") != "verplicht":
-    pytest.importorskip("jsonschema", reason="jsonschema ontbreekt; draait in de pipeline op Python 3.14")
+    pytest.importorskip("jsonschema", reason="jsonschema ontbreekt; draait in de pipeline op Python 3.15")
 
 from jsonschema import Draft202012Validator  # noqa: E402
 from referencing import Registry, Resource  # noqa: E402

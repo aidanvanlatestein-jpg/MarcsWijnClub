@@ -11,7 +11,7 @@ import os
 import pytest
 
 if os.environ.get("WIJNCLUB_INTEGRATIE") != "verplicht":
-    pytest.importorskip("moto", reason="moto ontbreekt; draait in de pipeline op Python 3.14")
+    pytest.importorskip("moto", reason="moto ontbreekt; draait in de pipeline op Python 3.15")
 
 import aws_cdk as cdk  # noqa: E402
 import boto3  # noqa: E402

@@ -469,7 +469,7 @@ class ApiStack(Stack):
         return lambda_.Function(
             self,
             naam,
-            runtime=lambda_.Runtime.PYTHON_3_14,
+            runtime=lambda_.Runtime.PYTHON_3_15,
             architecture=lambda_.Architecture.ARM_64,
             handler=handler,
             code=self._code,

@@ -29,7 +29,7 @@ Dit is de basis van week 3 uit het plan, plus het prototype en de regels voor he
 
 ## Beginnen
 
-Je hebt Python en Node.js nodig. Python 3.14 is de versie die op Lambda draait.
+Je hebt Python en Node.js nodig. Python 3.15 is de versie die op Lambda draait.
 
 ```bash
 python3 -m venv .venv
@@ -233,7 +233,7 @@ Doe dit na de stappen onder "Voor de eerste uitrol".
 
 - `test.yml` en `wekelijks.yml` zijn ook met de hand te starten (`workflow_dispatch`). De uitrol naar test lukt alleen vanaf `main`: de testrol laat geen andere branch toe.
 - Per omgeving loopt er één uitrol tegelijk (`uitrol-test`, `uitrol-productie`). Een nieuwe run op dezelfde pull request breekt de vorige af.
-- De uitrol begint met `.github/actions/voorbereiden`: Node.js 24, Python 3.14, de pakketten en het bouwen van de web-app. Pas daarna haalt de job de rol op bij AWS.
+- De uitrol begint met `.github/actions/voorbereiden`: Node.js 24, Python 3.15, de pakketten en het bouwen van de web-app. Pas daarna haalt de job de rol op bij AWS.
 - De rooktest krijgt het adres uit de uitvoer `Adres` van de stack Web.
 - De `cdk diff` op een pull request slaat zichzelf over als de geheimen ontbreken of als de pull request uit een fork komt; de run blijft dan groen.
 - **Productie krijgt elke tag die met `v` begint**, na jouw goedkeuring. Niets controleert dat die commit eerst op test heeft gedraaid (punt A5). Zet een tag daarom alleen op een commit van `main` waarvan `test.yml` geslaagd is.
