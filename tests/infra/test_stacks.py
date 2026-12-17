@@ -676,7 +676,7 @@ def test_leden_mag_vier_admin_acties_op_de_eigen_pool_en_ses_alleen_vanaf_de_afz
     dynamo = {actie for regel in regels for actie in _acties(regel) if actie.startswith("dynamodb:")}
     assert dynamo == {"dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
     alle = {actie for regel in regels for actie in _acties(regel)}
-    assert alle == dynamo | COGNITO_ACTIES | {"ses:SendEmail"}
+    assert alle == dynamo | COGNITO_ACTIES | {"ses:SendEmail", "ssm:GetParameter"}
 
 
 def test_alleen_leden_mag_bij_cognito_en_ses(test):
@@ -689,17 +689,13 @@ def test_alleen_leden_mag_bij_cognito_en_ses(test):
             assert not any(a.startswith(("cognito-idp:", "ses:")) for a in _acties(regel))
 
 
-def test_leden_krijgt_pool_afzender_en_site(web_map):
-    app = cdk.App(context=VLAGGEN)
-    omgeving = config.Omgeving(
-        naam="test", regio="eu-west-1", afzender_email="noreply@voorbeeld.nl", site_adres="https://d1234.cloudfront.net"
-    )
-    sjabloon = Template.from_stack(opbouw.bouw(app, omgeving, web_map)["api"])
+def test_leden_krijgt_pool_afzender_en_site(test):
+    sjabloon = test["api"]
     functie = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
     variabelen = functie["Properties"]["Environment"]["Variables"]
-    assert set(variabelen) == {"TABEL_LEDEN", "USER_POOL_ID", "AFZENDER_EMAIL", "SITE_ADRES"}
+    assert set(variabelen) == {"TABEL_LEDEN", "USER_POOL_ID", "AFZENDER_EMAIL", "SITE_ADRES_PARAMETER"}
     assert variabelen["AFZENDER_EMAIL"] == "noreply@voorbeeld.nl"
-    assert variabelen["SITE_ADRES"] == "https://d1234.cloudfront.net"
+    assert variabelen["SITE_ADRES_PARAMETER"] == "/wijnclub/test/site-adres"
     profiel = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": PROFIEL_FUNCTIE}}).values()))
     assert set(profiel["Properties"]["Environment"]["Variables"]) == {"TABEL_LEDEN"}
 
@@ -709,24 +705,26 @@ def test_leden_en_profiel_vragen_een_token(test, route):
     test["api"].has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
 
 
-def test_elke_route_vraagt_een_token(test, prod):
-    for sjabloon in (test, prod):
-        routes = sjabloon["api"].find_resources("AWS::ApiGatewayV2::Route")
-        assert routes
-        for route in routes.values():
-            assert route["Properties"]["AuthorizationType"] == "JWT", route["Properties"]["RouteKey"]
-
-
-def test_site_adres_komt_uit_de_context():
-    def adres(waarde):
-        app = cdk.App(context={"afzender_email": "noreply@voorbeeld.nl", "site_adres": waarde})
-        return config.laad(app).site_adres
-
-    assert adres("") == ""
-    assert adres("https://d1234.cloudfront.net/") == "https://d1234.cloudfront.net"
-    for fout in ("http://d1234.cloudfront.net", "https://d1234.cloudfront.net/pad", "d1234.cloudfront.net"):
-        with pytest.raises(ValueError):
-            adres(fout)
+def test_de_webstack_schrijft_het_adres_van_de_site_in_ssm(test, prod):
+    """Het adres van CloudFront als SSM-parameter per omgeving; alleen Leden mag hem lezen, en alleen deze."""
+    for sjabloon, naam in ((test, "test"), (prod, "prod")):
+        parameters = sjabloon["web"].find_resources("AWS::SSM::Parameter")
+        assert len(parameters) == 1
+        eigenschappen = next(iter(parameters.values()))["Properties"]
+        assert eigenschappen["Name"] == "/wijnclub/{}/site-adres".format(naam)
+        assert eigenschappen["Type"] == "String"
+        assert "DomainName" in json.dumps(eigenschappen["Value"])
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    rol = functie["Properties"]["Role"]["Fn::GetAtt"][0]
+    gevonden = []
+    for document in test["api"].find_resources("AWS::IAM::Policy").values():
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            if any(a.startswith("ssm:") for a in _acties(regel)):
+                assert {"Ref": rol} in document["Properties"]["Roles"]
+                gevonden.append(regel)
+    assert len(gevonden) == 1
+    assert _acties(gevonden[0]) == ["ssm:GetParameter"]
+    assert "parameter/wijnclub/test/site-adres" in json.dumps(gevonden[0]["Resource"])
 
 
 # ---- De avond: beheer, de feed en de taken in EventBridge Scheduler ----

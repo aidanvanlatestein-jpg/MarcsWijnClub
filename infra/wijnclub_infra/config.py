@@ -36,10 +36,13 @@ class Omgeving:
     # uitgerolde site het prototype met voorbeeldgegevens toont. Aan met: -c api_aan=true. De pipeline zet hem aan
     # voor test (test.yml) en niet voor productie (productie.yml); tests/infra/test_pijplijn.py houdt dat vast.
     api_aan: bool = False
-    # Het adres van de app voor de link in de uitnodiging, zoals https://d1234.cloudfront.net. CloudFront komt na de
-    # API-stack en AWS kiest het adres, dus de stack kent het niet zelf: het komt uit de CDK-context site_adres
-    # (-c site_adres=https://...). Leeg: de uitnodiging staat, maar de mail gaat niet weg (uitnodigingVerstuurd false).
-    site_adres: str = ""
+
+    @property
+    def site_adres_parameter(self) -> str:
+        """De SSM-parameter met het adres van de site, zoals https://d1234.cloudfront.net. De webstack schrijft hem;
+        een functie leest hem bij het opstarten. Een omgevingsvariabele kan niet: CloudFront komt na de API-stack
+        en AWS kiest het adres. Gekozen op 30 november 2026 (bouwplan voor de avond)."""
+        return "/wijnclub/{}/site-adres".format(self.naam)
 
     @property
     def is_prod(self) -> bool:
@@ -85,14 +88,6 @@ def _eu_profiel(naam: str, waarde: str) -> str:
     return waarde
 
 
-def _site_adres(waarde: str) -> str:
-    """Leeg, of een adres met https:// zonder pad erachter. Het komt als link in een mail aan leden."""
-    waarde = waarde.strip().rstrip("/")
-    if waarde and (not waarde.startswith("https://") or "/" in waarde[len("https://"):] or " " in waarde):
-        raise ValueError("site_adres moet een adres met https:// zijn, zonder pad, niet '{}'".format(waarde))
-    return waarde
-
-
 def laad(app) -> Omgeving:
     naam = app.node.try_get_context("omgeving") or "test"
     regio = app.node.try_get_context("regio") or "eu-west-1"
@@ -102,7 +97,6 @@ def laad(app) -> Omgeving:
         "taalmodel_teksten", app.node.try_get_context("taalmodel_teksten") or TAALMODEL_TEKSTEN_STANDAARD
     )
     api_aan = str(app.node.try_get_context("api_aan") or "").lower() == "true"
-    site = _site_adres(app.node.try_get_context("site_adres") or "")
     if naam not in OMGEVINGEN:
         raise ValueError("omgeving moet test of prod zijn, niet '{}'".format(naam))
     if "@" not in afzender:
@@ -112,6 +106,5 @@ def laad(app) -> Omgeving:
             "met: -c afzender_email=naam@jouwdomein.nl"
         )
     return Omgeving(
-        naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel, taalmodel_teksten=teksten, api_aan=api_aan,
-        site_adres=site,
+        naam=naam, regio=regio, afzender_email=afzender, taalmodel=taalmodel, taalmodel_teksten=teksten, api_aan=api_aan
     )

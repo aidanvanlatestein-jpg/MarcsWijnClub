@@ -298,7 +298,7 @@ def leden_tabel(monkeypatch):
     monkeypatch.setattr(gebruikers, "stuur_mail", lambda naar, onderwerp, tekst: None)
     monkeypatch.setattr(gebruikers, "is_beheer", lambda lid_id: lid_id == "beheer-1")
     monkeypatch.setattr(gebruikers, "verwijder_gebruiker", lambda lid_id: None)
-    monkeypatch.setenv("SITE_ADRES", "https://d1234.cloudfront.net")
+    monkeypatch.setattr(gebruikers, "_site_adres", "https://d1234.cloudfront.net")
     return tabel
 
 

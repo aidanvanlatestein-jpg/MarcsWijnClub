@@ -104,7 +104,7 @@ def aws(monkeypatch):
         monkeypatch.setenv(sleutel, waarde)
     monkeypatch.setenv("USER_POOL_ID", POOL)
     monkeypatch.setenv("AFZENDER_EMAIL", AFZENDER)
-    monkeypatch.setenv("SITE_ADRES", SITE)
+    monkeypatch.setattr(gebruikers, "_site_adres", SITE)
     cognito = boto3.client("cognito-idp", region_name="eu-west-1")
     ses = boto3.client("sesv2", region_name="eu-west-1")
     monkeypatch.setattr(gebruikers, "_cognito", cognito)
@@ -214,7 +214,7 @@ def test_schrijven_van_de_rij_mislukt_en_de_gebruiker_gaat_weer_weg(tabel, aws, 
     cognito.add_response("admin_delete_user", {}, {"UserPoolId": POOL, "Username": SUB})
     uit = leden.handler(aanvraag("POST /api/beheer/leden", UITNODIGING), None)
     assert uit["statusCode"] == 500
-    assert body(uit) == {"fout": "interne_fout", "bericht": "Er ging iets mis. Probeer het opnieuw."}
+    assert body(uit) == {"fout": "fout", "bericht": "Er ging iets mis. Probeer het opnieuw."}
 
 
 def test_de_mail_mislukt_en_toch_201(tabel, aws):
@@ -229,7 +229,8 @@ def test_de_mail_mislukt_en_toch_201(tabel, aws):
 
 def test_zonder_site_adres_geen_mail(tabel, aws, monkeypatch):
     cognito, _ = aws
-    monkeypatch.setenv("SITE_ADRES", "")
+    monkeypatch.setattr(gebruikers, "_site_adres", None)
+    monkeypatch.delenv("SITE_ADRES_PARAMETER", raising=False)
     verwacht_aanmaken(cognito)
     uit = leden.handler(aanvraag("POST /api/beheer/leden", UITNODIGING), None)
     assert uit["statusCode"] == 201
@@ -413,3 +414,41 @@ def test_een_storing_geeft_een_algemene_fout(monkeypatch):
     monkeypatch.setattr(opslag, "lees_lid", kapot)
     uit = profiel.handler(lid_aanvraag("GET /api/mijn/profiel"), None)
     assert uit["statusCode"] == 500 and "/var/task" not in uit["body"]
+
+
+# ---- Het adres van de site uit SSM ----
+
+@pytest.fixture
+def nep_ssm(monkeypatch):
+    for sleutel, waarde in (("AWS_ACCESS_KEY_ID", "nep"), ("AWS_SECRET_ACCESS_KEY", "nep"), ("AWS_DEFAULT_REGION", "eu-west-1")):
+        monkeypatch.setenv(sleutel, waarde)
+    monkeypatch.setenv("SITE_ADRES_PARAMETER", "/wijnclub/test/site-adres")
+    monkeypatch.setattr(gebruikers, "_site_adres", None)
+    client = boto3.client("ssm", region_name="eu-west-1")
+    monkeypatch.setattr(gebruikers, "_ssm", client)
+    with Stubber(client) as stub:
+        yield stub
+        stub.assert_no_pending_responses()
+
+
+def _parameter(waarde):
+    return {"Parameter": {"Name": "/wijnclub/test/site-adres", "Type": "String", "Value": waarde}}
+
+
+def test_site_adres_een_keer_uit_ssm(nep_ssm):
+    nep_ssm.add_response("get_parameter", _parameter(SITE + "/"), {"Name": "/wijnclub/test/site-adres"})
+    assert gebruikers.site_adres() == SITE
+    # De tweede keer uit het geheugen: de Stubber heeft maar één antwoord.
+    assert gebruikers.site_adres() == SITE
+
+
+def test_site_adres_leeg_als_ssm_faalt_en_later_opnieuw(nep_ssm):
+    nep_ssm.add_client_error("get_parameter", "ParameterNotFound")
+    assert gebruikers.site_adres() == ""
+    nep_ssm.add_response("get_parameter", _parameter(SITE), {"Name": "/wijnclub/test/site-adres"})
+    assert gebruikers.site_adres() == SITE
+
+
+def test_site_adres_zonder_https_telt_niet(nep_ssm):
+    nep_ssm.add_response("get_parameter", _parameter("http://d1234.cloudfront.net"), {"Name": "/wijnclub/test/site-adres"})
+    assert gebruikers.site_adres() == ""

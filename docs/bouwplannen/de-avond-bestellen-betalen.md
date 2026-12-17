@@ -80,7 +80,7 @@ Deze feiten over Mollie zijn niet letterlijk nagelezen. Zoek ze op in de documen
 
 - Een nieuwe tabel `tijdlijn` (`bestellingId` + `tijdstipId`, TTL op `vervaltOp`).
 - De route `POST /api/webhooks/mollie` zonder autorisatie, en met de grens op de route. Een stacktest legt vast dat dit de enige route zonder autorisatie is.
-- De SSM-parameter met het adres van de site, geschreven in `web_stack.py`.
+- De SSM-parameter met het adres van de site staat er al (gebouwd met leden en profiel: `Omgeving.site_adres_parameter`, `web_stack.py`, `gebruikers.site_adres()`); geef de functie voor betalen ook `ssm:GetParameter` op die parameter.
 - Leesrecht op het geheim van Mollie alleen voor `bestellen`, `betalen`, `mollie_melding` en `verlopen`.
 
 ### 2.5 Tests van deel 2

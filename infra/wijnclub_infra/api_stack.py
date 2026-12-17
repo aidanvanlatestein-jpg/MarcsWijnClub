@@ -151,8 +151,17 @@ class ApiStack(Stack):
                 "TABEL_LEDEN": tabellen["leden"].table_name,
                 "USER_POOL_ID": user_pool.user_pool_id,
                 "AFZENDER_EMAIL": omgeving.afzender_email,
-                "SITE_ADRES": omgeving.site_adres,
+                "SITE_ADRES_PARAMETER": omgeving.site_adres_parameter,
             },
+        )
+        # Het adres van de site voor de link in de mail: alleen lezen, alleen deze ene parameter (webstack).
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameter"],
+                resources=["arn:{}:ssm:{}:{}:parameter{}".format(
+                    self.partition, self.region, self.account, omgeving.site_adres_parameter
+                )],
+            )
         )
         tabellen["leden"].grant(
             functie, "dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"

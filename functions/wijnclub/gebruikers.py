@@ -10,8 +10,8 @@ afzenderadres (infra/wijnclub_infra/api_stack.py).
   nemen dan het e-mailadres of de `sub` aan ("If username isn't an alias attribute in your user pool, this value
   must be the sub of a local user", API-referentie van Cognito). De app gebruikt de `sub`, die ook `lidId` is.
 
-De pool, de afzender en het adres van de site komen uit omgevingsvariabelen die de stack zet: USER_POOL_ID,
-AFZENDER_EMAIL en SITE_ADRES. In het logboek staat nooit een e-mailadres of naam.
+De pool en de afzender komen uit omgevingsvariabelen die de stack zet: USER_POOL_ID en AFZENDER_EMAIL. Het adres van de
+site staat in de SSM-parameter uit SITE_ADRES_PARAMETER, die de webstack schrijft. In het logboek staat nooit een e-mailadres of naam.
 """
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ from botocore.exceptions import ClientError
 
 _cognito: Any = None
 _ses: Any = None
+_ssm: Any = None
+# Het adres van de site, één keer per opstart gelezen. None: nog niet gelezen of het lukte niet.
+_site_adres: Optional[str] = None
 
 
 class BestaatAl(Exception):
@@ -99,9 +102,29 @@ def is_beheer(lid_id: str) -> bool:
     return any(groep.get("GroupName") == "beheer" for groep in antwoord.get("Groups", []))
 
 
+def ssm() -> Any:
+    global _ssm
+    if _ssm is None:
+        _ssm = boto3.client("ssm")
+    return _ssm
+
+
 def site_adres() -> str:
-    """Het adres van de app voor de link in de mail. Leeg zolang de stack het niet kent."""
-    return os.environ.get("SITE_ADRES", "")
+    """Het adres van de app voor de link in de mail, uit SSM. Leeg als het (nog) niet te lezen is; dan de volgende
+    keer opnieuw proberen. Alleen een adres met https:// telt."""
+    global _site_adres
+    if _site_adres is None:
+        naam = os.environ.get("SITE_ADRES_PARAMETER", "")
+        if not naam:
+            return ""
+        try:
+            waarde = str(ssm().get_parameter(Name=naam)["Parameter"]["Value"]).strip().rstrip("/")
+        except ClientError:
+            return ""
+        if not waarde.startswith("https://"):
+            return ""
+        _site_adres = waarde
+    return _site_adres
 
 
 def stuur_mail(naar: str, onderwerp: str, tekst: str) -> None:

@@ -72,7 +72,7 @@ def nodig_uit(event: Mapping[str, Any]) -> Dict[str, Any]:
         # Geen gebruiker zonder rij laten staan: die zou kunnen inloggen maar krijgt overal geen_lid.
         logger.error("uitnodigen: rij niet geschreven, de gebruiker wordt weer verwijderd")
         gebruikers.verwijder_gebruiker(lid_id)
-        return antwoord.fout(500, "interne_fout", ALGEMEEN)
+        return antwoord.fout(500, "fout", ALGEMEEN)
     verstuurd = _stuur_uitnodiging(lid)
     logger.info("lid uitgenodigd, mail verstuurd: %s", verstuurd)
     return antwoord.json_antwoord(201, {**leden.overzicht(lid), "uitnodigingVerstuurd": verstuurd})
@@ -130,8 +130,7 @@ ROUTES: Dict[str, Callable[[Mapping[str, Any]], Dict[str, Any]]] = {
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     try:
-        if not antwoord.is_beheer(event):
-            return antwoord.fout(403, "geen_toegang", "Dit kan alleen Marc.")
+        antwoord.vereis_beheer(event)
         uitvoeren = ROUTES.get(str(event.get("routeKey", "")))
         if uitvoeren is None:
             return antwoord.fout(404, "niet_gevonden", "Deze aanroep bestaat niet.")
@@ -141,7 +140,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return antwoord.fout(404, "niet_gevonden", ONBEKEND)
     except antwoord.NietIngelogd:
         return antwoord.fout(401, "niet_ingelogd", "Log opnieuw in.")
+    except antwoord.GeenToegang:
+        return antwoord.fout(403, "geen_toegang", "Dit kan alleen Marc.")
     except Exception:
         # Details alleen in het logboek, nooit in het antwoord.
         logger.exception("leden mislukt")
-        return antwoord.fout(500, "interne_fout", ALGEMEEN)
+        return antwoord.fout(500, "fout", ALGEMEEN)

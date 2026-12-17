@@ -719,6 +719,6 @@ describe('leden en het profiel via de API-bron', () => {
   })
 
   it('geeft een lijst zonder leden als algemene fout', async () => {
-    expect(await bron(json(200, { iets: 'anders' })).bron.leden()).toMatchObject({ ok: false, fout: { fout: 'interne_fout' } })
+    expect(await bron(json(200, { iets: 'anders' })).bron.leden()).toMatchObject({ ok: false, fout: { fout: 'fout' } })
   })
 })

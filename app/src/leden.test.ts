@@ -16,7 +16,7 @@ describe('stap 3 na de code', () => {
 
   it('zegt geen lid bij geen_lid, en toont de stap bij een andere fout', () => {
     expect(stapNaProfiel({ ok: false, fout: { fout: 'geen_lid', bericht: 'x' } })).toBe('geen-lid')
-    expect(stapNaProfiel({ ok: false, fout: { fout: 'interne_fout', bericht: 'x' } })).toBe('achttien')
+    expect(stapNaProfiel({ ok: false, fout: { fout: 'fout', bericht: 'x' } })).toBe('achttien')
   })
 })
 
