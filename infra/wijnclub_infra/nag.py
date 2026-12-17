@@ -69,6 +69,13 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
         ),
         _uitzondering(
             "AwsSolutions-IAM5",
+            "BeheerLijsten zet per avond twee taken (<lijstId>-open en <lijstId>-sluit) in EventBridge Scheduler. De "
+            "namen ontstaan pas bij het aankondigen; het recht geldt alleen voor CreateSchedule en UpdateSchedule in de "
+            "eigen schemagroep van de omgeving.",
+            [_regex(r"^Resource::arn:aws:scheduler:[a-z0-9-]+:<AWS::AccountId>:schedule/wijnclub-[a-z]+/l-\*$")],
+        ),
+        _uitzondering(
+            "AwsSolutions-IAM5",
             "Leden mag alleen ses:SendEmail, met de voorwaarde ses:FromAddress op het afzenderadres. SES toetst elke "
             "identiteit in de mail, in de proefomgeving ook die van de ontvanger; die staat niet vast.",
             [_regex(r"^Resource::arn:aws:ses:[a-z0-9-]+:<AWS::AccountId>:identity/\*$")],

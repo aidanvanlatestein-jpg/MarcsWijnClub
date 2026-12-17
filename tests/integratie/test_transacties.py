@@ -66,6 +66,7 @@ def test_de_tabellen_hebben_de_sleutels_uit_de_stack(db, tabellen):
     assert sleutels == {
         "leden": ["lidId"], "lijsten": ["lijstId"], "wijnen": ["wijnId"], "biedingen": ["wijnId", "tijdstipLid"],
         "bestellingen": ["bestellingId"], "betalingen": ["mollieBetalingId"], "tellers": ["tellerId"],
+        "feed": ["lijstId", "tijdstipId"],
     }
 
 
@@ -236,25 +237,11 @@ class TestBieden:
 
 
 class TestLezen:
-    def test_open_lijsten_alleen_open_en_niet_voorbij(self, zet, tabellen):
-        zet("lijsten", {"lijstId": "open", "status": "open", "openTot": "2026-11-22T21:00:00Z"})
-        zet("lijsten", {"lijstId": "voorbij", "status": "open", "openTot": "2026-11-22T18:00:00Z"})
-        zet("lijsten", {"lijstId": "dicht", "status": "gesloten", "openTot": "2026-11-22T21:00:00Z"})
-        assert [lijst["lijstId"] for lijst in opslag.open_lijsten(tijd.iso(NU))] == ["open"]
-
     def test_wijnen_van_een_lijst_in_marcs_volgorde(self, zet, tabellen):
         for i, wijn_id in enumerate(["c", "a", "b"]):
             zet("wijnen", {"wijnId": wijn_id, "lijstId": "lijst-1", "volgorde": [3, 1, 2][i]})
         zet("wijnen", {"wijnId": "x", "lijstId": "lijst-2", "volgorde": 1})
         assert [w["wijnId"] for w in opslag.wijnen_van_lijst("lijst-1")] == ["a", "b", "c"]
-
-    def test_open_biedingen_de_eerst_sluitende_voorop(self, zet, tabellen):
-        zet("wijnen", {**BAROLO, "wijnId": "later", "eindtijd": "2026-11-22T22:00:00Z"})
-        zet("wijnen", {**BAROLO, "wijnId": "eerder", "eindtijd": "2026-11-22T20:00:00Z"})
-        zet("wijnen", {**BAROLO, "wijnId": "voorbij", "eindtijd": "2026-11-22T18:00:00Z"})
-        zet("wijnen", {**BAROLO, "wijnId": "dicht", "biedingStatus": "gesloten"})
-        zet("wijnen", VERDEJO)
-        assert [w["wijnId"] for w in opslag.open_biedingen(tijd.iso(NU))] == ["eerder", "later"]
 
     def test_alle_paginas_worden_opgehaald(self, zet, tabellen):
         for i in range(5):

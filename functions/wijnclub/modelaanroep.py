@@ -65,4 +65,4 @@ def voer_uit(
     except Exception:
         # Details alleen in het logboek, nooit in het antwoord.
         logger.exception("%s mislukt", naam)
-        return antwoord.fout(500, "interne_fout", "Er ging iets mis. Probeer het opnieuw.")
+        return antwoord.fout(500, "fout", "Er ging iets mis. Probeer het opnieuw.")

@@ -424,3 +424,32 @@ def test_verloop_namens_geeft_voorraad_terug():
 def test_verloop_van_een_bieding_geeft_geen_voorraad_terug():
     stappen = b.verloop_transactie(tabellen=TABELLEN, bestelling=maak(soort=b.BIEDING), nu=NU)
     assert len(stappen) == 1
+
+
+# ---- De codes naar de web-app (hoofdstuk 5, gekozen op 30 november 2026) ----
+
+@pytest.mark.parametrize("code", b.REGELCODES)
+def test_de_preciezere_codes_van_de_regels_worden_ongeldige_regels(code):
+    assert b.code_voor_web(code) == "ongeldige_regels"
+
+
+@pytest.mark.parametrize("code", b.LEVERCODES)
+def test_de_codes_van_de_levering_gaan_ongewijzigd_naar_de_web_app(code):
+    assert b.code_voor_web(code) == code
+
+
+def test_een_code_die_een_aanvraag_niet_kan_veroorzaken_is_een_algemene_fout():
+    assert b.code_voor_web("onbekende_soort") == "fout"
+
+
+def test_elke_code_van_de_regels_is_gedekt():
+    # Elke code die valideer_regels en de sleutel kunnen geven, staat in REGELCODES.
+    gevonden = set()
+    for regels in ([], [{}] * 26, ["x"], [{"wijnId": "a", "aantal": 0}], [{"wijnId": "a", "aantal": 1}] * 2):
+        with pytest.raises(b.OngeldigeBestelling) as fout:
+            b.valideer_regels(regels)
+        gevonden.add(fout.value.code)
+    with pytest.raises(b.OngeldigeBestelling) as fout:
+        b.bestelling_id_uit_sleutel("lid-1", "kort")
+    gevonden.add(fout.value.code)
+    assert gevonden <= set(b.REGELCODES)

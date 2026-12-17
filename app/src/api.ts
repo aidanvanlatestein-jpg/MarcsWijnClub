@@ -32,7 +32,7 @@ export interface Verzoek {
   inhoud?: unknown
 }
 
-export const ALGEMEEN: Fout = { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' }
+export const ALGEMEEN: Fout = { fout: 'fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' }
 export const NIET_INGELOGD: Fout = { fout: 'niet_ingelogd', bericht: 'Log opnieuw in.' }
 
 /** Een fout van de API in de vorm van het contract. Iets anders, zoals de 401 van API Gateway zelf, wordt algemeen. */

@@ -12,13 +12,27 @@ import boto3
 from boto3.dynamodb.conditions import Attr, Key
 
 _bron = None
+# De transacties uit domein/ zijn in de vorm van DynamoDB zelf ({"S": ...}); die gaan via een gewone client, niet via
+# de client van de resource, die waarden zelf omzet.
+_laag = None
 
 
-def _tabel(naam: str) -> Any:
+def _dynamodb() -> Any:
     global _bron
     if _bron is None:
         _bron = boto3.resource("dynamodb")
-    return _bron.Table(os.environ["TABEL_{}".format(naam.upper())])
+    return _bron
+
+
+def _client() -> Any:
+    global _laag
+    if _laag is None:
+        _laag = boto3.client("dynamodb")
+    return _laag
+
+
+def _tabel(naam: str) -> Any:
+    return _dynamodb().Table(os.environ["TABEL_{}".format(naam.upper())])
 
 
 def _alles(tabel: Any, **vraag: Any) -> List[Dict[str, Any]]:
@@ -33,30 +47,12 @@ def _alles(tabel: Any, **vraag: Any) -> List[Dict[str, Any]]:
         vraag["ExclusiveStartKey"] = verder
 
 
-def open_lijsten(nu: str) -> List[Dict[str, Any]]:
-    """Lijsten met status open waarvan de eindtijd nog niet voorbij is."""
-    return _alles(
-        _tabel("lijsten"),
-        IndexName="status-index",
-        KeyConditionExpression=Key("status").eq("open") & Key("openTot").gt(nu),
-    )
-
-
 def wijnen_van_lijst(lijst_id: str) -> List[Dict[str, Any]]:
     """De wijnen van één lijst, in de volgorde die Marc koos."""
     return _alles(
         _tabel("wijnen"),
         IndexName="lijst-index",
         KeyConditionExpression=Key("lijstId").eq(lijst_id),
-    )
-
-
-def open_biedingen(nu: str) -> List[Dict[str, Any]]:
-    """Biedingen die open staan, de eerst sluitende voorop."""
-    return _alles(
-        _tabel("wijnen"),
-        IndexName="bieding-index",
-        KeyConditionExpression=Key("biedingStatus").eq("open") & Key("eindtijd").gt(nu),
     )
 
 
@@ -71,6 +67,98 @@ def tel_modelaanroep(argumenten: Dict[str, Any]) -> bool:
     except tabel.meta.client.exceptions.ConditionalCheckFailedException:
         return False
     return True
+
+
+# ---- De avond ----
+
+class Afgebroken(Exception):
+    """Een transactie of voorwaardelijke schrijfactie ging niet door. `redenen` zijn de CancellationReasons."""
+
+    def __init__(self, redenen: List[Dict[str, Any]]):
+        super().__init__("afgebroken")
+        self.redenen = redenen
+
+
+def tabelnamen(*namen: str) -> Dict[str, str]:
+    """Naam naar tabelnaam, zoals de regels in domein/ ze in een transactie zetten."""
+    return {naam: os.environ["TABEL_{}".format(naam.upper())] for naam in namen}
+
+
+def lees(naam: str, **sleutel: Any) -> Optional[Dict[str, Any]]:
+    """Eén item, sterk consistent: wat zojuist geschreven is, staat erin."""
+    item: Optional[Dict[str, Any]] = _tabel(naam).get_item(Key=sleutel, ConsistentRead=True).get("Item")
+    return item
+
+
+def schrijf(stappen: List[Dict[str, Any]]) -> None:
+    """Voert een transactie uit. Ging hij niet door, dan Afgebroken met de redenen."""
+    client = _client()
+    try:
+        client.transact_write_items(TransactItems=stappen)
+    except client.exceptions.TransactionCanceledException as fout:
+        raise Afgebroken(fout.response.get("CancellationReasons", [])) from None
+
+
+def werk_bij(argumenten: Dict[str, Any]) -> bool:
+    """Eén voorwaardelijke UpdateItem in de vorm van een transactiestap. False als de voorwaarde faalde."""
+    client = _client()
+    try:
+        client.update_item(**argumenten)
+    except client.exceptions.ConditionalCheckFailedException:
+        return False
+    return True
+
+
+def avond_met_status(status: str) -> Optional[Dict[str, Any]]:
+    """De avond met deze status die het laatst eindigt, via status-index."""
+    antwoord = _tabel("lijsten").query(
+        IndexName="status-index",
+        KeyConditionExpression=Key("status").eq(status),
+        ScanIndexForward=False,
+        Limit=1,
+    )
+    items = antwoord.get("Items", [])
+    return items[0] if items else None
+
+
+def huidige_avond() -> Optional[Dict[str, Any]]:
+    """De avond die open is, anders die aangekondigd is, en anders de laatst gesloten avond."""
+    for status in ("open", "aangekondigd", "gesloten"):
+        avond = avond_met_status(status)
+        if avond is not None:
+            return avond
+    return None
+
+
+def andere_avond_open(lijst_id: str) -> bool:
+    """Of er een andere avond aangekondigd of open is. Er is er hoogstens één tegelijk."""
+    for status in ("aangekondigd", "open"):
+        items = _alles(_tabel("lijsten"), IndexName="status-index", KeyConditionExpression=Key("status").eq(status))
+        if any(item["lijstId"] != lijst_id for item in items):
+            return True
+    return False
+
+
+def alle_lijsten() -> List[Dict[str, Any]]:
+    """Alle avonden, ook concepten zonder tijd. Bij enkele tientallen avonden is alles doorlopen geen probleem."""
+    tabel = _tabel("lijsten")
+    items: List[Dict[str, Any]] = []
+    vraag: Dict[str, Any] = {}
+    while True:
+        antwoord = tabel.scan(**vraag)
+        items.extend(antwoord.get("Items", []))
+        verder = antwoord.get("LastEvaluatedKey")
+        if not verder:
+            return items
+        vraag["ExclusiveStartKey"] = verder
+
+
+def feed_van(lijst_id: str, sinds: Optional[str] = None) -> List[Dict[str, Any]]:
+    """De feed van één avond, op volgorde. Met `sinds` alleen de rijen vanaf dat tijdstip."""
+    voorwaarde = Key("lijstId").eq(lijst_id)
+    if sinds:
+        voorwaarde = voorwaarde & Key("tijdstipId").gte(sinds)
+    return _alles(_tabel("feed"), KeyConditionExpression=voorwaarde)
 
 
 # ---- Leden ----

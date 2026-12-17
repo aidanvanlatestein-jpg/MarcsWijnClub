@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/beheer-lijst.schema.json",
+  "title": "Eén avond in beheer: antwoord van GET, POST en PUT op /api/beheer/lijsten",
+  "description": "Ook een concept, met alle wijnen, ook die klaarstaan. Velden zonder waarde ontbreken.",
+  "type": "object",
+  "properties": {
+    "lijstId": { "$ref": "gedeeld.schema.json#/$defs/tekst" },
+    "titel": { "type": "string" },
+    "inleiding": { "type": "string" },
+    "status": { "enum": ["concept", "aangekondigd", "open", "gesloten"] },
+    "openVan": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "openTot": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "levering": { "$ref": "gedeeld.schema.json#/$defs/levering" },
+    "aangemaakt": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "aangekondigdOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "geslotenOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "wijnen": { "type": "array", "items": { "$ref": "beheer-wijn.schema.json" } }
+  },
+  "required": ["lijstId", "status", "wijnen"],
+  "additionalProperties": false
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/lijst-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/lijsten en PUT /api/beheer/lijsten/{lijstId}",
+  "description": "Elk veld is optioneel: een concept mag onvolledig zijn. status alleen bij PUT: aangekondigd (aankondigen), open (eerder beginnen) of gesloten (eerder sluiten); bij open en gesloten zonder andere velden.",
+  "type": "object",
+  "properties": {
+    "titel": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "inleiding": { "type": "string", "maxLength": 2000 },
+    "openVan": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "openTot": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "levering": { "$ref": "gedeeld.schema.json#/$defs/levering" },
+    "status": { "enum": ["aangekondigd", "open", "gesloten"] }
+  },
+  "additionalProperties": false
+}

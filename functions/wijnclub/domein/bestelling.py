@@ -68,6 +68,25 @@ class OngeldigeBestelling(ValueError):
         self.code = code
 
 
+# De preciezere codes van de regels gaan alleen naar het logboek; de web-app krijgt één code (hoofdstuk 5, gekozen
+# op 30 november 2026). De codes van de levering gaan ongewijzigd naar de web-app.
+REGELCODES = (
+    "geen_regels", "te_veel_regels", "ongeldige_regel", "ongeldig_aantal", "dubbele_wijn", "ongeldige_sleutel",
+    "onbekende_wijn",
+)
+LEVERCODES = ("geen_levering", "onbekende_levering", "levering_niet_aangeboden", "geen_adres")
+
+
+def code_voor_web(code: str) -> str:
+    """De code uit OngeldigeBestelling zoals de web-app hem krijgt: `ongeldige_regels`, een code van de levering,
+    of `fout` voor iets wat een aanvraag nooit kan veroorzaken (zoals een onbekende soort)."""
+    if code in REGELCODES:
+        return "ongeldige_regels"
+    if code in LEVERCODES:
+        return code
+    return "fout"
+
+
 def bestelling_id_uit_sleutel(lid_id: str, sleutel: Any) -> str:
     """Het nummer van een bestelling van de lijst, afgeleid van het lid en de sleutel van de poging.
 

@@ -69,6 +69,7 @@ def tabellen(monkeypatch):
             namen[naam] = tabelnaam
         # opslag.py onthoudt zijn verbinding; begin met een verse, binnen moto.
         monkeypatch.setattr(opslag, "_bron", None)
+        monkeypatch.setattr(opslag, "_laag", None)
         yield namen
 
 
