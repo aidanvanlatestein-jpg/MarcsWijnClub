@@ -7,7 +7,7 @@ Op 20 november 2026 zijn de repository, de instellingen van de repository in Git
 
 In AWS bevestigd: de drie rollen voor GitHub vertrouwen precies de bedoelde plek en hebben alleen de bedoelde rechten, geen andere rol vertrouwt de koppeling met GitHub, de productierol is nog nooit gebruikt, de bucket is niet openbaar, de tabellen hebben herstel naar een tijdstip en geen eigen toegangsbeleid, er zijn geen IAM-gebruikers met toegangssleutels, en buiten `eu-west-1` staat er niets van de wijnclub.
 
-Wat goed staat: geen geheimen of persoonsgegevens in de code of de geschiedenis, een noreply-adres als auteur, secret scanning met push-beveiliging aan, elke Action op een commit-hash, OIDC met het onveranderlijke onderwerp, een bucket die alleen CloudFront kan lezen, herstel naar een tijdstip op elke tabel, zelf aanmelden uit, `npm audit` zonder meldingen en `pip-audit` schoon op Python 3.14 in de pipeline.
+Wat goed staat: geen geheimen of persoonsgegevens in de code of de geschiedenis, een noreply-adres als auteur, secret scanning met push-beveiliging aan, elke Action op een commit-hash, OIDC met het onveranderlijke onderwerp, een bucket die alleen CloudFront kan lezen, herstel naar een tijdstip op elke tabel, zelf aanmelden uit, `npm audit` zonder meldingen en `pip-audit` schoon op Python 3.15 in de pipeline.
 
 ## Groep A: vóór de eerste release-tag
 
@@ -55,7 +55,7 @@ Wat goed staat: geen geheimen of persoonsgegevens in de code of de geschiedenis,
 | D3 | cdk-nag staat in het plan als "volgt" | Toevoegen aan de controles, met een korte lijst uitzonderingen en de reden erbij. **Gebouwd op 16 december 2026:** `cdk-nag` 2.38.2 in `infra/requirements.txt`; `infra/app.py` hangt de regels van `AwsSolutionsChecks` aan de app, zodat `cdk synth` in de controles faalt op een fout. De uitzonderingen staan per stack met de reden in `infra/wijnclub_infra/nag.py`; de meeste verwijzen naar een open punt hier (B3, B4, B7, B8) en verdwijnen als dat gebouwd is. Stacktests controleren dat er geen bevinding zonder uitzondering is |
 | D4 | Er is geen `SECURITY.md` en vertrouwelijk melden staat uit. De repository is openbaar | Vertrouwelijk melden aanzetten en in één alinea zeggen hoe iemand een lek meldt. **Gebouwd op 16 december 2026** voor de tekst: `SECURITY.md` wijst naar de vertrouwelijke melding van GitHub, zonder e-mailadres. Nog open: Private vulnerability reporting aanzetten in de instellingen van de repository |
 | D5 | Secret scanning zoekt alleen naar sleutels van bekende leveranciers | Ook de algemene patronen en de geldigheidscontrole aanzetten |
-| D6 | De lokale `.venv` draait op Python 3.9.6. `pip-audit` meldt daar 15 bekende kwetsbaarheden, in pytest, urllib3, requests, filelock en msgpack. Ze draaien alleen lokaal | De lokale omgeving opnieuw aanmaken met Python 3.14 en de regels voor 3.9 uit `requirements-dev.txt` halen |
+| D6 | De lokale `.venv` draait op Python 3.9.6. `pip-audit` meldt daar 15 bekende kwetsbaarheden, in pytest, urllib3, requests, filelock en msgpack. Ze draaien alleen lokaal | De lokale omgeving opnieuw aanmaken met Python 3.15 en de regels voor 3.9 uit `requirements-dev.txt` halen |
 
 ## Groep E: het AWS-account, vóór de eerste uitnodiging aan een lid
 
