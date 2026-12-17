@@ -74,6 +74,12 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
             "eigen schemagroep van de omgeving.",
             [_regex(r"^Resource::arn:aws:scheduler:[a-z0-9-]+:<AWS::AccountId>:schedule/wijnclub-[a-z]+/l-\*$")],
         ),
+        _uitzondering(
+            "AwsSolutions-IAM5",
+            "Leden mag alleen ses:SendEmail, met de voorwaarde ses:FromAddress op het afzenderadres. SES toetst elke "
+            "identiteit in de mail, in de proefomgeving ook die van de ontvanger; die staat niet vast.",
+            [_regex(r"^Resource::arn:aws:ses:[a-z0-9-]+:<AWS::AccountId>:identity/\*$")],
+        ),
     ]
     NagSuppressions.add_stack_suppressions(stacks["api"], api)
 

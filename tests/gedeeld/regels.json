@@ -69,5 +69,31 @@
       "avond": { "titel": "Lijst van de week", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z", "levering": { "brengen": { "van": "2026-12-17T17:00:00Z", "tot": "2026-12-17T19:00:00Z" } }, "wijnen": 2, "veilingEindtijd": "2026-12-15T20:00:00Z" },
       "andereOpen": false, "nu": "2026-12-08T12:00:00Z", "redenen": []
     }
+  ],
+  "voorwaardenVersie": "2026-12-17",
+  "postcode": [
+    { "invoer": "1234 AB", "postcode": "1234 AB" },
+    { "invoer": "1234AB", "postcode": "1234 AB" },
+    { "invoer": "1234 ab", "postcode": "1234 AB" },
+    { "invoer": " 1234ab ", "postcode": "1234 AB" },
+    { "invoer": "9999 ZZ", "postcode": "9999 ZZ" },
+    { "invoer": "0234 AB", "postcode": null },
+    { "invoer": "123 AB", "postcode": null },
+    { "invoer": "12345 AB", "postcode": null },
+    { "invoer": "1234 A", "postcode": null },
+    { "invoer": "1234  AB", "postcode": null },
+    { "invoer": "AB 1234", "postcode": null },
+    { "invoer": "", "postcode": null }
+  ],
+  "controleerAdres": [
+    { "invoer": { "straat": " Voorbeeldstraat 1 ", "postcode": "1234ab", "plaats": " Roermond " }, "adres": { "straat": "Voorbeeldstraat 1", "postcode": "1234 AB", "plaats": "Roermond" } },
+    { "invoer": null, "adres": null },
+    { "invoer": { "straat": "", "postcode": "", "plaats": " " }, "adres": null },
+    { "invoer": { "straat": "Voorbeeldstraat", "postcode": "1234 AB", "plaats": "Roermond" }, "fout": true },
+    { "invoer": { "straat": "Voorbeeldstraat 1", "postcode": "12 AB", "plaats": "Roermond" }, "fout": true },
+    { "invoer": { "straat": "Voorbeeldstraat 1", "postcode": "1234 AB", "plaats": "" }, "fout": true },
+    { "invoer": { "straat": "1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "postcode": "1234 AB", "plaats": "Roermond" }, "fout": true },
+    { "invoer": { "straat": "Voorbeeldstraat 1", "postcode": "1234 AB", "plaats": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp" }, "fout": true },
+    { "invoer": { "straat": "Voorbeeldstraat 1\nRoermond", "postcode": "1234 AB", "plaats": "Roermond" }, "fout": true }
   ]
 }

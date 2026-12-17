@@ -276,6 +276,82 @@ def test_etiket_met_een_vreemd_bestand_past_bij_het_contract(past, monkeypatch):
     past("fout.schema.json", body(uit))
 
 
+# ---- Leden en het profiel ----
+
+ADRES = {"straat": "Voorbeeldstraat 1", "postcode": "1234 AB", "plaats": "Roermond"}
+
+
+@pytest.fixture
+def leden_tabel(monkeypatch):
+    """De tabel leden in het geheugen, met de nep uit tests/functions, en Cognito en SES nagebootst."""
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "functions"))
+    from test_leden_handlers import Tabel
+
+    from wijnclub import gebruikers
+
+    tabel = Tabel()
+    for naam in ("lees_lid", "alle_leden", "schrijf_lid", "werk_lid_bij", "verwijder_lid", "verwijder_rijen_van_lid"):
+        monkeypatch.setattr(opslag, naam, getattr(tabel, naam))
+    monkeypatch.setattr(gebruikers, "maak_gebruiker", lambda email: "sub-1")
+    monkeypatch.setattr(gebruikers, "stuur_mail", lambda naar, onderwerp, tekst: None)
+    monkeypatch.setattr(gebruikers, "is_beheer", lambda lid_id: lid_id == "beheer-1")
+    monkeypatch.setattr(gebruikers, "verwijder_gebruiker", lambda lid_id: None)
+    monkeypatch.setattr(gebruikers, "_site_adres", "https://d1234.cloudfront.net")
+    return tabel
+
+
+def _route(route, inhoud=None, lid_id=None, groepen="[beheer]", sub="beheer-1"):
+    claims = {"sub": sub}
+    if groepen:
+        claims["cognito:groups"] = groepen
+    event = {"routeKey": route, "requestContext": {"authorizer": {"jwt": {"claims": claims}}}}
+    if inhoud is not None:
+        event["body"] = json.dumps(inhoud)
+    if lid_id:
+        event["pathParameters"] = {"lidId": lid_id}
+    return event
+
+
+@pytest.mark.parametrize("adres", [None, ADRES, {**ADRES, "postcode": "1234ab"}])
+def test_uitnodigen_past_bij_het_contract(past, leden_tabel, adres):
+    from wijnclub.handlers import leden
+
+    aanvraag_ = {"naam": "Lid 1", "email": "lid-1@voorbeeld.nl", "volwassen": True}
+    if adres:
+        aanvraag_["adres"] = adres
+    past("lid-uitnodiging.schema.json", aanvraag_)
+    uit = leden.handler(_route("POST /api/beheer/leden", aanvraag_), None)
+    assert uit["statusCode"] == 201
+    past("leden.schema.json#/$defs/uitgenodigd", body(uit))
+    uit = leden.handler(_route("POST /api/beheer/leden/{lidId}/uitnodiging", lid_id="sub-1"), None)
+    past("leden.schema.json#/$defs/uitgenodigd", body(uit))
+    uit = leden.handler(_route("GET /api/beheer/leden"), None)
+    past("leden.schema.json", body(uit))
+
+
+def test_een_uitnodiging_zonder_vinkje_past_niet(fouten):
+    assert fouten("lid-uitnodiging.schema.json", {"naam": "Lid 1", "email": "lid-1@voorbeeld.nl", "volwassen": False})
+    assert fouten("lid-uitnodiging.schema.json", {"naam": "Lid 1", "email": "lid-1@voorbeeld.nl"})
+
+
+@pytest.mark.parametrize("adres", [ADRES, None, {"straat": "", "postcode": "", "plaats": ""}])
+def test_adres_en_verwijderen_passen_bij_het_contract(past, leden_tabel, adres):
+    from wijnclub.handlers import leden
+
+    leden_tabel.rijen["lid-1"] = {"lidId": "lid-1", "naam": "Lid 1", "email": "lid-1@voorbeeld.nl"}
+    past("adres-aanvraag.schema.json", {"adres": adres})
+    uit = leden.handler(_route("PUT /api/beheer/leden/{lidId}/adres", {"adres": adres}, lid_id="lid-1"), None)
+    assert uit["statusCode"] == 200
+    past("leden.schema.json#/$defs/lid", body(uit))
+    uit = leden.handler(_route("DELETE /api/beheer/leden/{lidId}", lid_id="lid-1"), None)
+    past("lid-verwijderd.schema.json", body(uit))
+    uit = leden.handler(_route("DELETE /api/beheer/leden/{lidId}", lid_id="beheer-1"), None)
+    assert uit["statusCode"] == 409
+    past("fout.schema.json", body(uit))
+
+
 # ---- De avond in beheer ----
 
 LEVERING = {
@@ -371,6 +447,35 @@ def test_aankondigen_dat_niet_kan_past_bij_het_contract(past, beheeropslag):
     uit = beheer_lijsten.handler(_beheer_aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"status": "aangekondigd"}, lijstId="l-1"), None)
     assert uit["statusCode"] == 409
     past("fout.schema.json", body(uit))
+
+
+def test_profiel_past_bij_het_contract(past, leden_tabel):
+    from wijnclub.domein import leden as domein
+    from wijnclub.handlers import profiel
+
+    leden_tabel.rijen["lid-1"] = {
+        "lidId": "lid-1", "naam": "Lid 1", "email": "lid-1@voorbeeld.nl", "adres": ADRES,
+        "uitgenodigdOp": "2026-12-17T10:00:00Z", "volwassenVolgensMarc": True,
+    }
+    uit = profiel.handler(_route("GET /api/mijn/profiel", groepen=None, sub="lid-1"), None)
+    past("profiel.schema.json", body(uit))
+    for aanvraag_ in (
+        {"volwassen": True, "voorwaardenVersie": domein.VOORWAARDEN_VERSIE},
+        {"volwassen": False},
+        {"naam": "Lid 1", "telefoon": None, "leveringVoorkeur": "halen", "adres": None},
+    ):
+        past("profiel-aanvraag.schema.json", aanvraag_)
+        uit = profiel.handler(_route("PUT /api/mijn/profiel", aanvraag_, groepen=None, sub="lid-1"), None)
+        assert uit["statusCode"] == 200
+        past("profiel.schema.json", body(uit))
+    uit = profiel.handler(_route("GET /api/mijn/profiel", groepen=None, sub="lid-9"), None)
+    assert uit["statusCode"] == 403
+    past("fout.schema.json", body(uit))
+
+
+def test_een_profiel_dat_het_e_mailadres_zet_past_niet(fouten):
+    assert fouten("profiel-aanvraag.schema.json", {"email": "ander@voorbeeld.nl"})
+    assert fouten("profiel-aanvraag.schema.json", {"voorwaardenVersie": "x"})
 
 
 def test_een_bericht_past_bij_het_contract(past, beheeropslag):

@@ -170,3 +170,54 @@ export function waaromNietAankondigen(avond: AvondVoorAankondigen, andereOpen: b
   if (hamer && ((van && hamer <= van) || (tot && hamer > tot))) redenen.push('hamer_buiten_avond')
   return redenen
 }
+
+// ---- Leden: het adres, de uitnodiging en de voorwaarden (domein/leden.py) ----
+
+/** De versie van de clubvoorwaarden; dezelfde als VOORWAARDEN_VERSIE in domein/leden.py en tests/gedeeld/regels.json. */
+export const VOORWAARDEN_VERSIE = '2026-12-17'
+
+export const MAX_NAAM = 80
+export const MAX_STRAAT = 100
+export const MAX_PLAATS = 60
+const MAX_EMAIL = 254
+
+export interface Adres {
+  straat: string
+  postcode: string
+  plaats: string
+}
+
+const REGELEINDE = /[\r\n\u2028\u2029]/
+
+/** Een Nederlandse postcode als "1234 AB", met of zonder spatie en in elke schrijfwijze. Anders null. */
+export function leesPostcode(invoer: string): string | null {
+  const gevonden = /^([1-9][0-9]{3}) ?([a-z]{2})$/.exec(invoer.trim().toLowerCase())
+  return gevonden ? `${gevonden[1]} ${gevonden[2].toUpperCase()}` : null
+}
+
+/**
+ * Het afleveradres zoals de server het opslaat. Leeg (null of drie lege velden) is wissen: { adres: null }.
+ * Een fout: { fout: true }. Dezelfde regel als controleer_adres in domein/leden.py.
+ */
+export function controleerAdres(invoer: { straat: string; postcode: string; plaats: string } | null): { adres: Adres | null; fout?: undefined } | { fout: true } {
+  if (!invoer || [invoer.straat, invoer.postcode, invoer.plaats].every((deel) => !deel.trim())) return { adres: null }
+  const straat = invoer.straat.trim()
+  const plaats = invoer.plaats.trim()
+  const postcode = leesPostcode(invoer.postcode)
+  if (!straat || straat.length > MAX_STRAAT || !/[0-9]/.test(straat) || REGELEINDE.test(straat)) return { fout: true }
+  if (!plaats || plaats.length > MAX_PLAATS || REGELEINDE.test(plaats)) return { fout: true }
+  if (!postcode) return { fout: true }
+  return { adres: { straat, postcode, plaats } }
+}
+
+/** Een geldig e-mailadres in kleine letters, of null. Dezelfde regel als controleer_email in domein/leden.py. */
+export function leesEmail(invoer: string): string | null {
+  const email = invoer.trim().toLowerCase()
+  return email.length <= MAX_EMAIL && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email) ? email : null
+}
+
+/** Een naam: verplicht, hoogstens 80 tekens, op één regel. Anders null. */
+export function leesNaam(invoer: string): string | null {
+  const naam = invoer.trim()
+  return naam && naam.length <= MAX_NAAM && !REGELEINDE.test(naam) ? naam : null
+}

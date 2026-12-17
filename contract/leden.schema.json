@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/leden.schema.json",
+  "title": "Antwoord 200 van GET /api/beheer/leden",
+  "description": "Alle leden, op naam. Alleen de groep beheer.",
+  "type": "object",
+  "properties": {
+    "leden": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lid"
+      }
+    }
+  },
+  "required": [
+    "leden"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "lid": {
+      "description": "Een lid in de lijst van het beheer. Het adres zelf staat er niet in, alleen of er een is.",
+      "type": "object",
+      "properties": {
+        "lidId": {
+          "$ref": "gedeeld.schema.json#/$defs/tekst"
+        },
+        "naam": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "heeftAdres": {
+          "type": "boolean"
+        },
+        "uitgenodigdOp": {
+          "$ref": "gedeeld.schema.json#/$defs/tijdstip"
+        },
+        "ingelogd": {
+          "type": "boolean",
+          "description": "Het lid heeft al eens ingelogd (eersteLoginOp is gezet)."
+        }
+      },
+      "required": [
+        "lidId",
+        "naam",
+        "email",
+        "heeftAdres",
+        "ingelogd"
+      ],
+      "additionalProperties": false
+    },
+    "uitgenodigd": {
+      "description": "Antwoord 201 van POST /api/beheer/leden en 200 van POST /api/beheer/leden/{lidId}/uitnodiging. uitnodigingVerstuurd is false als de mail niet weg kon; Marc kan hem opnieuw sturen.",
+      "type": "object",
+      "properties": {
+        "lidId": {
+          "$ref": "gedeeld.schema.json#/$defs/tekst"
+        },
+        "naam": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "heeftAdres": {
+          "type": "boolean"
+        },
+        "uitgenodigdOp": {
+          "$ref": "gedeeld.schema.json#/$defs/tijdstip"
+        },
+        "ingelogd": {
+          "type": "boolean",
+          "description": "Het lid heeft al eens ingelogd (eersteLoginOp is gezet)."
+        },
+        "uitnodigingVerstuurd": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lidId",
+        "naam",
+        "email",
+        "heeftAdres",
+        "ingelogd",
+        "uitnodigingVerstuurd"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -4,10 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import avond, bestelling, bieding, geld, tijd
+from wijnclub.domein import avond, bestelling, bieding, geld, leden, tijd
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
-REGELS = {"leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen"}
+REGELS = {
+    "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
+    "voorwaardenVersie", "postcode", "controleerAdres",
+}
 
 
 def test_elke_regel_in_het_bestand_heeft_een_test():
@@ -44,3 +47,21 @@ def test_betaal_voor(geval):
 def test_waarom_niet_aankondigen(geval):
     uit = avond.waarom_niet_aankondigen(geval["avond"], andere_open=geval["andereOpen"], nu=tijd.lees(geval["nu"]))
     assert uit == geval["redenen"]
+
+
+def test_voorwaardenversie():
+    assert leden.VOORWAARDEN_VERSIE == GEVALLEN["voorwaardenVersie"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["postcode"], ids=lambda g: repr(g["invoer"]))
+def test_postcode(geval):
+    assert leden.lees_postcode(geval["invoer"]) == geval["postcode"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["controleerAdres"])
+def test_controleer_adres(geval):
+    if geval.get("fout"):
+        with pytest.raises(ValueError):
+            leden.controleer_adres(geval["invoer"])
+    else:
+        assert leden.controleer_adres(geval["invoer"]) == geval["adres"]

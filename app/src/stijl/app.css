@@ -939,8 +939,25 @@ main { flex: 1; display: block; }
 }
 .beheer-menu a[aria-current='page'] { color: var(--gold); border-bottom-color: var(--gold); }
 .beheer-menu a:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-/* Op de camera en bij Namens een lid staat het menu alleen in de brede indeling. */
-.beheer-menu.alleen-breed { display: none; }
+/* Op de camera en bij Namens een lid staat het menu alleen in de brede indeling. Leden past op de telefoon niet in
+   de rij en opent daar vanuit Afleveren. */
+.beheer-menu.alleen-breed, .beheer-menu a.alleen-breed { display: none; }
+/* Beheer: de leden. Eén tabel zoals Afleveren; op de telefoon een kaart per lid: naam en e-mail, adres en status,
+   de knoppen eronder. */
+.leden-rij {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'wie wie' 'adres status' 'acties acties';
+  column-gap: 12px; row-gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--line);
+}
+.leden-wie { grid-area: wie; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.leden-wie strong { font-size: 21px; font-weight: 700; }
+.leden-wie span { font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
+.leden-adres { grid-area: adres; font-size: 16px; color: var(--muted); }
+.leden-status { grid-area: status; justify-self: end; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; text-align: right; }
+.leden-status.goud { color: var(--gold); }
+.leden-acties { grid-area: acties; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* De link naar Leden bij Afleveren, alleen op de telefoon: minstens 44 px breed (M2). */
+.tekstlink.alleen-smal { min-width: 64px; justify-content: center; }
+.leden-postcode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; }
 .zoek-veld { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 0 12px; color: var(--muted); }
 .zoek-veld input { flex: 1; min-width: 0; min-height: 48px; background: transparent; border: 0; font-size: 16px; color: var(--ink); }
 .zoek-veld input:focus { outline: none; }
@@ -1007,7 +1024,8 @@ main { flex: 1; display: block; }
     flex-direction: column; border-bottom: 0; padding: 0 0 24px;
   }
   .app.beheer > .live-balk ~ .beheer-menu { top: 50px; }
-  .app.beheer .beheer-menu.alleen-breed { display: flex; }
+  .app.beheer .beheer-menu.alleen-breed, .app.beheer .beheer-menu a.alleen-breed { display: flex; }
+  .app.beheer .alleen-smal { display: none; }
   .app.beheer .beheer-menu-merk { display: flex; align-items: center; min-height: 56px; padding: 6px var(--marge); margin-bottom: 12px; }
   .app.beheer .beheer-menu a {
     flex: none; justify-content: flex-start; padding: 0 var(--marge); font-size: 17px;
@@ -1101,6 +1119,15 @@ main { flex: 1; display: block; }
   .app.beheer .aflever-rij > * { grid-area: auto; margin: 0; justify-self: start; }
   .app.beheer .aflever-rij > .aflever-actie { justify-self: end; }
   .app.beheer .aflever-lid { font-size: 19px; }
+
+  /* Leden: rijen met vaste kolommen onder een zichtbare kopregel, zoals Afleveren. */
+  .app.beheer .leden-tabel .aflever-kop [role='row'], .app.beheer .leden-rij {
+    display: grid; grid-template-areas: none; align-items: center; column-gap: 16px;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(300px, auto);
+  }
+  .app.beheer .leden-rij > * { grid-area: auto; margin: 0; justify-self: start; text-align: left; }
+  .app.beheer .leden-rij > .leden-acties { justify-self: end; flex-wrap: nowrap; }
+  .app.beheer .leden-wie strong { font-size: 19px; }
 
   /* Namens een lid: links de drie stappen, rechts de bon die meegroeit; de knop staat eronder, rechts. */
   main.namens { position: relative; padding-right: calc(360px + 2 * var(--marge)); }

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/adres-aanvraag.schema.json",
+  "title": "Aanvraag van PUT /api/beheer/leden/{lidId}/adres",
+  "description": "Het afleveradres zetten of, leeg, wissen. Alleen de groep beheer. Een fout geeft 400 met ongeldig_adres; een onbekend lid 404 met niet_gevonden.",
+  "type": "object",
+  "properties": {
+    "adres": {
+      "$ref": "gedeeld.schema.json#/$defs/adresInvoer"
+    }
+  },
+  "required": [
+    "adres"
+  ],
+  "additionalProperties": false
+}

@@ -9,7 +9,7 @@ Deel 1, de avond, is gebouwd op 17 december 2026. De feiten staan in de bouwspec
 | Deel | Wat | Na |
 | --- | --- | --- |
 | 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 (gebouwd) |
-| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen (gebouwd), [leden en profiel](leden-en-profiel.md) |
+| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen (gebouwd), leden en profiel (gebouwd) |
 
 De veiling (week 6) valt erbuiten, net als meldingen, namens een lid, afleveren en de signalen (week 7). Elk krijgt een eigen plan.
 
@@ -80,7 +80,7 @@ Deze feiten over Mollie zijn niet letterlijk nagelezen. Zoek ze op in de documen
 
 - Een nieuwe tabel `tijdlijn` (`bestellingId` + `tijdstipId`, TTL op `vervaltOp`).
 - De route `POST /api/webhooks/mollie` zonder autorisatie, en met de grens op de route. Een stacktest legt vast dat dit de enige route zonder autorisatie is.
-- De SSM-parameter met het adres van de site, geschreven in `web_stack.py`.
+- De SSM-parameter met het adres van de site staat er al (gebouwd met leden en profiel: `Omgeving.site_adres_parameter`, `web_stack.py`, `gebruikers.site_adres()`); geef de functie voor betalen ook `ssm:GetParameter` op die parameter.
 - Leesrecht op het geheim van Mollie alleen voor `bestellen`, `betalen`, `mollie_melding` en `verlopen`.
 
 ### 2.5 Tests van deel 2
@@ -92,7 +92,7 @@ Deze feiten over Mollie zijn niet letterlijk nagelezen. Zoek ze op in de documen
 
 ## Deel 3: de web-app aan de API
 
-Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na [leden en profiel](leden-en-profiel.md) (de bevestiging van 18 jaar, anders geeft bestellen `403`).
+Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na leden en profiel (gebouwd) (de bevestiging van 18 jaar, anders geeft bestellen `403`).
 
 - **`apiBron`** krijgt `aanbod`, `bestel`, `startBetaling`, `mijnBestellingen` en de bon (`bestelling`, `terug`). De voorbeeldbron blijft de standaard; de vlag in `config.json` kiest.
 - **Pollen:** elke 3 seconden zolang `document.visibilityState` `visible` is, met `sinds` het `tijdstip` van de laatste rij. De app laat rijen vallen waarvan ze de `tijdstipId` al kent. Bij terugkomst in de app vraagt ze meteen. Eén plek, een hook `usePollen`.
@@ -166,5 +166,5 @@ Bewijs dat de vangnetten werken. Elke wijziging hieronder moet een test laten fa
 De delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
 
 - **Niet tegelijk met:**
-  - [leden en profiel](leden-en-profiel.md), want dat raakt ook `api_stack.py`;
+  - leden en profiel (gebouwd), want dat raakt ook `api_stack.py`;
   - in deel 3: ander werk in `Beheer.tsx`. Beheer op de pc is gebouwd (17 december 2026); de brede indeling staat onderaan `app.css`, onder "Beheer, breed".
