@@ -10,6 +10,10 @@
 //
 // De schermen bestellen en bieden via de gegevensbron (bron.ts, useBron); de bron roept de voorbeeldserver
 // aan en schrijft het resultaat terug met de actie `server`.
+//
+// Met de vlag apiAan aan (staat.spiegel) speelt de app niets na: de ServerStaat is dan een spiegel van wat de API
+// gaf (spiegel.ts), via de acties `aanbod`, `bestellingen` en `beheerLijst`. Het pollen (pollen.ts) houdt het aanbod
+// bij. De klok, de veiling en de proefacties staan dan stil.
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { Bestelling, Levering, LeverSoort, Wijn, Wijnkaart } from './types'
 import { euro, tijd } from './opmaak'
@@ -21,7 +25,9 @@ import {
   SERVER_VELDEN, UUR, VEILING_DUUR, VEILING_NA_BEGIN, zoekBieding, zoekWijn,
   type BiedingStaat, type Melding, type ServerStaat, type Uitvoer, type VeilingInvoer,
 } from './voorbeeldserver'
-import { bronNaConfig, kiesBron, laadConfig, maakApiBron, maakVoorbeeldBron, type Bron, type Config } from './bron'
+import { bronNaConfig, kiesBron, laadConfig, maakApiBron, maakVoorbeeldBron, type Aanbod, type BeheerLijst, type Bron, type Bestelling as ContractBestelling, type Config } from './bron'
+import { metAanbod, metBeheerLijst, metBestellingen } from './spiegel'
+import { usePollen, type LaadStatus } from './pollen'
 import type { Inloggen } from './inloggen'
 import { SLEUTEL, type Sessie } from './api'
 
@@ -76,6 +82,19 @@ export interface Staat extends ServerStaat {
   /** Uit: de live-balk zegt "VERBINDING HERSTELLEN…". */
   verbinding: boolean
   instellingen: Instellingen
+  /** Aan: de ServerStaat komt van de API (vlag apiAan), niet van de voorbeeldserver. */
+  spiegel?: boolean
+  /**
+   * Het lid ging net naar de betaalpagina van deze bon: de nagebootste in de app, of die van Mollie. De bon opent de
+   * nagebootste betaalpagina dan meteen, en zegt na terugkomst van Mollie eerst "Even kijken".
+   */
+  betaalpagina?: Betaalpagina | null
+}
+
+export interface Betaalpagina {
+  bestellingId: string
+  soort: 'app' | 'mollie'
+  op: string
 }
 
 export type Actie =
@@ -89,6 +108,12 @@ export type Actie =
   | { type: 'melding'; melding: Melding | null }
   // De uitkomst van de gegevensbron
   | { type: 'server'; staat: ServerStaat; melding?: Melding }
+  // De spiegel van de API (vlag apiAan)
+  | { type: 'spiegel'; aan: boolean }
+  | { type: 'aanbod'; aanbod: Aanbod; volledig: boolean; nu: string }
+  | { type: 'bestellingen'; bestellingen: ContractBestelling[]; alles: boolean }
+  | { type: 'beheerLijst'; lijst: BeheerLijst; nu: string }
+  | { type: 'betaalpagina'; waarde: Betaalpagina | null }
   // De voorbeeldserver: wat een lid doet, de klok en Marc
   | { type: 'bestel'; lidId: string; regels: { wijnId: string; aantal: number }[]; levering: LeverSoort; door: 'lid' | 'beheer'; nu: string }
   | { type: 'betaal'; bestellingId: string; gelukt: boolean; nu: string }
@@ -140,7 +165,40 @@ export function beginStaat(): Staat {
     marcTypt: false,
     verbinding: true,
     instellingen: { ...STANDAARD_INSTELLINGEN },
+    spiegel: false,
+    betaalpagina: null,
   }
+}
+
+/**
+ * De staat als de app aan de API hangt, voordat het eerste aanbod er is: geen avond, geen bestellingen, geen feed en
+ * geen veiling van het voorbeeld. De voorraad en de concepten van Plannen blijven: die staan nog op de voorbeeldbron.
+ */
+function spiegelStaat(s: Staat): Staat {
+  const leeg = beginStaat()
+  return {
+    ...leeg,
+    ingelogd: s.ingelogd,
+    instellingen: s.instellingen,
+    voorraad: s.voorraad,
+    concepten: s.concepten,
+    lijst: { ...leeg.lijst, lijstId: '', titel: '', wijnen: [], status: 'gesloten', fase: 'gesloten', levering: {} },
+    bestellingen: [],
+    biedingen: [],
+    feed: [],
+    leden: [],
+    spiegel: true,
+  }
+}
+
+/**
+ * Een andere avond, of de avond ging dicht: het mandje van de vorige gaat leeg en "Marc typt…" stopt. Er volgt geen
+ * betaalverzoek: wie bestelde, betaalde al.
+ */
+function naWissel(voor: Staat, na: Staat): Staat {
+  const ander = voor.lijst.lijstId !== na.lijst.lijstId
+  const dicht = voor.lijst.status === 'open' && na.lijst.status === 'gesloten'
+  return ander || dicht ? { ...na, mandje: {}, marcTypt: false } : na
 }
 
 /** Alleen het deel van de server, zoals de gegevensbron het leest. */
@@ -209,6 +267,9 @@ export function volgendeLetter(s: ServerStaat): string {
 
 /** De tellers van de avond: flessen, leden en biedingen (terugblik en beheer). */
 export function tellers(s: ServerStaat) {
+  // Met de API: de tellers uit GET /api/beheer/lijsten (alleen betaalde bonnen), of voor een lid de verkochte flessen.
+  const t = s.lijst.tellers
+  if (t) return { flessen: t.flessen, leden: 0, bestellingen: t.bonnen ?? 0, betaald: t.betaald ?? 0, biedingen: 0 }
   const bestellingen = s.bestellingen.filter((b) => b.lijstId === s.lijst.lijstId && b.status !== 'verlopen')
   const flessen = bestellingen.reduce((som, b) => som + b.regels.reduce((x, r) => x + r.aantal, 0), 0)
   const leden = new Set(bestellingen.map((b) => b.lidId)).size
@@ -320,8 +381,9 @@ function lopendeAvond(s: Staat, nu: string): Staat {
 /** Alle wijzigingen van de staat. Geëxporteerd voor de tests in staat.test.ts. */
 export function reducer(s: Staat, a: Actie): Staat {
   const na = stap(s, a)
-  // Acties zonder tijdstip (een instelling, opnieuw beginnen) vangt de klok binnen een seconde op.
-  return 'nu' in a ? houdVeilingGaande(na, a.nu) : na
+  // Acties zonder tijdstip (een instelling, opnieuw beginnen) vangt de klok binnen een seconde op. Met de API
+  // speelt de app geen veiling na.
+  return 'nu' in a && !na.spiegel ? houdVeilingGaande(na, a.nu) : na
 }
 
 function stap(s: Staat, a: Actie): Staat {
@@ -330,7 +392,8 @@ function stap(s: Staat, a: Actie): Staat {
     case 'inloggen':
       return { ...s, ingelogd: true }
     case 'uitloggen':
-      return { ...s, ingelogd: false, mandje: {} }
+      // Met de API: de bonnen van dit lid blijven niet op het toestel staan voor wie hierna inlogt.
+      return s.spiegel ? { ...s, ingelogd: false, mandje: {}, bestellingen: [], betaling: null, betaalpagina: null } : { ...s, ingelogd: false, mandje: {} }
     case 'mandje': {
       const mandje = { ...s.mandje }
       if (a.aantal > 0) mandje[a.wijnId] = a.aantal
@@ -355,7 +418,21 @@ function stap(s: Staat, a: Actie): Staat {
 
     // ---- De uitkomst van de gegevensbron ----
     case 'server':
-      return metServer(s, a.staat, a.melding)
+      return naWissel(s, metServer(s, a.staat, a.melding))
+
+    // ---- De spiegel van de API ----
+    case 'spiegel':
+      if (Boolean(s.spiegel) === a.aan) return s
+      return a.aan ? spiegelStaat(s) : { ...beginStaat(), ingelogd: s.ingelogd, instellingen: s.instellingen }
+    case 'aanbod':
+      if (!s.spiegel) return s
+      return naWissel(s, metAanbod(s, a.aanbod, { volledig: a.volledig, gespiegeld: true, nu: a.nu }))
+    case 'bestellingen':
+      return s.spiegel ? metBestellingen(s, a.bestellingen, a.alles) : s
+    case 'beheerLijst':
+      return s.spiegel ? naWissel(s, metBeheerLijst(s, a.lijst, a.nu)) : s
+    case 'betaalpagina':
+      return { ...s, betaalpagina: a.waarde }
 
     // ---- De voorbeeldserver ----
     case 'bestel': {
@@ -375,7 +452,7 @@ function stap(s: Staat, a: Actie): Staat {
     case 'herinner':
       return voer(s, server.herinner(s))
     case 'tik':
-      return voer(s, server.tik(s, a.nu))
+      return s.spiegel ? s : voer(s, server.tik(s, a.nu))
     case 'beginAvond':
       return voer(s, server.beginAvond(s, a.nu))
     case 'zetOpTafel':
@@ -487,6 +564,7 @@ function stap(s: Staat, a: Actie): Staat {
 
 /** Moet de klok iets doen? Zo hoeft niet elke seconde de hele app opnieuw te tekenen. */
 function teDoen(s: Staat, nu: string): boolean {
+  if (s.spiegel) return false
   if (s.instellingen.veilingAltijd && !lopendeVeiling(s) && s.biedingen.length > 0) return true
   return server.teDoen(s, nu)
 }
@@ -504,7 +582,7 @@ function laad(): Staat {
     if (ruw) {
       const s = JSON.parse(ruw) as Staat
       if (s && s.versie === 4 && s.lijst && Array.isArray(s.bestellingen) && Array.isArray(s.feed) && Array.isArray(s.voorraad) && Array.isArray(s.concepten) && Array.isArray(s.leden)) {
-        return houdVeilingGaande({
+        const geladen: Staat = {
           ...s,
           melding: null,
           marcTypt: false,
@@ -515,7 +593,8 @@ function laad(): Staat {
           concepten: s.concepten.map((c) => ({
             ...c, wijnen: c.wijnen.map(zonderTijdelijkeFoto), veiling: c.veiling && zonderTijdelijkeFoto(c.veiling),
           })),
-        }, iso(new Date()))
+        }
+        return geladen.spiegel ? geladen : houdVeilingGaande(geladen, iso(new Date()))
       }
     }
   } catch {
@@ -612,7 +691,16 @@ export function StaatProvider({ children }: { children: ReactNode }) {
         // oxlint-disable-next-line react/refs -- de bron leest de ref pas als hij wordt aangeroepen, niet tijdens het tekenen
         (soort, config) =>
           soort === 'api'
-            ? maakApiBron({ api: config.api ?? '', sessie: sessieNa(opzet) })
+            ? maakApiBron({
+                api: config.api ?? '',
+                sessie: sessieNa(opzet),
+                // Wat de API geeft, komt in de staat; zo lezen de schermen het op dezelfde plek als bij het voorbeeld.
+                spiegel: {
+                  aanbod: (aanbod) => dispatch({ type: 'aanbod', aanbod, volledig: true, nu: iso(new Date()) }),
+                  bestellingen: (bestellingen, alles) => dispatch({ type: 'bestellingen', bestellingen, alles }),
+                  beheerLijst: (lijst) => dispatch({ type: 'beheerLijst', lijst, nu: iso(new Date()) }),
+                },
+              })
             : maakVoorbeeldBron({
                 lees: () => serverDeel(laatste.current),
                 schrijf: (staat, melding) => dispatch({ type: 'server', staat, melding }),
@@ -645,14 +733,53 @@ export function StaatProvider({ children }: { children: ReactNode }) {
       stop()
     }
   }, [opzet])
+  // Met de vlag aan: de staat spiegelt de API. Zonder de vlag: weer het voorbeeld, ook na een eerdere proef met de API.
+  useEffect(() => {
+    if (koppeling.soort !== 'laden') dispatch({ type: 'spiegel', aan: koppeling.soort === 'api' })
+  }, [koppeling.soort, dispatch])
+  // Met de vlag aan en een token: het aanbod pollen, en je bestellingen één keer ophalen. Na uitloggen: weg van dit toestel.
+  const metApi = koppeling.soort === 'api' && koppeling.ingelogd
+  const [aanbodStatus, zetAanbodStatus] = useState<LaadStatus>('laden')
+  const opnieuw = usePollen(metApi, {
+    haal: (sinds) => bron.aanbod(sinds),
+    verwerk: (aanbod, volledig) => dispatch({ type: 'aanbod', aanbod, volledig, nu: iso(new Date()) }),
+    status: (nieuw) => {
+      zetAanbodStatus(nieuw)
+      if (nieuw === 'klaar' || nieuw === 'weg') dispatch({ type: 'verbinding', ja: nieuw === 'klaar' })
+    },
+  })
+  useEffect(() => {
+    if (metApi) {
+      bron.mijnBestellingen().catch(() => {
+        // Je bestellingen vraagt het scherm zelf opnieuw.
+      })
+    } else if (koppeling.soort === 'api' && laatste.current.spiegel) {
+      dispatch({ type: 'uitloggen' })
+    }
+  }, [metApi, koppeling.soort, bron, dispatch])
+  const laden = useMemo(() => ({ status: metApi ? aanbodStatus : 'klaar' as LaadStatus, opnieuw }), [metApi, aanbodStatus, opnieuw])
   const waarde = useMemo(() => [staat, dispatch] as const, [staat, dispatch])
   return (
     <KoppelingContext.Provider value={koppeling}>
       <BronContext.Provider value={bron}>
-        <StaatContext.Provider value={waarde}>{children}</StaatContext.Provider>
+        <LadenContext.Provider value={laden}>
+          <StaatContext.Provider value={waarde}>{children}</StaatContext.Provider>
+        </LadenContext.Provider>
       </BronContext.Provider>
     </KoppelingContext.Provider>
   )
+}
+
+/** Hoe het aanbod van de API binnenkomt; zonder de vlag altijd klaar. opnieuw: meteen vragen, voor "Probeer opnieuw". */
+export interface Laden {
+  status: LaadStatus
+  opnieuw: () => void
+}
+
+const LadenContext = createContext<Laden>({ status: 'klaar', opnieuw: () => undefined })
+
+export function useLaden(): Laden {
+  return useContext(LadenContext)
 }
 
 /** Hoe de app inlogt: nagebootst of via Cognito. Zie Koppeling. */

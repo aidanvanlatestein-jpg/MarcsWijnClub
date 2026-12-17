@@ -2,7 +2,8 @@ import { Camera, Search } from 'lucide-react'
 import { useState } from 'react'
 import { bedrag, dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, vanInvoer } from '../opmaak'
 import { leesEuro } from '../regels'
-import { avondLoopt, heeftVeiling, korteNaam, plus, useStaat, waarStaatKaart, zoekConcept, type Staat } from '../staat'
+import { avondLoopt, heeftVeiling, korteNaam, plus, useBron, useStaat, waarStaatKaart, zoekConcept, type Staat } from '../staat'
+import { meldingVoor } from '../bron'
 import type { Wijn, Wijnkaart } from '../types'
 import { RijVeld } from './Beheervelden'
 import { Blad } from './Blad'
@@ -66,6 +67,8 @@ interface Props {
  */
 export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, voorstel, alleenLijst = false, metVeiling = false, onNieuweFles, onKlaar, onSluit }: Props) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
+  const [bezig, setBezig] = useState(false)
   const keuzes = avondKeuzes(staat)
   const [kaart, setKaart] = useState<Wijnkaart | undefined>(vasteKaart)
   const [lijstId, setLijstId] = useState<string | undefined>(vasteAvond ?? keuzes[0]?.lijstId)
@@ -94,14 +97,21 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
   const vervangt = lijstId && !avond?.lopend && zoekConcept(staat, lijstId)?.veiling
   const hamerWaarde = hamer || (avond?.begin ? naarInvoer(plus(avond.begin, 90 * 60_000)) : '')
 
-  const bewaar = () => {
+  const bewaar = async () => {
     if (!lijstId) return setFout('Kies een avond.')
     if (soort === 'lijst') {
       const p = leesEuro(prijs)
       const n = Number(aantal)
       if (!p) return setFout('De prijs klopt niet. Schrijf hem als 10,50.')
       if (!Number.isInteger(n) || n < 1) return setFout('Het aantal moet minstens 1 fles zijn.')
-      if (wijn) dispatch({ type: 'wijzigKlaargezet', lijstId, wijnId: wijn.wijnId, prijs: p, aantal: n })
+      if (lijstId === staat.lijst.lijstId) {
+        // De avond die aangekondigd is of loopt: via de bron (POST of PUT /api/beheer/wijnen). Een concept blijft in Plannen.
+        if (staatErAl) return setFout('Deze wijn staat al op die avond.')
+        setBezig(true)
+        const uit = wijn ? await bron.wijzigKlaargezet(wijn.wijnId, p, n) : await bron.zetKlaar(lijstId, kaart, p, n)
+        setBezig(false)
+        if (!uit.ok) return setFout(meldingVoor(uit.fout).tekst)
+      } else if (wijn) dispatch({ type: 'wijzigKlaargezet', lijstId, wijnId: wijn.wijnId, prijs: p, aantal: n })
       else {
         if (staatErAl) return setFout('Deze wijn staat al op die avond.')
         dispatch({ type: 'zetKlaar', lijstId, kaartId: kaart.kaartId, wijnId: `wijn-${Date.now()}`, prijs: p, aantal: n })
@@ -181,7 +191,7 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
       )}
       {staatErAl && <p className="tekst klein gedempt">Deze wijn staat al op die avond. Wijzig hem daar.</p>}
       {fout && <p className="fout" role="alert">{fout}</p>}
-      <Hoofdknop disabled={!lijstId || staatErAl} onClick={bewaar}>
+      <Hoofdknop disabled={!lijstId || staatErAl || bezig} onClick={() => void bewaar()}>
         {wijn ? 'Bewaar' : avond && !vasteAvond ? `Zet klaar voor ${avond.lopend ? 'deze avond' : avond.wanneer.toLowerCase()}` : 'Zet klaar'}
       </Hoofdknop>
       {wijn && lijstId && (

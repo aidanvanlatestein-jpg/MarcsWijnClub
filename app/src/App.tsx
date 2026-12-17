@@ -9,14 +9,14 @@ import { Bestelling } from './schermen/Bestelling'
 import { Fles, Gewonnen, Veiling } from './schermen/Bieding'
 import { Marc } from './schermen/Marc'
 import { MijnBestelling } from './schermen/MijnBestelling'
-import { BonStatus, NetOp } from './schermen/Toestanden'
+import { BonStatus, NetOp, TerugVanBetalen } from './schermen/Toestanden'
 import { Welkom } from './schermen/Welkom'
 import { WijnVanDeLijst } from './schermen/WijnVanDeLijst'
 import { heeftOpgeslagenSessie, isBinnen, StaatProvider, useKoppeling, useStaat } from './staat'
 
 // Het klikbare prototype. Alles is voorbeeldinhoud uit src/voorbeeld.ts en staat alleen in de browser.
-// Met de vlag apiAan in config.json logt het lid echt in via Cognito; bestellen en betalen komen later via de
-// API en Mollie.
+// Met de vlag apiAan in config.json logt het lid echt in via Cognito, komt de avond van de API en betaalt het lid via
+// Mollie (in test met de testbetaalpagina). De veiling staat nog alleen in het voorbeeld.
 export function App() {
   return (
     <StaatProvider>
@@ -52,7 +52,9 @@ function Prototype() {
     <div className={beheer ? 'app beheer' : 'app'} data-kenmerken={KENMERKEN ? 'aan' : 'uit'}>
       <Voorbeeldbalk ga={ga} />
       <Pushmelding />
-      {naarWelkom ? <Welkom ga={ga} blijfHier /> : geenBeheer ? <Aanbod ga={ga} /> : <Scherm route={route} ga={ga} />}
+      {naarWelkom && route.scherm === 'bon' ? (
+        <TerugVanBetalen ga={ga} />
+      ) : naarWelkom ? <Welkom ga={ga} blijfHier /> : geenBeheer ? <Aanbod ga={ga} /> : <Scherm route={route} ga={ga} />}
     </div>
   )
 }

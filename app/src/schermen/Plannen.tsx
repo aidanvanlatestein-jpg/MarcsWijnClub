@@ -10,7 +10,8 @@ import { Kop, TerugLink } from '../onderdelen/Kop'
 import { dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, tijd, tijdvak, vanInvoer } from '../opmaak'
 import type { Reden } from '../regels'
 import type { Ga } from '../route'
-import { avondLoopt, herletter, korteNaam, plus, redenenVoorConcept, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
+import { avondLoopt, herletter, korteNaam, plus, redenenVoorConcept, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
+import { meldingVoor } from '../bron'
 import type { Levering, Wijn } from '../types'
 
 const STAPPEN = ['gegevens', 'wijnen', 'volgorde', 'controleren'] as const
@@ -101,7 +102,9 @@ function Overzicht({ ga }: { ga: Ga }) {
 
 function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
   const [stap, setStap] = useState<PlanStap>('gegevens')
+  const [bezig, setBezig] = useState(false)
   const c = zoekConcept(staat, lijstId)
   const naarOverzicht = () => ga({ scherm: 'beheer', tab: 'plannen' })
 
@@ -125,8 +128,17 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
   const volgende = STAPPEN[nummer + 1]
   const redenen = redenenVoorConcept(staat, c, nuUtc())
 
-  const kondigAan = () => {
-    dispatch({ type: 'kondigAan', lijstId, nu: nuUtc() })
+  const kondigAan = async () => {
+    if (bezig) return
+    setBezig(true)
+    // Via de bron: met de API de avond, de wijnen en dan de status aangekondigd. Mislukt er iets, dan gaat opnieuw verder.
+    const uit = await bron.kondigAan(c)
+    setBezig(false)
+    if (!uit.ok) {
+      dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+      return
+    }
+    dispatch({ type: 'verwijderConcept', lijstId })
     dispatch({ type: 'melding', melding: { kop: 'De avond is aangekondigd', tekst: 'Leden zien nu welke wijnen er komen.' } })
     ga({ scherm: 'beheer' })
   }
@@ -158,7 +170,7 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
           {volgende ? (
             <Hoofdknop onClick={() => { setStap(volgende); window.scrollTo(0, 0) }}>Verder: {STAP_WOORD[volgende].toLowerCase()}</Hoofdknop>
           ) : (
-            <Hoofdknop disabled={redenen.length > 0} onClick={kondigAan}>Kondig aan</Hoofdknop>
+            <Hoofdknop disabled={redenen.length > 0 || bezig} onClick={() => void kondigAan()}>Kondig aan</Hoofdknop>
           )}
         </div>
       </div>

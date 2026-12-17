@@ -5,8 +5,9 @@ import { TerugLink } from '../onderdelen/Kop'
 import { adresRegel, kortDatum, nuUtc, tijd } from '../opmaak'
 import { terug, type Ga } from '../route'
 import { useRef, useState } from 'react'
-import { meldingVoor, nieuweSleutel } from '../bron'
-import { bonNummer, korteNaam, levermoment, levermomenten, mandjeRegels, useBron, useStaat } from '../staat'
+import { betaalpagina, meldingVoor, nieuweSleutel } from '../bron'
+import { bestelduur, stopBestelduur } from '../bestelduur'
+import { bonNummer, korteNaam, levermoment, levermomenten, mandjeRegels, useBron, useStaat, vergeetAchttien } from '../staat'
 import type { LeverSoort } from '../types'
 import { voorbeeldLid } from '../voorbeeld'
 
@@ -52,19 +53,40 @@ export function Bestelling({ ga }: { ga: Ga }) {
   const betaal = async () => {
     if (!gekozen || bezig) return
     setBezig(true)
+    const duur = bestelduur()
     const uit = await bron.bestel({
       sleutel: sleutel.current,
       levering: gekozen,
       regels: regels.map((r) => ({ wijnId: r.wijn.wijnId, aantal: r.aantal })),
+      ...(duur === undefined ? {} : { bestelduur: duur }),
     })
-    setBezig(false)
     if (uit.ok) {
       sleutel.current = nieuweSleutel()
+      stopBestelduur()
       dispatch({ type: 'besteld', levering: gekozen })
-      ga({ scherm: 'bon', bestellingId: uit.waarde.bestellingId })
-    } else if (uit.fout.fout === 'uitverkocht') {
+      const { bestellingId } = uit.waarde
+      const pagina = betaalpagina(uit.waarde.betaalUrl, bestellingId)
+      if (pagina.soort === 'mollie') {
+        // Naar de betaalpagina van Mollie; de redirectUrl brengt het lid terug op #/bon/{bestellingId}. De knop blijft
+        // uit tot de browser weg is.
+        dispatch({ type: 'betaalpagina', waarde: { bestellingId, soort: 'mollie', op: nuUtc() } })
+        window.location.assign(pagina.url)
+        return
+      }
+      setBezig(false)
+      // De nagebootste betaalpagina opent op de bon. Zonder betaalpagina (Mollie gaf er net geen): de bon met "Betaal".
+      dispatch({ type: 'betaalpagina', waarde: pagina.soort === 'app' ? { bestellingId, soort: 'app', op: nuUtc() } : null })
+      ga({ scherm: 'bon', bestellingId })
+      return
+    }
+    setBezig(false)
+    if (uit.fout.fout === 'uitverkocht') {
       // Iemand was je net voor: het scherm "net op" zegt welke wijn, en wat er nog is.
       ga({ scherm: 'net-op' })
+    } else if (uit.fout.fout === 'niet_bevestigd') {
+      // Het profiel zegt dat de stap 18 of ouder nog niet bevestigd is: terug naar die stap.
+      vergeetAchttien()
+      dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
     } else {
       dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
     }
@@ -76,8 +98,8 @@ export function Bestelling({ ga }: { ga: Ga }) {
       <main>
         <h1 className="sr">Je bon</h1>
         <Bon
-          kop={`Nº ${bonNummer(staat.volgendeBon)} · ${kortDatum(nu)} · ${tijd(nu)}`}
-          tafel={voorbeeldLid.naam}
+          kop={staat.spiegel ? `${kortDatum(nu)} · ${tijd(nu)}` : `Nº ${bonNummer(staat.volgendeBon)} · ${kortDatum(nu)} · ${tijd(nu)}`}
+          tafel={staat.spiegel ? 'Jouw bon' : voorbeeldLid.naam}
           regels={regels.map((r) => ({ sleutel: r.wijn.wijnId, aantal: r.aantal, naam: korteNaam(r.wijn), jaargang: r.wijn.jaargang, prijs: r.wijn.prijs }))}
           voet={<>Ik houd je flessen 15 minuten vast. — Marc</>}
         />
@@ -90,7 +112,7 @@ export function Bestelling({ ga }: { ga: Ga }) {
             onKies={(id) => dispatch({ type: 'levering', levering: id as LeverSoort })}
             opties={opties}
           />
-          {gekozen === 'brengen' && voorbeeldLid.adres && <p className="tekst klein gedempt">Naar {adresRegel(voorbeeldLid.adres)}.</p>}
+          {gekozen === 'brengen' && !staat.spiegel && voorbeeldLid.adres && <p className="tekst klein gedempt">Naar {adresRegel(voorbeeldLid.adres)}.</p>}
           <p className="uitleg-voorbeeld">Voorbeeld: de zin op de bon is in de stem van Marc; hij kiest zelf zijn woorden.</p>
         </section>
       </main>

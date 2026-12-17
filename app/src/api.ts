@@ -38,8 +38,14 @@ export const NIET_INGELOGD: Fout = { fout: 'niet_ingelogd', bericht: 'Log opnieu
 /** Een fout van de API in de vorm van het contract. Iets anders, zoals de 401 van API Gateway zelf, wordt algemeen. */
 export function leesFout(status: number, inhoud: unknown): Fout {
   if (inhoud && typeof inhoud === 'object') {
-    const { fout, bericht } = inhoud as Record<string, unknown>
-    if (typeof fout === 'string' && typeof bericht === 'string' && bericht) return { fout: fout as Fout['fout'], bericht }
+    const { fout, bericht, wijnen, redenen, minimaalVolgendBod, hoogstToegestaan } = inhoud as Record<string, unknown>
+    if (typeof fout === 'string' && typeof bericht === 'string' && bericht) {
+      // Alleen de velden uit contract/fout.schema.json gaan mee: welke wijnen op zijn, waarom niet aankondigen, en de grenzen van een bod.
+      const lijst = (x: unknown) => (Array.isArray(x) && x.every((y) => typeof y === 'string') ? (x as string[]) : undefined)
+      const getal = (x: unknown) => (Number.isInteger(x) ? (x as number) : undefined)
+      const extra = { wijnen: lijst(wijnen), redenen: lijst(redenen), minimaalVolgendBod: getal(minimaalVolgendBod), hoogstToegestaan: getal(hoogstToegestaan) }
+      return { fout: fout as Fout['fout'], bericht, ...Object.fromEntries(Object.entries(extra).filter(([, w]) => w !== undefined)) }
+    }
   }
   return status === 401 ? NIET_INGELOGD : ALGEMEEN
 }

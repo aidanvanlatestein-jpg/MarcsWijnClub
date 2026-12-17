@@ -11,7 +11,8 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
-import type { Etiket, HerkendBericht, LidOverzicht } from '../bron'
+import { meldingVoor, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht } from '../bron'
+import type { Uitkomst } from '../api'
 import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
@@ -415,9 +416,33 @@ function KleineRij({ vrij, partij }: { vrij: number; partij: number }) {
   )
 }
 
+/**
+ * Een knop van Marc op de avond: via de bron, met een melding als het niet lukt. Eén tegelijk: tikt Marc twee keer,
+ * dan gaat er één aanvraag.
+ */
+function useMarcKnop() {
+  const [, dispatch] = useStaat()
+  const [bezig, setBezig] = useState(false)
+  const doe = async <T,>(actie: () => Promise<Uitkomst<T>>): Promise<boolean> => {
+    if (bezig) return false
+    setBezig(true)
+    const uit = await actie()
+    setBezig(false)
+    if (!uit.ok) dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+    return uit.ok
+  }
+  return { bezig, doe }
+}
+
 /** Marc presenteert: wijnen op tafel zetten, iets zeggen, de veiling starten, de avond sluiten. */
 function BeheerLive({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
+  const bron = useBron()
+  const { bezig, doe } = useMarcKnop()
+  // Bij het openen de avond zoals Marc hem ziet: ook wat klaarstaat, en de tellers (GET /api/beheer/lijsten).
+  useEffect(() => {
+    void bron.beheerAvond()
+  }, [bron])
   const [tekst, setTekst] = useState('')
   const [sluiten, setSluiten] = useState(false)
   /** Het paneel om uit de voorraad klaar te zetten, of om een klaargezette wijn te wijzigen. */
@@ -431,9 +456,10 @@ function BeheerLive({ ga }: { ga: Ga }) {
   const live = lijst.fase === 'live'
   const volgende = klaarstaand[0]
 
-  const stuur = (zin: string) => {
-    dispatch({ type: 'bericht', tekst: zin, nu: nuUtc() })
-    setTekst('')
+  const stuur = async (zin: string) => {
+    if (!zin.trim()) return
+    if (await doe(() => bron.zegTegenTafel(lijst.lijstId, zin))) setTekst('')
+    dispatch({ type: 'marcTypt', ja: false })
   }
 
   let balk = `JE BENT LIVE · SINDS ${tijd(lijst.begin)}`
@@ -441,14 +467,14 @@ function BeheerLive({ ga }: { ga: Ga }) {
   if (lijst.fase === 'gesloten') balk = 'DE AVOND IS GESLOTEN'
 
   let knop: ReactNode = null
-  if (lijst.fase === 'aangekondigd') knop = <Hoofdknop onClick={() => dispatch({ type: 'beginAvond', nu: nuUtc() })}>Begin de avond</Hoofdknop>
-  else if (live && volgende) knop = <Hoofdknop onClick={() => dispatch({ type: 'zetOpTafel', wijnId: volgende.wijnId, nu: nuUtc() })}>Zet de {roepNaam(volgende).toLowerCase()} op tafel</Hoofdknop>
+  if (lijst.fase === 'aangekondigd') knop = <Hoofdknop disabled={bezig} onClick={() => void doe(() => bron.beginAvond(lijst.lijstId))}>Begin de avond</Hoofdknop>
+  else if (live && volgende) knop = <Hoofdknop disabled={bezig} onClick={() => void doe(() => bron.zetOpTafel(volgende.wijnId))}>Zet de {roepNaam(volgende).toLowerCase()} op tafel</Hoofdknop>
   else if (live) knop = <Hoofdknop onClick={() => setSluiten(true)}>Sluit de avond</Hoofdknop>
   else knop = <Hoofdknop onClick={() => ga({ scherm: 'beheer', tab: 'afleveren' })}>Naar afleveren</Hoofdknop>
 
   return (
     <>
-      <LiveBalk marc tekst={balk} rechts={live ? `${voorbeeldLedenBinnen} LEDEN BINNEN` : undefined} />
+      <LiveBalk marc tekst={balk} rechts={live && !staat.spiegel ? `${voorbeeldLedenBinnen} LEDEN BINNEN` : undefined} />
       <BeheerMenu ga={ga} huidig="avond" />
       <main>
         <div className="masthead" style={{ paddingTop: 16 }}>
@@ -507,21 +533,22 @@ function BeheerLive({ ga }: { ga: Ga }) {
           <div className="avond-rechts">
             {live && (
               <BeheerBlok titel="Zeg iets tegen de tafel">
-                <form className="bericht-veld" onSubmit={(e) => { e.preventDefault(); stuur(tekst) }}>
+                <form className="bericht-veld" onSubmit={(e) => { e.preventDefault(); void stuur(tekst) }}>
                   <label className="sr" htmlFor="bericht-tafel">Bericht aan de tafel</label>
                   <input
                     id="bericht-tafel"
                     className="invoer"
                     value={tekst}
+                    maxLength={MAX_TAFELBERICHT}
                     placeholder="Typ een bericht…"
                     enterKeyHint="send"
                     onChange={(e) => { setTekst(e.target.value); dispatch({ type: 'marcTypt', ja: e.target.value.trim().length > 0 }) }}
                     onBlur={() => dispatch({ type: 'marcTypt', ja: false })}
                   />
-                  <button type="submit" className="stuur" aria-label="Stuur" disabled={!tekst.trim()}><Send size={22} aria-hidden /></button>
+                  <button type="submit" className="stuur" aria-label="Stuur" disabled={!tekst.trim() || bezig}><Send size={22} aria-hidden /></button>
                 </form>
                 {voorbeeldSnelleZinnen.map((zin) => (
-                  <button key={zin} type="button" className="snelle-zin" onClick={() => stuur(zin)}>{zin}</button>
+                  <button key={zin} type="button" className="snelle-zin" disabled={bezig} onClick={() => void stuur(zin)}>{zin}</button>
                 ))}
                 <p className="uitleg-voorbeeld">Voorbeeldzinnen. Marc stelt zijn snelle zinnen zelf in.</p>
               </BeheerBlok>
@@ -579,7 +606,9 @@ function BeheerLive({ ga }: { ga: Ga }) {
 
 /** Sluiten is niet terug te draaien: daarom eerst een bevestiging (bouwspecificatie, M10). */
 function SluitBevestiging({ onSluit }: { onSluit: () => void }) {
-  const [, dispatch] = useStaat()
+  const [staat] = useStaat()
+  const bron = useBron()
+  const { bezig, doe } = useMarcKnop()
   return (
     <Blad titel="De avond sluiten?" onSluit={onSluit}>
       <p className="tekst">
@@ -587,9 +616,9 @@ function SluitBevestiging({ onSluit }: { onSluit: () => void }) {
         nog betalen tot zijn bon verloopt. Een lopende veiling gaat door tot de hamer. Dit kun je niet terugdraaien.
       </p>
       <Hoofdknop
+        disabled={bezig}
         onClick={() => {
-          onSluit()
-          dispatch({ type: 'sluitLijst', nu: nuUtc() })
+          void doe(() => bron.sluitAvond(staat.lijst.lijstId)).then(onSluit)
         }}
       >
         Sluit de avond

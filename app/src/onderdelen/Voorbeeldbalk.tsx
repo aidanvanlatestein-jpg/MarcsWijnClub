@@ -50,75 +50,80 @@ export function Voorbeeldbalk({ ga }: { ga: Ga }) {
       },
     })
   }
-  if (lijst.fase !== 'gesloten') {
-    proeven.push({
-      label: 'Spring naar de lopende avond',
-      uitleg: 'Marc is 22 minuten bezig: drie wijnen op tafel, de Chianti staat nog klaar',
-      doe: () => { dispatch({ type: 'inloggen' }); dispatch({ type: 'springNaarAvond', nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
-    })
-  }
-  if (lijst.fase === 'live' && volgende) {
-    proeven.push({
-      label: `Marc zet de ${korteNaam(volgende)} op tafel`,
-      uitleg: 'De wijn verschijnt bovenaan de feed als nieuwste',
-      doe: () => { dispatch({ type: 'zetOpTafel', wijnId: volgende.wijnId, nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
-    })
-  }
-  if (lijst.fase === 'live' && opTeKopen) {
-    proeven.push({
-      label: `Een ander lid koopt de ${korteNaam(opTeKopen)} op`,
-      uitleg: gekozen ? 'Tik daarna op Bestel en Betaal: zo zie je wat er gebeurt als een wijn net op is' : 'In de feed verschijnt "is op"',
-      doe: () => dispatch({ type: 'anderKooptOp', wijnId: opTeKopen.wijnId, nu: nuUtc() }),
-    })
-  }
-  if (lopend && !lopend.geopend && lijst.fase === 'live') {
-    proeven.push({
-      label: 'Open de veiling nu',
-      uitleg: `In plaats van om ${tijd(lijst.veilingBegin)}. Marc kan dit ook in zijn beheer`,
-      doe: () => { dispatch({ type: 'openVeiling', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
-    })
-  }
-  if (lopend && (lopend.geopend || lijst.fase !== 'aangekondigd')) {
-    proeven.push({
-      label: 'Een ander lid biedt hoger',
-      uitleg: lopend.mijnBodIsHoogste ? 'Je krijgt een melding dat je overboden bent' : 'Er komt een bod bij in de biedlog',
-      doe: () => { dispatch({ type: 'anderBiedt', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
-    })
-    proeven.push({
-      label: 'Spring naar de laatste minuten',
-      uitleg: 'Eenmaal, andermaal: de hamer valt over 1:40, tenzij er nog geboden wordt',
-      doe: () => { dispatch({ type: 'laatsteMinuten', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
-    })
-    proeven.push({
-      label: 'Laat de hamer vallen',
-      uitleg: lopend.mijnBodIsHoogste ? 'Jij hebt het hoogste bod, dus jij wint (VER-KOCHT.)' : 'Wie het hoogste bod heeft, wint. Bied eerst zelf om te winnen',
-      doe: () => { dispatch({ type: 'sluitBieding', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
-    })
-  }
-  if (lijstOpen && lijst.fase === 'live') {
-    proeven.push({
-      label: 'Sluit de avond',
-      uitleg: 'Niemand kan nog bestellen. Daarna toont de app de terugblik',
-      doe: () => { dispatch({ type: 'sluitLijst', nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
-    })
-  }
-  if (lijst.fase === 'live') {
-    proeven.push({
-      label: staat.verbinding ? 'Verbinding valt weg' : 'Verbinding is terug',
-      uitleg: 'De live-balk zegt dan "verbinding herstellen". Bestellen en bieden blijven werken',
-      doe: () => dispatch({ type: 'verbinding', ja: !staat.verbinding }),
-    })
+  // Met de API speelt de app niets na: de proefacties die de avond, andere leden of de verbinding naspelen, vallen weg.
+  if (!staat.spiegel) {
+    if (lijst.fase !== 'gesloten') {
+      proeven.push({
+        label: 'Spring naar de lopende avond',
+        uitleg: 'Marc is 22 minuten bezig: drie wijnen op tafel, de Chianti staat nog klaar',
+        doe: () => { dispatch({ type: 'inloggen' }); dispatch({ type: 'springNaarAvond', nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
+      })
+    }
+    if (lijst.fase === 'live' && volgende) {
+      proeven.push({
+        label: `Marc zet de ${korteNaam(volgende)} op tafel`,
+        uitleg: 'De wijn verschijnt bovenaan de feed als nieuwste',
+        doe: () => { dispatch({ type: 'zetOpTafel', wijnId: volgende.wijnId, nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
+      })
+    }
+    if (lijst.fase === 'live' && opTeKopen) {
+      proeven.push({
+        label: `Een ander lid koopt de ${korteNaam(opTeKopen)} op`,
+        uitleg: gekozen ? 'Tik daarna op Bestel en Betaal: zo zie je wat er gebeurt als een wijn net op is' : 'In de feed verschijnt "is op"',
+        doe: () => dispatch({ type: 'anderKooptOp', wijnId: opTeKopen.wijnId, nu: nuUtc() }),
+      })
+    }
+    if (lopend && !lopend.geopend && lijst.fase === 'live') {
+      proeven.push({
+        label: 'Open de veiling nu',
+        uitleg: `In plaats van om ${tijd(lijst.veilingBegin)}. Marc kan dit ook in zijn beheer`,
+        doe: () => { dispatch({ type: 'openVeiling', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
+      })
+    }
+    if (lopend && (lopend.geopend || lijst.fase !== 'aangekondigd')) {
+      proeven.push({
+        label: 'Een ander lid biedt hoger',
+        uitleg: lopend.mijnBodIsHoogste ? 'Je krijgt een melding dat je overboden bent' : 'Er komt een bod bij in de biedlog',
+        doe: () => { dispatch({ type: 'anderBiedt', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
+      })
+      proeven.push({
+        label: 'Spring naar de laatste minuten',
+        uitleg: 'Eenmaal, andermaal: de hamer valt over 1:40, tenzij er nog geboden wordt',
+        doe: () => { dispatch({ type: 'laatsteMinuten', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
+      })
+      proeven.push({
+        label: 'Laat de hamer vallen',
+        uitleg: lopend.mijnBodIsHoogste ? 'Jij hebt het hoogste bod, dus jij wint (VER-KOCHT.)' : 'Wie het hoogste bod heeft, wint. Bied eerst zelf om te winnen',
+        doe: () => { dispatch({ type: 'sluitBieding', wijnId: lopend.wijnId, nu: nuUtc() }); ga({ scherm: 'veiling', wijnId: lopend.wijnId }) },
+      })
+    }
+    if (lijstOpen && lijst.fase === 'live') {
+      proeven.push({
+        label: 'Sluit de avond',
+        uitleg: 'Niemand kan nog bestellen. Daarna toont de app de terugblik',
+        doe: () => { dispatch({ type: 'sluitLijst', nu: nuUtc() }); ga({ scherm: 'aanbod' }) },
+      })
+    }
+    if (lijst.fase === 'live') {
+      proeven.push({
+        label: staat.verbinding ? 'Verbinding valt weg' : 'Verbinding is terug',
+        uitleg: 'De live-balk zegt dan "verbinding herstellen". Bestellen en bieden blijven werken',
+        doe: () => dispatch({ type: 'verbinding', ja: !staat.verbinding }),
+      })
+    }
   }
   proeven.push({ label: 'Marc: de avond', uitleg: 'Wijnen op tafel zetten, iets zeggen, de veiling starten', doe: () => ga({ scherm: 'beheer' }) })
   proeven.push({ label: 'Marc: nieuwe fles', uitleg: 'Fotografeer de fles en kijk het na; hij komt in de voorraad', doe: () => ga({ scherm: 'beheer', tab: 'nieuw' }) })
   proeven.push({ label: 'Marc: voorraad', uitleg: 'Alle wijnen, los van een avond. Zet er een op een avond', doe: () => ga({ scherm: 'beheer', tab: 'voorraad' }) })
   proeven.push({ label: 'Marc: een avond plannen', uitleg: 'Gegevens, wijnen uit de voorraad, volgorde en veiling, aankondigen', doe: () => ga({ scherm: 'beheer', tab: 'plannen' }) })
   proeven.push({ label: 'Marc: afleveren', uitleg: 'Brengen, halen, betaallinks en "ik ben onderweg"', doe: () => ga({ scherm: 'beheer', tab: 'afleveren' }) })
-  proeven.push({
-    label: 'Begin opnieuw',
-    uitleg: 'Alles terug naar het begin, met inloggen',
-    doe: () => { dispatch({ type: 'opnieuw', staat: beginStaat() }); ga({ scherm: 'welkom' }) },
-  })
+  if (!staat.spiegel) {
+    proeven.push({
+      label: 'Begin opnieuw',
+      uitleg: 'Alles terug naar het begin, met inloggen',
+      doe: () => { dispatch({ type: 'opnieuw', staat: beginStaat() }); ga({ scherm: 'welkom' }) },
+    })
+  }
 
   return (
     <>
