@@ -1,7 +1,8 @@
 aws-cdk-lib==2.278.0
 constructs==10.8.1
-# De regels van AwsSolutions bij cdk synth (wijnclub_infra/nag.py). Uitgebracht op 20 november 2026; PyPI meldde op
+# De regels van AwsSolutions bij cdk synth (wijnclub_infra/nag.py). Uitgebracht op 27 april 2026; PyPI meldde op
 # 17 december 2026 geen bekende kwetsbaarheden, net als voor aws-cdk-lib 2.278.0. Versie 3 vraagt aws-cdk-lib 2.257.0
-# of hoger en Python 3.10. Regel AwsSolutions-L1 eist de nieuwste Lambda-runtime die aws-cdk-lib kent: hoog je
-# aws-cdk-lib op, kijk dan of er een nieuwere Python-runtime is (wijnclub_infra/api_stack.py).
-cdk-nag==3.1.0
+# of hoger en Python 3.10, en vervangt NagSuppressions door Validations.of().acknowledge(): nag.py moet dan om.
+# Regel AwsSolutions-L1 eist de nieuwste Lambda-runtime die aws-cdk-lib kent: hoog je aws-cdk-lib op, kijk dan of er
+# een nieuwere Python-runtime is (wijnclub_infra/api_stack.py).
+cdk-nag==2.38.2
