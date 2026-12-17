@@ -84,6 +84,8 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
   const [leest, setLeest] = useState<string | undefined>()
   const [plakken, setPlakken] = useState(false)
   const [bericht, setBericht] = useState(voorbeeldBericht)
+  /** Marc heeft het bericht zelf laten lezen (Plak tekst). Pas dan gaat het mee met een foto. */
+  const [geplakt, setGeplakt] = useState(false)
   const [form, setForm] = useState<Formulier | null>(null)
   const [twijfel, setTwijfel] = useState<Set<keyof Formulier>>(new Set())
   const [voorstel, setVoorstel] = useState<{ prijs?: number; aantal?: number }>({})
@@ -105,14 +107,18 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
    * Lees de WhatsApp-tekst en het etiket via de bron, tegelijk. Met de API leest het taalmodel ze
    * (POST /api/beheer/herken en, na de upload, POST /api/beheer/etiket); in het voorbeeld een eenvoudige regel en
    * het voorbeeldetiket. Het bericht wint, het etiket vult aan. Lukt iets niet, dan gaat Marc toch door en vult
-   * hij zelf in.
+   * hij zelf in. Zonder foto is dit Lees het bericht. Met een foto gaat het bericht alleen mee als Marc het eerder
+   * zelf liet lezen: de voorbeeldtekst die in het veld klaarstaat, is niet zijn bericht en mag het etiket niet
+   * overschrijven.
    */
   const herken = async (metFoto?: { adres: string; foto: Blob }) => {
     if (bezig) return
     setBezig(true)
     setLeest(metFoto?.adres)
+    const metBericht = !metFoto || geplakt
+    if (!metFoto) setGeplakt(true)
     const [uitBericht, uitEtiket] = await Promise.all([
-      bericht.trim() ? bron.herken(bericht) : undefined,
+      metBericht && bericht.trim() ? bron.herken(bericht) : undefined,
       metFoto ? bron.leesEtiket(metFoto.foto) : undefined,
     ])
     setBezig(false)

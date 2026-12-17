@@ -667,17 +667,17 @@ function wachtEven(ms: number): Promise<void> {
   return new Promise((klaar) => setTimeout(klaar, ms))
 }
 
-/** Het voorbeeldetiket in de vorm van het contract: naam en jaargang komen uit het bericht. */
+/** Het voorbeeldetiket in de vorm van het contract. Een foto zonder bericht geeft zo ook een naam en een jaar. */
 export function voorbeeldEtiketUitkomst(): Etiket {
   return {
-    naam: null,
+    naam: voorbeeldEtiket.naam,
     producent: voorbeeldEtiket.producent,
-    jaargang: null,
+    jaargang: voorbeeldEtiket.jaargang,
     streek: voorbeeldEtiket.streek,
     kleur: voorbeeldEtiket.kleur,
     land: voorbeeldEtiket.land,
     volheid: voorbeeldEtiket.volheid,
-    ontbreekt: ['naam', 'jaargang'],
+    ontbreekt: [],
   }
 }
 

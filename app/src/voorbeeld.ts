@@ -127,8 +127,8 @@ Fris en rond, met amandel en witte perzik. Lekker bij vis.
 
 /** Wat de app in het voorbeeld "op het etiket leest" bij een foto. In de echte app doet een taalmodel dat. */
 export const voorbeeldEtiket: {
-  producent: string; druif: string; streek: string; foto: string; kleur: Kleur; land: string; volheid: Volheid
+  naam: string; producent: string; jaargang: number; druif: string; streek: string; foto: string; kleur: Kleur; land: string; volheid: Volheid
 } = {
-  producent: 'Cantina Voorbeeld', druif: 'Garganega', streek: 'Veneto', foto: '/voorbeeld/verdejo.jpg',
+  naam: 'Soave Classico', producent: 'Cantina Voorbeeld', jaargang: 2023, druif: 'Garganega', streek: 'Veneto', foto: '/voorbeeld/verdejo.jpg',
   kleur: 'wit', land: 'Italië', volheid: 'licht',
 }

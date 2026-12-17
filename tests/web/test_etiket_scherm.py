@@ -96,6 +96,26 @@ def test_een_staande_foto_blijft_staan(telefoon):
     assert (gemeten["type"], gemeten["breedte"], gemeten["hoogte"]) == ("image/jpeg", 1200, 1600)
 
 
+def test_een_foto_alleen_leest_de_voorbeeldtekst_niet(telefoon):
+    """De voorbeeldtekst die bij Plak tekst klaarstaat, is niet Marcs bericht: hij mag het etiket niet overschrijven."""
+    naar_nieuwe_fles(telefoon)
+    telefoon.get_by_label("Maak de foto").set_input_files(maak_testfoto(telefoon))
+    expect(telefoon.get_by_role("textbox", name="Producent")).to_have_value("Cantina Voorbeeld")
+    expect(telefoon.get_by_role("textbox", name="Jouw tekst")).to_have_value("")
+
+
+def test_een_gelezen_bericht_gaat_mee_met_de_foto(telefoon):
+    """Liet Marc zijn bericht eerst lezen, dan wint het bericht en vult het etiket aan."""
+    naar_nieuwe_fles(telefoon)
+    telefoon.get_by_role("button", name="Plak tekst").click()
+    telefoon.get_by_role("button", name="Lees het bericht").click()
+    expect(telefoon.get_by_role("textbox", name="Jouw tekst")).to_have_value(re.compile("amandel"))
+    telefoon.get_by_role("button", name="Maak de foto opnieuw").click()
+    telefoon.get_by_label("Maak de foto").set_input_files(maak_testfoto(telefoon))
+    expect(telefoon.get_by_role("textbox", name="Land")).to_have_value("Italië")
+    expect(telefoon.get_by_role("textbox", name="Jouw tekst")).to_have_value(re.compile("amandel"))
+
+
 def test_een_foto_die_de_browser_niet_opent_geeft_een_melding(telefoon):
     """Bijvoorbeeld een HEIC in een browser die dat niet leest: een melding in de je-vorm, en Marc kan opnieuw."""
     telefoon.goto(telefoon.adres + "/#/beheer/nieuw")
