@@ -938,6 +938,16 @@ def test_de_melding_van_mollie_heeft_een_eigen_lage_grens(naam, test, prod):
     assert stage["Properties"]["DefaultRouteSettings"] == {"ThrottlingRateLimit": 50, "ThrottlingBurstLimit": 100}
 
 
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_de_stage_wacht_op_de_route_die_hij_bij_naam_noemt(naam, test, prod):
+    """RouteSettings noemt de route van de melding; zonder DependsOn faalde de uitrol naar test (17 december 2026)."""
+    api = {"test": test, "prod": prod}[naam]["api"]
+    routes = api.find_resources("AWS::ApiGatewayV2::Route", {"Properties": {"RouteKey": "POST /api/webhooks/mollie"}})
+    (route_id,) = routes
+    (stage,) = api.find_resources("AWS::ApiGatewayV2::Stage").values()
+    assert route_id in stage.get("DependsOn", [])
+
+
 def test_elke_route_gaat_naar_de_juiste_functie(test):
     integraties = test["api"].find_resources("AWS::ApiGatewayV2::Integration")
     for route, handler in {**BESTELROUTES, "POST /api/webhooks/mollie": MELDING}.items():
