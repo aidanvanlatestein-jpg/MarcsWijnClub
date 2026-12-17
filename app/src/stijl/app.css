@@ -955,6 +955,8 @@ main { flex: 1; display: block; }
 .leden-status { grid-area: status; justify-self: end; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; text-align: right; }
 .leden-status.goud { color: var(--gold); }
 .leden-acties { grid-area: acties; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* De link naar Leden bij Afleveren, alleen op de telefoon: minstens 44 px breed (M2). */
+.tekstlink.alleen-smal { min-width: 64px; justify-content: center; }
 .leden-postcode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; }
 .zoek-veld { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); padding: 0 12px; color: var(--muted); }
 .zoek-veld input { flex: 1; min-width: 0; min-height: 48px; background: transparent; border: 0; font-size: 16px; color: var(--ink); }
