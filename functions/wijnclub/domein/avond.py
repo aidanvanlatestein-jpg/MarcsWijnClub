@@ -248,7 +248,7 @@ def beoordeel_wijziging(
             raise AvondFout("ongeldig_moment")
         return Wijziging(velden, None, (TAAK_OPEN, TAAK_SLUIT))
     if huidig == OPEN and "openTot" in velden:
-        if tot <= grens:
+        if not tot or tot <= grens:
             raise AvondFout("ongeldig_moment")
         return Wijziging(velden, None, (TAAK_SLUIT,))
     return Wijziging(velden)
