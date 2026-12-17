@@ -40,6 +40,32 @@
         }
       },
       "additionalProperties": false
+    },
+    "adres": {
+      "description": "Het afleveradres van een lid, alleen voor brengen. De postcode staat als 1234 AB. Alleen het lid zelf en de groep beheer zien het.",
+      "type": "object",
+      "properties": {
+        "straat": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "[0-9]" },
+        "postcode": { "type": "string", "pattern": "^[1-9][0-9]{3} [A-Z]{2}$" },
+        "plaats": { "type": "string", "minLength": 1, "maxLength": 60 }
+      },
+      "required": ["straat", "postcode", "plaats"],
+      "additionalProperties": false
+    },
+    "adresInvoer": {
+      "description": "Een adres zoals de web-app het stuurt: de postcode mag met of zonder spatie en in kleine letters. Leeg (null, {} of drie lege velden) wist het adres.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "straat": { "type": "string", "maxLength": 100 },
+            "postcode": { "type": "string", "maxLength": 10 },
+            "plaats": { "type": "string", "maxLength": 60 }
+          },
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

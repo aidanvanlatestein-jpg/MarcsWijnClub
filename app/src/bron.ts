@@ -3,14 +3,14 @@
 // antwoorden van de voorbeeldbron daaraan (contract.test.ts), pytest de handlers (tests/contract).
 //
 // Een Promise, ook in de voorbeeldbron: de schermen wachten nu al en tonen een fout, net als straks met de API.
-// De API-bron kent nu aanbod, herken en leesEtiket; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
+// De API-bron kent nu aanbod, herken, leesEtiket, het profiel en de leden; de andere methoden volgen per route. Elke aanroep gaat via vraag() in
 // api.ts, met het access-token uit inloggen.ts.
 import type { Bestelling as AppBestelling, LeverSoort, Levering } from './types'
-import { herkenBericht, hoogsteToegestaneBod } from './regels'
-import { maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
+import { herkenBericht, hoogsteToegestaneBod, VOORWAARDEN_VERSIE, type Adres } from './regels'
+import { ALGEMEEN, maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
 import { voorbeeldEtiket } from './voorbeeld'
 import * as server from './voorbeeldserver'
-import { iso, LID, type BiedingStaat, type Fout, type Melding, type ServerStaat } from './voorbeeldserver'
+import { iso, LID, magBestellen, type BiedingStaat, type Fout, type LidStaat, type Melding, type ServerStaat } from './voorbeeldserver'
 
 export type { Fout } from './voorbeeldserver'
 
@@ -139,6 +139,43 @@ const S3_ADRES = /^https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\/$/
 const ONGELDIGE_FOTO: Fout = { fout: 'ongeldig_bestand', bericht: 'Deze foto kan de app niet lezen. Vul zelf in.' }
 const UPLOAD_MISLUKT: Fout = { fout: 'fout', bericht: 'De foto kwam niet aan. Vul zelf in.' }
 
+/** contract/leden.schema.json#/$defs/lid: een lid in de lijst van het beheer, zonder het adres zelf. */
+export interface LidOverzicht {
+  lidId: string
+  naam: string
+  email: string
+  heeftAdres: boolean
+  uitgenodigdOp?: string
+  ingelogd: boolean
+}
+
+/** contract/leden.schema.json#/$defs/uitgenodigd. Niet verstuurd: de mail kon niet weg; Marc kan hem opnieuw sturen. */
+export interface Uitgenodigd extends LidOverzicht {
+  uitnodigingVerstuurd: boolean
+}
+
+/** contract/lid-uitnodiging.schema.json. volwassen: Marc bevestigt dat het lid 18 jaar of ouder is. */
+export interface LidUitnodiging {
+  naam: string
+  email: string
+  volwassen: true
+  adres?: Adres | null
+}
+
+/** contract/profiel.schema.json: het eigen profiel van het lid uit het token, met het adres. */
+export interface Profiel {
+  lidId: string
+  naam: string
+  email: string
+  telefoon?: string
+  adres?: Adres
+  leveringVoorkeur?: LeverSoort
+  volwassenBevestigdOp?: string
+  voorwaardenVersie?: string
+  voorwaardenGeaccepteerdOp?: string
+  magBestellen: boolean
+}
+
 export type { Uitkomst } from './api'
 
 export interface Bron {
@@ -161,6 +198,20 @@ export interface Bron {
    * (POST /api/beheer/uploads), de foto rechtstreeks naar S3 sturen en lezen (POST /api/beheer/etiket).
    */
   leesEtiket(foto: Blob): Promise<Uitkomst<Etiket>>
+  /** GET /api/mijn/profiel: het eigen profiel. Zonder rij in leden: geen_lid. */
+  profiel(): Promise<Uitkomst<Profiel>>
+  /** PUT /api/mijn/profiel met volwassen en de huidige voorwaardenVersie. Nee verandert niets. */
+  bevestigVolwassen(ja: boolean): Promise<Uitkomst<Profiel>>
+  /** GET /api/beheer/leden. Alleen voor de groep beheer. */
+  leden(): Promise<Uitkomst<LidOverzicht[]>>
+  /** POST /api/beheer/leden. */
+  nodigUit(uitnodiging: LidUitnodiging): Promise<Uitkomst<Uitgenodigd>>
+  /** POST /api/beheer/leden/{lidId}/uitnodiging. */
+  nodigOpnieuwUit(lidId: string): Promise<Uitkomst<Uitgenodigd>>
+  /** PUT /api/beheer/leden/{lidId}/adres. null of drie lege velden wist het adres. */
+  zetAdres(lidId: string, adres: Adres | null): Promise<Uitkomst<LidOverzicht>>
+  /** DELETE /api/beheer/leden/{lidId}. Niet terug te draaien. */
+  verwijderLid(lidId: string): Promise<Uitkomst<{ lidId: string }>>
 }
 
 // ---- Van de voorbeeldserver naar het contract ----
@@ -270,6 +321,25 @@ export function naarAanbod(s: ServerStaat): Aanbod {
   })
 }
 
+/** Een lid in de lijst van het beheer, zoals handlers/leden.py het geeft: zonder het adres zelf. */
+export function naarLidOverzicht(l: LidStaat): LidOverzicht {
+  return zonderLeeg({ lidId: l.lidId, naam: l.naam, email: l.email, heeftAdres: !!l.adres, uitgenodigdOp: l.uitgenodigdOp, ingelogd: !!l.eersteLoginOp })
+}
+
+/** Het eigen profiel, zoals handlers/profiel.py het geeft. */
+export function naarProfiel(l: LidStaat): Profiel {
+  return zonderLeeg({
+    lidId: l.lidId, naam: l.naam, email: l.email, telefoon: l.telefoon, adres: l.adres, leveringVoorkeur: l.leveringVoorkeur,
+    volwassenBevestigdOp: l.volwassenBevestigdOp, voorwaardenVersie: l.voorwaardenVersie, voorwaardenGeaccepteerdOp: l.voorwaardenGeaccepteerdOp,
+    magBestellen: magBestellen(l),
+  })
+}
+
+/** De leden op naam, zoals de handler ze geeft. */
+function opNaam(leden: LidStaat[]): LidOverzicht[] {
+  return leden.map(naarLidOverzicht).sort((a, b) => a.naam.toLowerCase().localeCompare(b.naam.toLowerCase()))
+}
+
 // ---- De voorbeeldbron ----
 
 /** Waar de voorbeeldbron de ServerStaat leest en het resultaat terugschrijft: de staat van de app. */
@@ -334,6 +404,31 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
       await wacht(VOORBEELD_LEESTIJD)
       return { ok: true, waarde: voorbeeldEtiketUitkomst() }
     },
+    async profiel() {
+      return uitkomst(server.profiel(winkel.lees(), { lidId: LID, nu: klok() }), naarProfiel)
+    },
+    async bevestigVolwassen(ja) {
+      return uitkomst(
+        server.bevestigVolwassen(winkel.lees(), { lidId: LID, volwassen: ja, voorwaardenVersie: VOORWAARDEN_VERSIE, nu: klok() }),
+        naarProfiel,
+      )
+    },
+    async leden() {
+      return { ok: true, waarde: opNaam(winkel.lees().leden) }
+    },
+    async nodigUit(uitnodiging) {
+      // Er gaat geen mail weg; in het voorbeeld is hij altijd "verstuurd".
+      return uitkomst(server.nodigUit(winkel.lees(), { ...uitnodiging, nu: klok() }), (l) => ({ ...naarLidOverzicht(l), uitnodigingVerstuurd: true }))
+    },
+    async nodigOpnieuwUit(lidId) {
+      return uitkomst(server.nodigOpnieuwUit(winkel.lees(), { lidId, nu: klok() }), (l) => ({ ...naarLidOverzicht(l), uitnodigingVerstuurd: true }))
+    },
+    async zetAdres(lidId, adres) {
+      return uitkomst(server.zetAdres(winkel.lees(), { lidId, adres }), naarLidOverzicht)
+    },
+    async verwijderLid(lidId) {
+      return uitkomst(server.verwijderLid(winkel.lees(), { lidId }), (a) => a)
+    },
   }
 }
 
@@ -390,6 +485,13 @@ export function nietGekoppeldeBron(): Bron {
     mijnBestellingen: () => Promise.reject(new Error(fout.bericht)),
     herken: nee,
     leesEtiket: nee,
+    profiel: nee,
+    bevestigVolwassen: nee,
+    leden: nee,
+    nodigUit: nee,
+    nodigOpnieuwUit: nee,
+    zetAdres: nee,
+    verwijderLid: nee,
   }
 }
 
@@ -445,6 +547,18 @@ export function maakApiBron({ api, sessie, token, doeFetch }: ApiOpties): Bron {
       // 3. Lezen.
       return vraag<Etiket>('/beheer/etiket', { method: 'POST', inhoud: { uploadId } })
     },
+    profiel: () => vraag<Profiel>('/mijn/profiel'),
+    bevestigVolwassen: (ja) =>
+      vraag<Profiel>('/mijn/profiel', { method: 'PUT', inhoud: ja ? { volwassen: true, voorwaardenVersie: VOORWAARDEN_VERSIE } : { volwassen: false } }),
+    async leden() {
+      const uit = await vraag<{ leden: LidOverzicht[] }>('/beheer/leden')
+      if (!uit.ok) return uit
+      return Array.isArray(uit.waarde.leden) ? { ok: true, waarde: uit.waarde.leden } : { ok: false, fout: ALGEMEEN }
+    },
+    nodigUit: (uitnodiging) => vraag<Uitgenodigd>('/beheer/leden', { method: 'POST', inhoud: uitnodiging }),
+    nodigOpnieuwUit: (lidId) => vraag<Uitgenodigd>(`/beheer/leden/${encodeURIComponent(lidId)}/uitnodiging`, { method: 'POST' }),
+    zetAdres: (lidId, adres) => vraag<LidOverzicht>(`/beheer/leden/${encodeURIComponent(lidId)}/adres`, { method: 'PUT', inhoud: { adres } }),
+    verwijderLid: (lidId) => vraag<{ lidId: string }>(`/beheer/leden/${encodeURIComponent(lidId)}`, { method: 'DELETE' }),
   }
 }
 
@@ -481,6 +595,13 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     mijnBestellingen: async () => (await gekozen).mijnBestellingen(),
     herken: async (bericht) => (await gekozen).herken(bericht),
     leesEtiket: async (foto) => (await gekozen).leesEtiket(foto),
+    profiel: async () => (await gekozen).profiel(),
+    bevestigVolwassen: async (ja) => (await gekozen).bevestigVolwassen(ja),
+    leden: async () => (await gekozen).leden(),
+    nodigUit: async (uitnodiging) => (await gekozen).nodigUit(uitnodiging),
+    nodigOpnieuwUit: async (lidId) => (await gekozen).nodigOpnieuwUit(lidId),
+    zetAdres: async (lidId, adres) => (await gekozen).zetAdres(lidId, adres),
+    verwijderLid: async (lidId) => (await gekozen).verwijderLid(lidId),
   }
 }
 
@@ -530,6 +651,11 @@ const KOP: Partial<Record<Fout['fout'], string>> = {
   niet_gevonden: 'Niet gevonden',
   niet_ingelogd: 'Log opnieuw in',
   geen_toegang: 'Geen toegang',
+  al_lid: 'Al lid',
+  ongeldig_lid: 'Uitnodigen lukte niet',
+  ongeldig_adres: 'Adres klopt niet',
+  lid_is_beheer: 'Kan niet',
+  geen_lid: 'Geen lid',
 }
 
 /** De melding bij een fout van de bron, in de je-vorm. */

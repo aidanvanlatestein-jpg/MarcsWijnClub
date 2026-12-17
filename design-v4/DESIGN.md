@@ -126,8 +126,10 @@ Aidan besloot op 20 november 2026 om V4 te volgen. Het plan en de bouwspecificat
 - **Namen en adressen.** Het prototype gebruikt verzonnen leden (`Lid 1`, `Voorbeeldstraat 1`), geen namen zoals in de schermen. Zo staat het in CLAUDE.md.
 - **Marcs woorden.** Teksten in Marcs stem zijn in het prototype als voorbeeld gemarkeerd. In de beelden van V4 staan ze zonder dat label, bijvoorbeeld op 06 en 11 en bij "Ik houd je flessen 15 minuten vast": ook dat zijn voorbeeldteksten, geen woorden van Marc. V5 toont het label wel.
 - **Camera.** De sluiter opent de camera van de telefoon zelf (`capture="environment"`), niet een zoeker in de app zoals scherm 15 tekent; het beeld achter het kader is een voorbeeldfoto. De foto blijft op het toestel en de herkenning is een eenvoudige regel. Zonder camera kan het prototype verder met "Gebruik de voorbeeldfoto". In de echte app leest een taalmodel het etiket en het bericht.
-- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom een menu bovenaan: De avond, Voorraad, Plannen, Afleveren. Vanaf 900 px breed is dat menu een zijmenu; zie "Breed scherm, alleen beheer".
+- **Navigatie in het beheer.** V4 tekent geen weg tussen de beheerschermen. Het prototype heeft daarom een menu bovenaan: De avond, Voorraad, Plannen, Afleveren, en breed ook Leden. Vanaf 900 px breed is dat menu een zijmenu; zie "Breed scherm, alleen beheer".
 - **Beheer op een breed scherm.** V4 tekent alleen frames van 390 px. De brede indeling van het beheer staat in tekst in het hoofdstuk hieronder; er zijn geen frames van.
+- **Leden.** V4 tekent geen ledenscherm voor het beheer. Het prototype volgt Afleveren: een tabel met per lid naam en e-mail, adres bekend of niet, ingelogd of "Nog niet ingelogd" in goud, en de knoppen Opnieuw, Adres en Verwijder. Op de telefoon een kaart per lid; breed kolommen. Uitnodigen gaat in een paneel met naam, e-mail, het verplichte vinkje "18 jaar of ouder" (het vinkje van scherm 07) en een adres dat leeg mag. Verwijderen vraagt eerst bevestiging in een paneel, zoals het sluiten van de avond. Op de telefoon past een vijfde ingang niet in het menu; daar opent Leden met een link bij Afleveren, naast "+ Bestelling namens een lid".
+- **Nee bij 18 jaar of ouder.** In de stijl van scherm 03: onder de vraag "Dan kan ik je helaas geen wijn verkopen" in goud en "Je kunt niet bestellen en niet bieden", en Nee wordt Log uit. Wie geen lid (meer) is, ziet op dezelfde plek "Geen lid." met uitloggen.
 - **Nieuwe fles.** Na het nakijken staat de fles als kaart in de voorraad, zonder prijs of aantal. Lijst of veiling, prijs en aantal kiest Marc als hij de kaart op een avond zet, in een paneel. V4 vraagt ze meteen (17 en 18).
 
 ## Breed scherm, alleen beheer
@@ -137,7 +139,7 @@ Vastgelegd op 17 december 2026, uit bouwplan 21 (onderwerp 21 op de [roadmap](..
 - **Wie.** Alleen het beheer (`#/beheer…`), vanaf een breedte van **900 px**. Leden zien op elk scherm de kolom van 430 px, gecentreerd op zwart, ook op een laptop. Op de telefoon verandert niets.
 - **Eén opmaak.** Elk scherm heeft één opmaak; de brede indeling is alleen CSS, binnen `@media (min-width: 900px)` onder `.app.beheer` (`app/src/stijl/app.css`, "Beheer, breed"). Er komen geen kleuren, letters of vormen bij.
 - **Schil.** Een zijmenu van 220 px links en een werkvlak rechts, samen hoogstens 1200 px, gecentreerd op zwart. Tussen menu en werkvlak loopt de stippellijn. Het werkvlak houdt de marge van 20 px. De gouden voorbeeldbalk en de live-balk lopen over de volle breedte.
-- **Zijmenu.** Bovenaan het woordmerk met BEHEER, daaronder De avond, Voorraad, Plannen en Afleveren onder elkaar, 17 px in hoofdletters, `--muted`. Het huidige scherm is goud met een gouden streep van 2 px links (`aria-current="page"`). Het menu blijft staan bij scrollen. De kop met het woordmerk verdwijnt dan uit het werkvlak. Ook Nieuwe fles en Namens een lid tonen het menu, met Voorraad en Afleveren als huidig; op de telefoon hebben die twee geen menu.
+- **Zijmenu.** Bovenaan het woordmerk met BEHEER, daaronder De avond, Voorraad, Plannen, Afleveren en Leden onder elkaar, 17 px in hoofdletters, `--muted`. Het huidige scherm is goud met een gouden streep van 2 px links (`aria-current="page"`). Het menu blijft staan bij scrollen. De kop met het woordmerk verdwijnt dan uit het werkvlak. Ook Nieuwe fles en Namens een lid tonen het menu, met Voorraad en Afleveren als huidig; op de telefoon hebben die twee geen menu.
 - **Onderkant.** Plakt onderaan binnen het werkvlak, rechts. De hoofdknop is hoogstens 360 px breed.
 - **Letters.** Koppen die op de telefoon met `vw` meeschalen, hebben breed een vaste maat in px.
 - **Tikvlakken.** Ook breed minstens 44 px: een laptop kan een aanraakscherm hebben.
@@ -152,6 +154,7 @@ Vastgelegd op 17 december 2026, uit bouwplan 21 (onderwerp 21 op de [roadmap](..
 | Nieuwe fles, nakijken | De foto boven het papier | Links de foto, rechts het papier met de velden, je tekst en Erbij en Drinken |
 | Nieuwe fles, klaar | Onder elkaar | KLAAR. links, de tekst en de kaart rechts ernaast |
 | Afleveren | Kaarten | Rijen met kolommen onder een kopregel: lid, adres of tijdvak, wijnen, bedrag, status, actie. Vanaf 1100 px staat "Laat weten: ik ben onderweg" rechts boven, naast de kop; daaronder rechts onderin |
+| Leden | Een kaart per lid | Rijen met kolommen onder een kopregel: lid, adres, ingelogd, actie |
 | Namens een lid | Drie stappen onder elkaar | De stappen links, de bon die meegroeit rechts, de knop rechts onderin |
 | Paneel | Schuift van onderaf op | Een venster in het midden van hoogstens 520 px, zonder beweging. Het biedpaneel: hoogstens 720 px breed en 80% van de hoogte. Dit geldt ook op een ledenscherm |
 
@@ -162,7 +165,8 @@ Vastgelegd op 17 december 2026, uit bouwplan 21 (onderwerp 21 op de [roadmap](..
 - Betaling mislukt, en een bon die vervallen is. Het prototype gebruikt de stijl van scherm 10: "NIET BETAALD." en "VERVALLEN."
 - AFGELOPEN. voor wie de veiling niet won
 - Een gewonnen fles na het betalen: brengen of halen kiezen
-- Nee bij 18 jaar of ouder
+- Nee bij 18 jaar of ouder (het prototype volgt scherm 03, zie hierboven)
+- Het ledenscherm van het beheer (het prototype volgt Afleveren, zie hierboven)
 - Bestelling namens een lid, in de stijl van V4
 - Het beheer op een breed scherm: alleen in tekst, zie hierboven
 - De voorraad, en een avond plannen: datum, tijden, de momenten van brengen en halen, de aankondiging, wijnen uit de voorraad en hun volgorde. Het prototype heeft een eigen invulling; V5 tekent ze als schermen 51 en 51b

@@ -9,6 +9,7 @@ from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_s3_deployment as s3deploy
+from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from .config import Omgeving
@@ -162,3 +163,11 @@ class WebStack(Stack):
         )
 
         CfnOutput(self, "Adres", value="https://{}".format(self.distributie.distribution_domain_name))
+        # Het adres van de site voor functies die het in een link zetten, zoals de uitnodiging van een lid. Geen geheim.
+        ssm.StringParameter(
+            self,
+            "SiteAdres",
+            parameter_name=omgeving.site_adres_parameter,
+            string_value="https://{}".format(self.distributie.distribution_domain_name),
+            description="Het adres van de web-app van de wijnclub",
+        )

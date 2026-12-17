@@ -16,7 +16,7 @@ from test_uitkomsten import naar_de_bon_met
 # Elk beheerscherm met een brede indeling (design-v4/DESIGN.md, "Breed scherm, alleen beheer").
 SCHERMEN = [
     "#/beheer", "#/beheer/nieuw", "#/beheer/afleveren", "#/beheer/namens",
-    "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48",
+    "#/beheer/voorraad", "#/beheer/plannen", "#/beheer/plannen/lijst-48", "#/beheer/leden",
 ]
 
 MENU = [
@@ -24,6 +24,7 @@ MENU = [
     ("Voorraad", r"#/beheer/voorraad$"),
     ("Plannen", r"#/beheer/plannen$"),
     ("Afleveren", r"#/beheer/afleveren$"),
+    ("Leden", r"#/beheer/leden$"),
 ]
 
 
@@ -62,7 +63,7 @@ def test_elk_beheerscherm(laptop, scherm):
     # Een zijmenu: links, smal, en de links staan onder elkaar.
     assert m["x"] < 300 and m["width"] <= 230, m
     links = menu.get_by_role("link")
-    expect(links).to_have_count(4)
+    expect(links).to_have_count(5)
     assert vak(links.nth(0))["y"] < vak(links.nth(1))["y"]
     werkvlak = vak(laptop.locator("main"))
     assert werkvlak["width"] > 430, werkvlak
@@ -73,7 +74,7 @@ def test_elk_beheerscherm(laptop, scherm):
 
 
 def test_menu_brengt_je_overal(laptop):
-    """Het zijmenu brengt je naar elk van de vier schermen; het huidige heeft aria-current. Ook met het toetsenbord."""
+    """Het zijmenu brengt je naar elk van de vijf schermen; het huidige heeft aria-current. Ook met het toetsenbord."""
     laptop.goto(laptop.adres + "/#/beheer/voorraad")
     for woord, adres in MENU:
         zijmenu(laptop).get_by_role("link", name=woord).click()
@@ -198,3 +199,24 @@ def test_ledenscherm_blijft_een_kolom(laptop):
     laptop.goto(laptop.adres + "/#/")
     assert vak(laptop.locator(".app"))["width"] <= 430
     expect(zijmenu(laptop)).to_have_count(0)
+
+
+def test_leden_als_tabel(laptop):
+    """Breed staan de leden in een tabel met kolommen op één regel per lid; de link onder Afleveren is er niet."""
+    laptop.goto(laptop.adres + "/#/beheer/leden")
+    tabel = laptop.get_by_role("table", name="Leden")
+    expect(tabel.get_by_role("columnheader")).to_have_count(4)
+    expect(tabel.get_by_role("columnheader").first).to_be_visible()
+    rij = tabel.get_by_role("row").filter(has_text="Lid 2")
+    cellen = rij.get_by_role("cell")
+    expect(cellen).to_have_count(4)
+    hoogtes = {round(vak(cellen.nth(i))["y"] + vak(cellen.nth(i))["height"] / 2) for i in range(4)}
+    assert max(hoogtes) - min(hoogtes) < 12, hoogtes
+    # Verwijderen met de muis, met de bevestiging in een venster in het midden.
+    rij.get_by_role("button", name="Verwijder Lid 2").click()
+    blad = laptop.get_by_role("dialog")
+    expect(blad).to_contain_text("Dit kun je niet terugdraaien.")
+    blad.get_by_role("button", name="Verwijder Lid 2").click()
+    expect(rij).to_have_count(0)
+    laptop.goto(laptop.adres + "/#/beheer/afleveren")
+    expect(laptop.locator("main").get_by_role("link", name="Leden")).to_be_hidden()

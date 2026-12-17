@@ -11,24 +11,26 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
-import type { Etiket, HerkendBericht } from '../bron'
+import type { Etiket, HerkendBericht, LidOverzicht } from '../bron'
 import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
-import type { BeheerTab, Ga } from '../route'
-import { avondLoopt, gesorteerd, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
+import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
+import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
 import { KENMERKEN } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Volheid, Wijn, Wijnkaart } from '../types'
-import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLeden, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
+import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
+import { Leden } from './Leden'
 import { Plannen } from './Plannen'
 import { Voorraad } from './Voorraad'
 
-function lid(lidId: string) {
-  return voorbeeldLeden.find((l) => l.lidId === lidId)
+/** Een lid uit de tabel leden van de voorbeeldserver (verzonnen leden), met het adres voor afleveren. */
+function lid(staat: Staat, lidId: string) {
+  return staat.leden.find((l) => l.lidId === lidId)
 }
 
-function lidNaam(lidId: string): string {
-  return lid(lidId)?.naam ?? lidId
+function lidNaam(staat: Staat, lidId: string): string {
+  return lid(staat, lidId)?.naam ?? lidId
 }
 
 /**
@@ -41,6 +43,7 @@ export function Beheer({ ga, tab, lijstId }: { ga: Ga; tab: BeheerTab; lijstId?:
   if (tab === 'afleveren') return <Afleveren ga={ga} />
   if (tab === 'voorraad') return <Voorraad ga={ga} />
   if (tab === 'plannen') return <Plannen ga={ga} lijstId={lijstId} />
+  if (tab === 'leden') return <Leden ga={ga} />
   return <BeheerLive ga={ga} />
 }
 
@@ -650,15 +653,21 @@ function Afleveren({ ga }: { ga: Ga }) {
                     staat={staat}
                     bestelling={b}
                     onKlaar={(ja) => dispatch({ type: 'afgeleverd', bestellingId: b.bestellingId, ja, nu: nuUtc() })}
-                    onBetaallink={() => melding('Betaallink gestuurd', `${lidNaam(b.lidId)} krijgt een link om ${euro(b.totaal)} te betalen, vóór ${weekdag(b.betaalVoor)} ${tijd(b.betaalVoor)}.`)}
+                    onBetaallink={() => melding('Betaallink gestuurd', `${lidNaam(staat, b.lidId)} krijgt een link om ${euro(b.totaal)} te betalen, vóór ${weekdag(b.betaalVoor)} ${tijd(b.betaalVoor)}.`)}
                   />
                 ))}
               </div>
             </div>
           )}
-          <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start', marginTop: 12 }} disabled={lijst.status !== 'open'} onClick={() => ga({ scherm: 'namens' })}>
-            + Bestelling namens een lid
-          </button>
+          <div className="knoppen-rij" style={{ marginTop: 12 }}>
+            <button type="button" className="tekstlink zonder-lijn" disabled={lijst.status !== 'open'} onClick={() => ga({ scherm: 'namens' })}>
+              + Bestelling namens een lid
+            </button>
+            {/* Op de telefoon staat Leden niet in het menu; breed wel. */}
+            <a className="tekstlink zonder-lijn alleen-smal" href={routeAdres({ scherm: 'beheer', tab: 'leden' })} onClick={(e) => { e.preventDefault(); ga({ scherm: 'beheer', tab: 'leden' }) }}>
+              Leden
+            </a>
+          </div>
           {lijst.status !== 'open' && <p className="tekst klein gedempt">Namens een lid bestellen kan alleen zolang de avond open is.</p>}
         </section>
         <div style={{ height: 16 }} />
@@ -686,7 +695,7 @@ function Afleveren({ ga }: { ga: Ga }) {
 const AFLEVER_KOLOMMEN = ['Lid', 'Adres of tijdvak', 'Wijnen', 'Bedrag', 'Status', 'Actie']
 
 function AfleverRij({ staat, bestelling: b, onKlaar, onBetaallink }: { staat: Staat; bestelling: Bestelling; onKlaar: (ja: boolean) => void; onBetaallink: () => void }) {
-  const l = lid(b.lidId)
+  const l = lid(staat, b.lidId)
   const moment = staat.lijst.levering
   const betaald = b.status === 'betaald'
   const delen: string[] = []
@@ -731,7 +740,20 @@ function AfleverRij({ staat, bestelling: b, onKlaar, onBetaallink }: { staat: St
 export function Namens({ ga }: { ga: Ga }) {
   const [staat, dispatch] = useStaat()
   const { lijst } = staat
-  const leden = voorbeeldLeden.slice(1)
+  const bron = useBron()
+  // Met de API de leden uit GET /api/beheer/leden; in het voorbeeld de verzonnen leden, zonder het ingelogde lid.
+  const [leden, setLeden] = useState<LidOverzicht[]>([])
+  useEffect(() => {
+    let weg = false
+    void bron.leden().then((uit) => {
+      if (!weg && uit.ok) setLeden(uit.waarde.filter((l) => l.lidId !== LID))
+    })
+    return () => {
+      weg = true
+    }
+  }, [bron])
+  const naamVan = (id: string) => leden.find((l) => l.lidId === id)?.naam ?? lidNaam(staat, id)
+  const heeftAdres = (id: string) => leden.find((l) => l.lidId === id)?.heeftAdres ?? !!lid(staat, id)?.adres
   const momenten = levermomenten(staat)
   const [lidId, setLidId] = useState<string | null>(null)
   const [letters, setLetters] = useState('')
@@ -754,14 +776,14 @@ export function Namens({ ga }: { ga: Ga }) {
     if (lijst.status !== 'open') return setFout('De avond is gesloten.')
     if (!lidId) return setFout('Kies het lid.')
     if (!levering) return setFout('Kies brengen of halen.')
-    if (levering === 'brengen' && !lid(lidId)?.adres) return setFout(`${lidNaam(lidId)} heeft geen adres. Kies halen.`)
+    if (levering === 'brengen' && !heeftAdres(lidId)) return setFout(`${naamVan(lidId)} heeft geen adres. Kies halen.`)
     if (regels.length === 0) return setFout('Schrijf welke wijnen, zoals G2 H1.')
     if (probleem) return setFout(probleem)
     dispatch({
       type: 'bestel', lidId, door: 'beheer', levering, nu: nuUtc(),
       regels: regels.map((r) => ({ wijnId: r.wijn!.wijnId, aantal: r.aantal })),
     })
-    dispatch({ type: 'melding', melding: { kop: `Bestelling voor ${lidNaam(lidId)}`, tekst: 'Het lid krijgt een betaallink en heeft 48 uur om te betalen.' } })
+    dispatch({ type: 'melding', melding: { kop: `Bestelling voor ${naamVan(lidId)}`, tekst: 'Het lid krijgt een betaallink en heeft 48 uur om te betalen.' } })
     ga({ scherm: 'beheer', tab: 'afleveren' })
   }
 
@@ -810,7 +832,7 @@ export function Namens({ ga }: { ga: Ga }) {
             onKies={(id) => setLevering(id as LeverSoort)}
             opties={momenten.map((m) => ({ id: m.soort, woord: LEVER_WOORD[m.soort], zin: m.wanneer }))}
           />
-          {levering === 'brengen' && lidId && <p className="tekst klein gedempt">{adresRegel(lid(lidId)?.adres) || `${lidNaam(lidId)} heeft geen adres.`}</p>}
+          {levering === 'brengen' && lidId && <p className="tekst klein gedempt">{adresRegel(lid(staat, lidId)?.adres) || (heeftAdres(lidId) ? `Naar het adres van ${naamVan(lidId)}.` : `${naamVan(lidId)} heeft geen adres.`)}</p>}
           <p className="uitleg-voorbeeld">Het lid krijgt een betaallink en heeft 48 uur om te betalen.</p>
         </Stap>
         <div style={{ height: 24 }} />
@@ -818,7 +840,7 @@ export function Namens({ ga }: { ga: Ga }) {
       <div className="onderkant">
         <div className="hoofdknop-zone">
           {fout && <p className="fout" role="alert" style={{ marginBottom: 10 }}>{fout}</p>}
-          <Hoofdknop onClick={bestel}>Bestel{lidId ? ` voor ${lidNaam(lidId)}` : ''}</Hoofdknop>
+          <Hoofdknop onClick={bestel}>Bestel{lidId ? ` voor ${naamVan(lidId)}` : ''}</Hoofdknop>
         </div>
       </div>
     </>

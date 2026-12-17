@@ -503,7 +503,7 @@ function laad(): Staat {
     const ruw = window.sessionStorage.getItem(OPSLAG)
     if (ruw) {
       const s = JSON.parse(ruw) as Staat
-      if (s && s.versie === 4 && s.lijst && Array.isArray(s.bestellingen) && Array.isArray(s.feed) && Array.isArray(s.voorraad) && Array.isArray(s.concepten)) {
+      if (s && s.versie === 4 && s.lijst && Array.isArray(s.bestellingen) && Array.isArray(s.feed) && Array.isArray(s.voorraad) && Array.isArray(s.concepten) && Array.isArray(s.leden)) {
         return houdVeilingGaande({
           ...s,
           melding: null,
@@ -660,7 +660,11 @@ export function useKoppeling(): Koppeling {
   return useContext(KoppelingContext)
 }
 
-/** Tot het profiel er is (bouwplan leden-en-profiel), onthoudt de app de stap 18 of ouder per toestel. */
+/**
+ * Met de vlag aan: het profiel zegt dat het lid 18 jaar of ouder bevestigde met de huidige voorwaarden. Het profiel
+ * (GET /api/mijn/profiel) beslist; dit onthoudt alleen die uitkomst op dit toestel, zodat de app bij het openen met een
+ * refresh-token meteen naar binnen gaat. Na uitloggen weg.
+ */
 const ACHTTIEN = 'wijnclub-achttien'
 
 export function weetAchttien(): boolean {
@@ -675,13 +679,21 @@ export function onthoudAchttien() {
   try {
     window.localStorage.setItem(ACHTTIEN, 'ja')
   } catch {
-    // Geen opslag: dan vraagt de app het de volgende keer opnieuw.
+    // Geen opslag: dan vraagt de app het profiel de volgende keer opnieuw.
+  }
+}
+
+export function vergeetAchttien() {
+  try {
+    window.localStorage.removeItem(ACHTTIEN)
+  } catch {
+    // Geen opslag: dan stond er ook niets.
   }
 }
 
 /**
- * Is het lid binnen? Nagebootst: staat.ingelogd. Met de vlag aan: met een token van Cognito, en na de stap 18 of
- * ouder op dit toestel.
+ * Is het lid binnen? Nagebootst: staat.ingelogd. Met de vlag aan: met een token van Cognito, en als het profiel de
+ * stap 18 of ouder bevestigd had op dit toestel.
  */
 export function isBinnen(koppeling: Koppeling, staat: Staat): boolean {
   return koppeling.soort === 'api' ? koppeling.ingelogd && weetAchttien() : staat.ingelogd

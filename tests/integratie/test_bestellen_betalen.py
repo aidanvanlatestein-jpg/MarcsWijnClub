@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 import boto3
 import pytest
 
-from wijnclub import betaling, mollie, opslag
+from wijnclub import gebruikers, mollie, opslag
 from wijnclub.domein import tijd
 from wijnclub.handlers import beheer_lijsten, bestellen, bestellingen, betalen, mollie_melding, verlopen
 
@@ -79,7 +79,8 @@ def avond(tabellen, zet, klok, nep, monkeypatch):
     boto3.client("ssm", region_name="eu-west-1").put_parameter(Name="/wijnclub/test/site-adres", Value=SITE, Type="String")
     monkeypatch.setenv("SITE_ADRES_PARAMETER", "/wijnclub/test/site-adres")
     monkeypatch.setenv("API_DOMEIN", "abc123.execute-api.eu-west-1.amazonaws.com")
-    monkeypatch.setattr(betaling, "_site", None)
+    monkeypatch.setattr(gebruikers, "_site_adres", None)
+    monkeypatch.setattr(gebruikers, "_ssm", None)
     zet("lijsten", {"lijstId": "l-1", "status": "open", "titel": "Week 51", "openVan": "2026-12-15T18:30:00Z",
                     "openTot": "2026-12-15T21:00:00Z", "levering": LEVERING})
     zet("wijnen", {"wijnId": "w-a", "lijstId": "l-1", "soort": "vast", "naam": "Verdejo 2024", "korteNaam": "Verdejo", "prijs": 975,

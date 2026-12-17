@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/lid-verwijderd.schema.json",
+  "title": "Antwoord 200 van DELETE /api/beheer/leden/{lidId}",
+  "description": "Het lid is weg: eerst de toegang in Cognito, dan de rij in leden en de rijen in weergaven en tikken. Bestellingen en biedingen blijven staan. Iemand in de groep beheer geeft 409 met lid_is_beheer.",
+  "type": "object",
+  "properties": {
+    "lidId": {
+      "$ref": "gedeeld.schema.json#/$defs/tekst"
+    }
+  },
+  "required": [
+    "lidId"
+  ],
+  "additionalProperties": false
+}

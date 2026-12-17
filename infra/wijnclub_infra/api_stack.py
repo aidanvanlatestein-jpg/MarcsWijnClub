@@ -141,8 +141,79 @@ class ApiStack(Stack):
             integration=HttpLambdaIntegration("EtiketIntegratie", etiket),
         )
 
+        self._leden(omgeving, tabellen, user_pool)
         self._avond(omgeving, tabellen)
         self._bestellen(omgeving, tabellen, stage)
+
+    def _leden(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table], user_pool: cognito.UserPool) -> None:
+        """Leden uitnodigen, bijhouden en verwijderen (functie Leden), en het eigen profiel (functie Profiel).
+
+        Leden mag in Cognito alleen vier admin-acties, op alleen deze gebruikerspool, en in SES alleen SendEmail vanaf
+        het afzenderadres. Profiel mag alleen lezen en schrijven in `leden`: geen Cognito, geen SES.
+        """
+        functie = self._functie(
+            "Leden",
+            "wijnclub.handlers.leden.handler",
+            {
+                "TABEL_LEDEN": tabellen["leden"].table_name,
+                "USER_POOL_ID": user_pool.user_pool_id,
+                "AFZENDER_EMAIL": omgeving.afzender_email,
+                "SITE_ADRES_PARAMETER": omgeving.site_adres_parameter,
+            },
+        )
+        # Het adres van de site voor de link in de mail: alleen lezen, alleen deze ene parameter (webstack).
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameter"],
+                resources=["arn:{}:ssm:{}:{}:parameter{}".format(
+                    self.partition, self.region, self.account, omgeving.site_adres_parameter
+                )],
+            )
+        )
+        tabellen["leden"].grant(
+            functie, "dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"
+        )
+        # Verwijderen in weergaven en tikken komt erbij als die tabellen er zijn (bouwspecificatie, hoofdstuk 2).
+        for naam in ("weergaven", "tikken"):
+            if naam in tabellen:
+                functie.add_environment("TABEL_{}".format(naam.upper()), tabellen[naam].table_name)
+                tabellen[naam].grant(functie, "dynamodb:Scan", "dynamodb:DeleteItem", "dynamodb:DescribeTable")
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "cognito-idp:AdminCreateUser",
+                    "cognito-idp:AdminDeleteUser",
+                    "cognito-idp:AdminUserGlobalSignOut",
+                    "cognito-idp:AdminListGroupsForUser",
+                ],
+                resources=[user_pool.user_pool_arn],
+            )
+        )
+        # SendEmail toetst SES aan elke identiteit in de mail; in de proefomgeving ook aan die van de ontvanger.
+        # Daarom alle identiteiten van dit account in deze regio, maar alleen vanaf het afzenderadres.
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=["arn:{}:ses:{}:{}:identity/*".format(self.partition, self.region, self.account)],
+                conditions={"StringEquals": {"ses:FromAddress": omgeving.afzender_email}},
+            )
+        )
+        integratie = HttpLambdaIntegration("LedenIntegratie", functie)
+        for pad, methoden in (
+            ("/api/beheer/leden", [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST]),
+            ("/api/beheer/leden/{lidId}", [apigwv2.HttpMethod.DELETE]),
+            ("/api/beheer/leden/{lidId}/adres", [apigwv2.HttpMethod.PUT]),
+            ("/api/beheer/leden/{lidId}/uitnodiging", [apigwv2.HttpMethod.POST]),
+        ):
+            self.api.add_routes(path=pad, methods=methoden, integration=integratie)
+
+        profiel = self._functie("Profiel", "wijnclub.handlers.profiel.handler", {"TABEL_LEDEN": tabellen["leden"].table_name})
+        tabellen["leden"].grant(profiel, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        self.api.add_routes(
+            path="/api/mijn/profiel",
+            methods=[apigwv2.HttpMethod.GET, apigwv2.HttpMethod.PUT],
+            integration=HttpLambdaIntegration("ProfielIntegratie", profiel),
+        )
 
     def _avond(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table]) -> None:
         """De avond in beheer, en de taken die hem openen en sluiten. Zie het bouwplan voor de avond, deel 1.
@@ -231,8 +302,9 @@ class ApiStack(Stack):
     def _bestellen(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table], stage: apigwv2.HttpStage) -> None:
         """Bestellen en betalen, de melding van Mollie en de taak voor verlopen. Zie het bouwplan voor de avond, deel 2.
 
-        Alleen de vier functies die Mollie aanroepen, mogen het geheim lezen en de SSM-parameter met het adres van de
-        site; beide op naam. Elke functie krijgt alleen de acties die hij uitvoert, op alleen zijn eigen tabellen.
+        Alleen de vier functies die Mollie aanroepen, mogen het geheim lezen; alleen de twee die een betaling starten
+        (bestellen en betalen) ook de SSM-parameter met het adres van de site. Beide op naam.
+        Elke functie krijgt alleen de acties die hij uitvoert, op alleen zijn eigen tabellen.
         """
         geheim = secretsmanager.Secret.from_secret_name_v2(self, "MollieGeheim", omgeving.mollie_geheim)
         parameter = "arn:{}:ssm:{}:{}:parameter{}".format(self.partition, self.region, self.account, omgeving.site_adres_parameter)
@@ -240,20 +312,22 @@ class ApiStack(Stack):
         def naam(*tabelnamen: str) -> Dict[str, str]:
             return {"TABEL_{}".format(t.upper()): tabellen[t].table_name for t in tabelnamen}
 
-        def met_mollie(functie: lambda_.Function) -> None:
+        def met_mollie(functie: lambda_.Function, *, start: bool = False) -> None:
             geheim.grant_read(functie)
-            functie.add_to_role_policy(iam.PolicyStatement(actions=["ssm:GetParameter"], resources=[parameter]))
+            if start:
+                functie.add_to_role_policy(iam.PolicyStatement(actions=["ssm:GetParameter"], resources=[parameter]))
 
-        mollie_variabelen = {
-            "MOLLIE_GEHEIM": omgeving.mollie_geheim,
-            "OMGEVING": omgeving.naam,
+        mollie_variabelen = {"MOLLIE_GEHEIM": omgeving.mollie_geheim, "OMGEVING": omgeving.naam}
+        # Wie een betaling start, kent ook het adres van de site (redirectUrl) en van de API (webhookUrl).
+        start_variabelen = {
+            **mollie_variabelen,
             "SITE_ADRES_PARAMETER": omgeving.site_adres_parameter,
             "API_DOMEIN": self.domein,
         }
         betaal_tabellen = ("lijsten", "wijnen", "bestellingen", "betalingen", "feed", "tijdlijn")
 
         bestellen = self._functie(
-            "Bestellen", "wijnclub.handlers.bestellen.handler", {**naam("leden", *betaal_tabellen), **mollie_variabelen}
+            "Bestellen", "wijnclub.handlers.bestellen.handler", {**naam("leden", *betaal_tabellen), **start_variabelen}
         )
         tabellen["leden"].grant(bestellen, "dynamodb:GetItem", "dynamodb:UpdateItem")
         tabellen["lijsten"].grant(bestellen, "dynamodb:Query", "dynamodb:ConditionCheckItem")
@@ -262,15 +336,15 @@ class ApiStack(Stack):
         tabellen["betalingen"].grant(bestellen, "dynamodb:PutItem")
         tabellen["feed"].grant(bestellen, "dynamodb:PutItem")
         tabellen["tijdlijn"].grant(bestellen, "dynamodb:PutItem")
-        met_mollie(bestellen)
+        met_mollie(bestellen, start=True)
 
         betalen = self._functie(
-            "Betalen", "wijnclub.handlers.betalen.handler", {**naam("bestellingen", "betalingen", "tijdlijn"), **mollie_variabelen}
+            "Betalen", "wijnclub.handlers.betalen.handler", {**naam("bestellingen", "betalingen", "tijdlijn"), **start_variabelen}
         )
         tabellen["bestellingen"].grant(betalen, "dynamodb:GetItem", "dynamodb:UpdateItem")
         tabellen["betalingen"].grant(betalen, "dynamodb:PutItem")
         tabellen["tijdlijn"].grant(betalen, "dynamodb:PutItem")
-        met_mollie(betalen)
+        met_mollie(betalen, start=True)
 
         # De melding: haalt de status op bij Mollie en zet de bestelling op betaald, met de feed.
         melding = self._functie(

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/profiel.schema.json",
+  "title": "Antwoord 200 van GET en PUT /api/mijn/profiel",
+  "description": "Het eigen profiel van het lid uit het token, met het adres. Zonder rij in leden: 403 met geen_lid. magBestellen is true als het lid 18 jaar of ouder bevestigde met de huidige voorwaardenVersie.",
+  "type": "object",
+  "properties": {
+    "lidId": {
+      "$ref": "gedeeld.schema.json#/$defs/tekst"
+    },
+    "naam": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "telefoon": {
+      "type": "string"
+    },
+    "adres": {
+      "$ref": "gedeeld.schema.json#/$defs/adres"
+    },
+    "leveringVoorkeur": {
+      "$ref": "gedeeld.schema.json#/$defs/leverSoort"
+    },
+    "volwassenBevestigdOp": {
+      "$ref": "gedeeld.schema.json#/$defs/tijdstip"
+    },
+    "voorwaardenVersie": {
+      "$ref": "gedeeld.schema.json#/$defs/tekst"
+    },
+    "voorwaardenGeaccepteerdOp": {
+      "$ref": "gedeeld.schema.json#/$defs/tijdstip"
+    },
+    "magBestellen": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "lidId",
+    "naam",
+    "email",
+    "magBestellen"
+  ],
+  "additionalProperties": false
+}

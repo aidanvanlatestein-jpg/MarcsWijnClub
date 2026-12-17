@@ -16,16 +16,13 @@ import time
 from datetime import datetime
 from typing import Any, Dict, Mapping, Optional
 
-import boto3
-
-from wijnclub import mollie, opslag
+from wijnclub import gebruikers, mollie, opslag
 from wijnclub.domein import bestelling as b
 
 logger = logging.getLogger()
 
 TABELLEN = ("lijsten", "wijnen", "bestellingen", "betalingen", "feed")
 
-_site: Optional[str] = None
 
 
 class GeenSiteAdres(Exception):
@@ -33,17 +30,14 @@ class GeenSiteAdres(Exception):
 
 
 def site_adres() -> str:
-    """Het adres van de site, zoals `https://d1234.cloudfront.net`, zonder schuine streep aan het eind."""
-    global _site
-    if _site is None:
-        try:
-            waarde = boto3.client("ssm").get_parameter(Name=os.environ["SITE_ADRES_PARAMETER"])["Parameter"]["Value"]
-        except Exception:
-            raise GeenSiteAdres() from None
-        if not isinstance(waarde, str) or not waarde.startswith("https://"):
-            raise GeenSiteAdres()
-        _site = waarde.rstrip("/")
-    return _site
+    """Het adres van de site, zoals `https://d1234.cloudfront.net`, uit de SSM-parameter die de webstack schrijft.
+
+    Dezelfde leesfunctie als de uitnodiging van een lid (`gebruikers.site_adres`); leeg betekent: niet te lezen.
+    """
+    waarde = gebruikers.site_adres()
+    if not waarde:
+        raise GeenSiteAdres()
+    return waarde
 
 
 def webhook_adres() -> str:

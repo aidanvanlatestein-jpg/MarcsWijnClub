@@ -429,6 +429,8 @@ def test_alleen_de_modelfuncties_mogen_bij_bedrock(test):
             assert not _bedrock(document["Properties"]["PolicyDocument"]["Statement"])
 
 
+BESTELLEN_HANDLER = "wijnclub.handlers.bestellen.handler"
+BETALEN_HANDLER = "wijnclub.handlers.betalen.handler"
 MOLLIEFUNCTIES = (
     "wijnclub.handlers.bestellen.handler",
     "wijnclub.handlers.betalen.handler",
@@ -445,23 +447,24 @@ def _rol(sjabloon, handler):
 def test_alleen_de_functies_voor_mollie_lezen_het_geheim_en_er_is_geen_laag(naam, test, prod):
     sjabloon = {"test": test, "prod": prod}[naam]["api"]
     mollie_rollen = {_rol(sjabloon, handler) for handler in MOLLIEFUNCTIES}
-    gezien = set()
+    # Het adres van de site lezen Leden (de uitnodiging) en de twee functies die een betaling starten.
+    site_rollen = {_rol(sjabloon, handler) for handler in (LEDEN, BESTELLEN_HANDLER, BETALEN_HANDLER)}
+    geheim, site = set(), set()
     for document in sjabloon.find_resources("AWS::IAM::Policy").values():
         rollen = {rol["Ref"] for rol in document["Properties"]["Roles"]}
         for regel in document["Properties"]["PolicyDocument"]["Statement"]:
-            if not any(actie.startswith(("secretsmanager:", "ssm:")) for actie in _acties(regel)):
-                continue
-            assert rollen <= mollie_rollen, rollen
-            gezien |= rollen
             if any(actie.startswith("secretsmanager:") for actie in _acties(regel)):
+                geheim |= rollen
                 assert set(_acties(regel)) == {"secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"}
                 assert _bronnen(regel) == [
                     "arn:aws:secretsmanager:eu-west-1:<AWS::AccountId>:secret:wijnclub/{}/mollie-api-sleutel-??????".format(naam)
                 ]
-            else:
+            elif any(actie.startswith("ssm:") for actie in _acties(regel)):
+                site |= rollen
                 assert _acties(regel) == ["ssm:GetParameter"]
-                assert _bronnen(regel) == ["arn:aws:ssm:eu-west-1:<AWS::AccountId>:parameter/wijnclub/{}/site-adres".format(naam)]
-    assert gezien == mollie_rollen
+                assert "parameter/wijnclub/{}/site-adres".format(naam) in json.dumps(regel["Resource"])
+    assert geheim == mollie_rollen
+    assert site == site_rollen
     assert sjabloon.find_resources("AWS::Lambda::LayerVersion") == {}
     # Het geheim zelf maakt de stack niet: Aidan zet de sleutel er met de hand in.
     assert "AWS::SecretsManager::Secret" not in json.dumps(sjabloon.to_json())
@@ -663,6 +666,98 @@ def test_cdk_nag_zonder_bevindingen(web_map, naam):
         fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
         waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))
         assert fouten == [] and waarschuwingen == [], (stack.stack_name, fouten + waarschuwingen)
+
+
+# ---- Leden en het profiel ----
+
+LEDEN = "wijnclub.handlers.leden.handler"
+PROFIEL_FUNCTIE = "wijnclub.handlers.profiel.handler"
+COGNITO_ACTIES = {
+    "cognito-idp:AdminCreateUser", "cognito-idp:AdminDeleteUser",
+    "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminListGroupsForUser",
+}
+LEDEN_ROUTES = [
+    "GET /api/beheer/leden", "POST /api/beheer/leden", "DELETE /api/beheer/leden/{lidId}",
+    "PUT /api/beheer/leden/{lidId}/adres", "POST /api/beheer/leden/{lidId}/uitnodiging",
+]
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_profiel_mag_alleen_leden_lezen_en_bijwerken(naam, test, prod):
+    regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], PROFIEL_FUNCTIE)
+    alle = {actie for regel in regels for actie in _acties(regel)}
+    assert alle == {"dynamodb:GetItem", "dynamodb:UpdateItem"}
+    assert all("Leden" in json.dumps(regel["Resource"]) for regel in regels)
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_leden_mag_vier_admin_acties_op_de_eigen_pool_en_ses_alleen_vanaf_de_afzender(naam, test, prod):
+    regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], LEDEN)
+    cognito = [regel for regel in regels if any(a.startswith("cognito-idp:") for a in _acties(regel))]
+    assert len(cognito) == 1
+    assert set(_acties(cognito[0])) == COGNITO_ACTIES
+    # Alleen de gebruikerspool uit de stack Inloggen, nooit een ster.
+    bron = json.dumps(cognito[0]["Resource"])
+    assert "Wijnclub-{}-Inloggen".format(naam) in bron and "*" not in bron
+
+    ses = [regel for regel in regels if any(a.startswith("ses:") for a in _acties(regel))]
+    assert len(ses) == 1
+    assert _acties(ses[0]) == ["ses:SendEmail"]
+    assert ses[0]["Condition"] == {"StringEquals": {"ses:FromAddress": "noreply@voorbeeld.nl"}}
+    assert _bronnen(ses[0]) == ["arn:aws:ses:eu-west-1:<AWS::AccountId>:identity/*"]
+
+    dynamo = {actie for regel in regels for actie in _acties(regel) if actie.startswith("dynamodb:")}
+    assert dynamo == {"dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
+    alle = {actie for regel in regels for actie in _acties(regel)}
+    assert alle == dynamo | COGNITO_ACTIES | {"ses:SendEmail", "ssm:GetParameter"}
+
+
+def test_alleen_leden_mag_bij_cognito_en_ses(test):
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    rol = functie["Properties"]["Role"]["Fn::GetAtt"][0]
+    for document in test["api"].find_resources("AWS::IAM::Policy").values():
+        if {"Ref": rol} in document["Properties"]["Roles"]:
+            continue
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            assert not any(a.startswith(("cognito-idp:", "ses:")) for a in _acties(regel))
+
+
+def test_leden_krijgt_pool_afzender_en_site(test):
+    sjabloon = test["api"]
+    functie = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    variabelen = functie["Properties"]["Environment"]["Variables"]
+    assert set(variabelen) == {"TABEL_LEDEN", "USER_POOL_ID", "AFZENDER_EMAIL", "SITE_ADRES_PARAMETER"}
+    assert variabelen["AFZENDER_EMAIL"] == "noreply@voorbeeld.nl"
+    assert variabelen["SITE_ADRES_PARAMETER"] == "/wijnclub/test/site-adres"
+    profiel = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": PROFIEL_FUNCTIE}}).values()))
+    assert set(profiel["Properties"]["Environment"]["Variables"]) == {"TABEL_LEDEN"}
+
+
+@pytest.mark.parametrize("route", [*LEDEN_ROUTES, "GET /api/mijn/profiel", "PUT /api/mijn/profiel"])
+def test_leden_en_profiel_vragen_een_token(test, route):
+    test["api"].has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+
+
+def test_de_webstack_schrijft_het_adres_van_de_site_in_ssm(test, prod):
+    """Het adres van CloudFront als SSM-parameter per omgeving. Leden leest hem; de functies voor betalen staan in
+    test_alleen_de_functies_voor_mollie_lezen_het_geheim_en_er_is_geen_laag."""
+    for sjabloon, naam in ((test, "test"), (prod, "prod")):
+        parameters = sjabloon["web"].find_resources("AWS::SSM::Parameter")
+        assert len(parameters) == 1
+        eigenschappen = next(iter(parameters.values()))["Properties"]
+        assert eigenschappen["Name"] == "/wijnclub/{}/site-adres".format(naam)
+        assert eigenschappen["Type"] == "String"
+        assert "DomainName" in json.dumps(eigenschappen["Value"])
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": LEDEN}}).values()))
+    rol = functie["Properties"]["Role"]["Fn::GetAtt"][0]
+    gevonden = []
+    for document in test["api"].find_resources("AWS::IAM::Policy").values():
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            if any(a.startswith("ssm:") for a in _acties(regel)) and {"Ref": rol} in document["Properties"]["Roles"]:
+                gevonden.append(regel)
+    assert len(gevonden) == 1
+    assert _acties(gevonden[0]) == ["ssm:GetParameter"]
+    assert "parameter/wijnclub/test/site-adres" in json.dumps(gevonden[0]["Resource"])
 
 
 # ---- De avond: beheer, de feed en de taken in EventBridge Scheduler ----
@@ -903,8 +998,11 @@ def test_de_functies_voor_mollie_kennen_het_geheim_de_parameter_en_het_adres_van
         variabelen = _functie(sjabloon, handler)["Properties"]["Environment"]["Variables"]
         assert variabelen["MOLLIE_GEHEIM"] == "wijnclub/{}/mollie-api-sleutel".format(naam)
         assert variabelen["OMGEVING"] == naam
-        assert variabelen["SITE_ADRES_PARAMETER"] == "/wijnclub/{}/site-adres".format(naam)
-        assert "Ref" in json.dumps(variabelen["API_DOMEIN"])
+        if handler in (BESTELLEN_HANDLER, BETALEN_HANDLER):
+            assert variabelen["SITE_ADRES_PARAMETER"] == "/wijnclub/{}/site-adres".format(naam)
+            assert "Ref" in json.dumps(variabelen["API_DOMEIN"])
+        else:
+            assert "SITE_ADRES_PARAMETER" not in variabelen and "API_DOMEIN" not in variabelen
         # Geen sleutel in een omgevingsvariabele.
         assert not any("test_" in str(waarde) or "live_" in str(waarde) for waarde in variabelen.values())
 
