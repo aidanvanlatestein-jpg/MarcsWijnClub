@@ -346,7 +346,8 @@ def test_over_zoekt_en_geeft_de_tekst_met_bronnen(teller_, met_model, met_zoeken
 
 
 def test_over_zonder_resultaten_vraagt_het_model_niet_en_geeft_niets(teller_, met_model, met_zoeken):
-    from test_over import GOED, WIJN as OVER_WIJN
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
     from test_over import model_dat_antwoordt as over_model
 
     from wijnclub.handlers import over
@@ -360,7 +361,8 @@ def test_over_zonder_resultaten_vraagt_het_model_niet_en_geeft_niets(teller_, me
 
 
 def test_over_zonder_bruikbare_alinea_geeft_niets(teller_, met_model, met_zoeken):
-    from test_over import RESULTATEN, WIJN as OVER_WIJN
+    from test_over import RESULTATEN
+    from test_over import WIJN as OVER_WIJN
     from test_over import model_dat_antwoordt as over_model
 
     from wijnclub.handlers import over
@@ -371,7 +373,8 @@ def test_over_zonder_bruikbare_alinea_geeft_niets(teller_, met_model, met_zoeken
 
 
 def test_over_zonder_beheer_of_met_foute_velden_zoekt_niet(teller_, met_model, met_zoeken):
-    from test_over import GOED, WIJN as OVER_WIJN
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
     from test_over import model_dat_antwoordt as over_model
 
     from wijnclub.handlers import over
@@ -388,7 +391,8 @@ def test_over_zonder_beheer_of_met_foute_velden_zoekt_niet(teller_, met_model, m
 
 
 def test_over_boven_de_grens_van_de_dag_zoekt_niet(teller_, met_model, met_zoeken):
-    from test_over import GOED, WIJN as OVER_WIJN
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
     from test_over import model_dat_antwoordt as over_model
 
     from wijnclub.handlers import over
@@ -402,7 +406,8 @@ def test_over_boven_de_grens_van_de_dag_zoekt_niet(teller_, met_model, met_zoeke
 
 
 def test_over_als_zoeken_of_het_model_niet_antwoordt(teller_, met_model, met_zoeken, caplog):
-    from test_over import RESULTATEN, WIJN as OVER_WIJN
+    from test_over import RESULTATEN
+    from test_over import WIJN as OVER_WIJN
 
     from wijnclub import zoeken
     from wijnclub.handlers import over
