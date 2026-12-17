@@ -38,6 +38,8 @@ Onderwerp 27 is een verbeterpunt van Aidan van 8 december 2026, na het rechtzett
 
 Onderwerp 28 is een verbeterpunt van Aidan van 16 december 2026: een lid blijft zo lang mogelijk ingelogd en hoeft, als het toch opnieuw moet, zijn adres niet meer te typen. Drie kleine stappen: het adres onthouden, een refresh-token dat langer geldig is, en de app op het beginscherm. Of het in de pilot komt, is nog niet besloten.
 
+Onderwerp 29 komt uit een review van de bruikbaarheid van het beheer op 17 december 2026, op verzoek van Aidan: hoe snel voegt Marc een fles toe, plant hij een avond en kiest hij uit de voorraad. De tellingen en de bevindingen staan in [usability-beheer.md](usability-beheer.md). Het zijn verbeterpunten aan beheerschermen die er al zijn, gebundeld in één onderwerp, zoals onderwerp 25 dat voor het lid doet. De drie fouten in de nieuwe-fles-stroom moeten af voordat Marc flessen invoert; welke van de overige punten in de pilot komen, is nog niet besloten. Het is nog niet met Marc besproken.
+
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
 | 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
@@ -68,6 +70,7 @@ Onderwerp 28 is een verbeterpunt van Aidan van 16 december 2026: een lid blijft 
 | 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
+| 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
 
 ## 1. Van spraak naar tekst
 
@@ -989,6 +992,62 @@ Een lid moet nu in drie gevallen toch opnieuw inloggen:
 - Safari wist het bewaarde adres net zo goed na zeven dagen. Stap A helpt op iPhone dus vooral samen met stap C.
 
 **Start als:** stap B vóór de eerste uitnodiging, als Aidan dat wil; het is één regel en geldt alleen voor wie daarna inlogt. Stap A en C als leden in de pilot melden dat ze opnieuw moeten inloggen, of eerder als Aidan het scherm tekent.
+
+## 29. Minder werk voor Marc in het beheer
+
+Uit de review van 17 december 2026, zie [usability-beheer.md](usability-beheer.md) voor de tellingen en voor hoe elk punt is vastgesteld. Nagelopen op telefoonmaat tegen de voorbeeldserver, niet met Marc zelf. Een nieuwe fles met WhatsApp-tekst en foto kost ongeveer 13 tikken en geen veld; een avond met zes wijnen plannen 26 tikken en 14 velden. Het doel is ongeveer 12 tikken en 2 tot 4 velden voor die avond.
+
+De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
+
+### Eerst: fouten die verkeerde gegevens geven
+
+- [ ] **B1. Het voorbeeldbericht weg uit het tekstvak.** "Plak tekst" begint nu met het voorbeeldbericht van de Soave (`Beheer.tsx`, `useState(voorbeeldBericht)`). Maakt Marc alleen een foto, dan krijgt de kaart die naam en tekst, en tegen de echte API gaat het voorbeeld naar het model. Het vak begint leeg; het voorbeeld wordt een knop "Gebruik het voorbeeldbericht", zoals de voorbeeldfoto.
+- [ ] **B2. Druif en streek als twee velden.** Nu één veld, gesplitst op `·`, een teken dat niet op het toetsenbord van een telefoon staat. Typt Marc iets bij de streek, dan wordt alles de druif.
+- [ ] **B3. Een foto toevoegen of vervangen zonder opnieuw te beginnen.** Tikken op de foto op het nakijkscherm wist nu alles wat Marc al verbeterde. De nieuwe foto vult alleen velden aan die nog leeg zijn.
+- [ ] **B4. Een kaart helemaal wijzigen, en weghalen.** "Wijzig de kaart" kent geen druif, streek, erbij, drinken of foto, en een kaart kan niet weg. Weghalen alleen als de kaart op geen enkele avond staat; anders verbergen. Dit vraagt een aanroep erbij (`DELETE /api/beheer/kaarten/{kaartId}` of een veld `verborgen`), met het schema in `contract/`.
+
+### Daarna: sneller plannen
+
+- [ ] **O1. Meerdere wijnen in één keer kiezen.** De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
+- [ ] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Titel, begintijd, duur, brengen, halen en "Waar" komen van de laatste avond, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. Een stap verder: "Kopieer deze avond", met de wijnen erbij.
+- [ ] **O5. Van vier stappen naar twee.** De pijlen voor de volgorde en de veiling komen in de lijst van Wijnen. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging.
+- [ ] **O2. De laatste prijs en het laatste aantal als voorstel.** Toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij. **Eerst een ja van Aidan en Marc:** onderwerp 26 zegt dat de app prijs en aantal nooit overneemt. Een voorstel dat Marc ziet en overschrijft is iets anders, maar het raakt die regel. Komt er een ja, dan verandert de regel in onderwerp 26 in dezelfde PR.
+
+### Daarna: sneller een fles invoeren
+
+- [ ] **O4. De tekst plakken in één tik, ook na de foto.** De knop leest het klembord zelf (`navigator.clipboard.readText`) en leest het bericht meteen; dezelfde knop staat op het nakijkscherm bij "Jouw tekst". Samen met B3 is de volgorde van tekst en foto dan vrij. Eerst nagaan op een echte iPhone hoe Safari om toestemming vraagt. Let op: tekst van het klembord is tekst van buiten en gaat dezelfde weg als een geplakt bericht.
+- [ ] **O6g. Nieuwe fles in één tik.** Een knop met een camera in de kop van het beheer, in plaats van via Voorraad.
+
+### Klein, elke keer merkbaar
+
+- [ ] **O6a.** Enter in het veld Aantal bewaart.
+- [ ] **O6b.** Het prijsveld krijgt de focus als het klaarzetpaneel opent; het zoekveld als de kiezer opent en er meer dan een scherm aan kaarten is.
+- [ ] **O6c.** "Nieuwe fles" staat vast onderin de kiezer, niet onder alle kaarten.
+- [ ] **O6d.** Terug van prijs en aantal naar de kiezer, zonder het paneel te sluiten. Vervalt als O1 gebouwd is.
+- [ ] **O6e.** De kiezer toont "Niet gepland" eerst; de voorraad en de kiezer krijgen een filter op kleur.
+- [ ] **O6f.** "Zet op een avond" kiest niet stil de avond die nu loopt als er ook een concept is: Marc kiest dan zelf.
+
+### Regels
+
+- Elke wijziging aan een scherm krijgt een browsertest in `tests/web` en wordt nagelopen met `/verify`. `test_nieuwe_fles` verandert mee met B1 tot en met B3.
+- Wat het ontwerp niet tekent (meerdere wijnen kiezen, twee stappen in plaats van vier), levert Aidan als scherm, of het volgt de onderdelen die er al zijn.
+- De bouwspecificatie beschrijft plannen nu als vier stappen (hoofdstuk over de levensloop van een avond, bij `concept`). O5 past die tekst aan in dezelfde PR.
+- Eén onderwerp per PR: B1 tot en met B3 samen, daarna elk punt of groepje apart.
+
+### Wat het niet doet
+
+- **Geen flessentelling.** De voorraad blijft een lijst van kaarten; het aantal hoort bij een avond. Hoeveel Marc nog heeft, is onderwerp 5.
+- **Geen herkenning van een fles die al een kaart heeft.** Dat is onderwerp 26, stap A. B4 maakt alleen dat een dubbele kaart weg kan.
+- Geen wijzigingen aan Afleveren, Namens een lid, Leden of de veiling: die zijn niet nagelopen.
+
+### Vragen voor Marc
+
+- Zijn de titel, de tijd en brengen en halen bij jou elke week hetzelfde?
+- Zet je een wijn die terugkomt meestal voor dezelfde prijs op de lijst?
+- Voer je flessen in op het moment dat ze binnenkomen, of vlak voor een avond, allemaal achter elkaar?
+- Heb je je WhatsApp-tekst al als je de foto maakt, of schrijf je hem daarna?
+
+**Start als:** B1 tot en met B3 nu, vóór Marc flessen invoert. O1 en O3 vóór Marc zijn eerste avond zelf plant. De rest per punt, liefst nadat Aidan tien minuten heeft meegekeken terwijl Marc één avond plant: dat zegt meer dan de telling.
 
 ## Bewust niet
 
