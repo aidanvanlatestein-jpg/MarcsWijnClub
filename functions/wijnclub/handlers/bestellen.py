@@ -18,7 +18,7 @@ from typing import Any, Dict, Mapping
 
 from wijnclub import antwoord, beheer, betaling, lidaanroep, opslag
 from wijnclub.domein import bestelling as b
-from wijnclub.domein import dynamo, tijd
+from wijnclub.domein import dynamo, leden, tijd
 from wijnclub.lidaanroep import LidFout
 
 logger = logging.getLogger()
@@ -63,7 +63,7 @@ def bestel(event: Mapping[str, Any], lid: str) -> Dict[str, Any]:
     bestelduur = inhoud.get("bestelduur")
 
     lid_rij = opslag.lees("leden", lidId=lid)
-    if lid_rij is None or not lid_rij.get("volwassenBevestigdOp"):
+    if not leden.mag_bestellen(lid_rij):
         raise LidFout("niet_bevestigd")
 
     bestaand = opslag.lees("bestellingen", bestellingId=bestelling_id)

@@ -36,7 +36,8 @@ def aanvraag(route, inhoud=None, lid="lid-1", **pad):
 @pytest.fixture
 def winkel(monkeypatch):
     """Een opslag in een dict: schrijven zet de bestelling erin, zoals de echte transactie."""
-    rijen = {"leden": {"lid-1": {"lidId": "lid-1", "volwassenBevestigdOp": "2026-12-01T10:00:00Z"}}, "wijnen": {"w-1": WIJN},
+    lid = {"lidId": "lid-1", "volwassenBevestigdOp": "2026-12-01T10:00:00Z", "voorwaardenVersie": "2026-12-17"}
+    rijen = {"leden": {"lid-1": lid}, "wijnen": {"w-1": WIJN},
              "bestellingen": {}}
 
     def lees(naam, **sleutel):

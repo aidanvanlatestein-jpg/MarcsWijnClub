@@ -91,6 +91,7 @@ def avond(tabellen, zet, klok, nep, monkeypatch):
                    "volgorde": 3, "letter": "C"})
     for lid in ("lid-1", "lid-2"):
         zet("leden", {"lidId": lid, "naam": NAAM, "email": EMAIL, "volwassenBevestigdOp": "2026-12-01T10:00:00Z",
+                      "voorwaardenVersie": "2026-12-17",
                       "adres": {"straat": STRAAT, "postcode": "1234 AB", "plaats": "Roermond"}})
     return "l-1"
 
@@ -215,7 +216,7 @@ class TestBestellen:
         assert lees("leden", lidId="lid-onbekend") is None
 
     def test_brengen_zonder_adres(self, avond, zet):
-        zet("leden", {"lidId": "lid-1", "volwassenBevestigdOp": "2026-12-01T10:00:00Z"})
+        zet("leden", {"lidId": "lid-1", "volwassenBevestigdOp": "2026-12-01T10:00:00Z", "voorwaardenVersie": "2026-12-17"})
         assert bestel([{"wijnId": "w-a", "aantal": 1}], levering="brengen")[1]["fout"] == "geen_adres"
         assert bestel([{"wijnId": "w-a", "aantal": 1}], levering="halen")[0] == 201
 
