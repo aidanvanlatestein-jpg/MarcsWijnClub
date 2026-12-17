@@ -421,12 +421,16 @@ class ApiStack(Stack):
 
         # De melding van Mollie: de enige route zonder token (punt C2). Mollie ondertekent hem niet; de functie
         # vertrouwt de inhoud niet en haalt de status zelf op. Een eigen, lage grens op de route.
-        self.api.add_routes(
+        melding_routes = self.api.add_routes(
             path=MELDING_PAD,
             methods=[apigwv2.HttpMethod.POST],
             integration=HttpLambdaIntegration("MollieMeldingIntegratie", melding),
             authorizer=apigwv2.HttpNoneAuthorizer(),
         )
+        # De RouteSettings hieronder noemen de route bij naam. Zonder deze afhankelijkheid werkt CloudFormation de
+        # stage soms bij voordat de route bestaat, en dan faalt de uitrol (en het terugdraaien) van de API-stack.
+        for route in melding_routes:
+            stage.node.add_dependency(route)
         cfn_stage = stage.node.default_child
         assert isinstance(cfn_stage, apigwv2.CfnStage)
         cfn_stage.add_property_override(
