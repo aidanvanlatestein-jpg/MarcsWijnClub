@@ -44,8 +44,7 @@ describe('gedeelde regels', () => {
   })
 
   it.each(gevallen.controleerAdres)('adres %#', (geval) => {
-    const uit = controleerAdres(geval.invoer)
-    if ('fout' in geval && geval.fout) expect(uit.fout).toBe(true)
-    else expect(uit).toEqual({ adres: 'adres' in geval ? geval.adres : null })
+    const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { adres: 'adres' in geval ? geval.adres : null }
+    expect(controleerAdres(geval.invoer)).toEqual(verwacht)
   })
 })

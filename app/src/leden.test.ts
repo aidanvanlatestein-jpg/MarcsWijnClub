@@ -24,9 +24,7 @@ describe('het formulier van uitnodigen', () => {
   const ingevuld = { ...LEEG_FORMULIER, naam: ' Lid 6 ', email: 'Lid-6@Voorbeeld.nl', volwassen: true }
 
   it('gaat zonder vinkje niet weg', () => {
-    const uit = leesUitnodiging({ ...ingevuld, volwassen: false })
-    expect(uit.ok).toBe(false)
-    if (!uit.ok) expect(uit.fout).toMatch(/18 jaar/)
+    expect(leesUitnodiging({ ...ingevuld, volwassen: false })).toEqual({ ok: false, fout: expect.stringMatching(/18 jaar/) })
   })
 
   it('geeft de uitnodiging, zonder adres als dat leeg is', () => {
