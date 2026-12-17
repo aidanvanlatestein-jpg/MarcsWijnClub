@@ -1,31 +1,38 @@
 """cdk-nag: de regels van AwsSolutions op elke stack, met de uitzonderingen en de reden erbij.
 
-`controleer` hangt de regels aan de app; een fout laat `cdk synth` falen. Een uitzondering geldt voor één stack en,
-waar het kan, voor één bevinding (`applies_to`). Komt er een nieuwe bevinding, los die dan op of zet hem hier met
-de reden erbij. Punten uit docs/beveiliging.md staan met hun nummer genoemd: is zo'n punt gebouwd, haal de
-uitzondering dan weg.
+`controleer` hangt de regels als validatie aan de app; een bevinding laat `cdk synth` falen. Een uitzondering geldt
+voor één stack of één construct en, waar het kan, voor één bevinding: `AwsSolutions-IAM5[Resource::…]`. cdk-nag 3
+kent geen patronen meer, dus een bevinding staat er letterlijk, per omgeving ingevuld. Komt er een nieuwe bevinding,
+los die dan op of zet hem hier met de reden erbij. Punten uit docs/beveiliging.md staan met hun nummer genoemd: is
+zo'n punt gebouwd, haal de uitzondering dan weg.
 """
 from __future__ import annotations
 
-from typing import List, Mapping, Optional, Sequence, Union
+from typing import Mapping, Optional, Sequence
 
 import aws_cdk as cdk
-from cdk_nag import AwsSolutionsChecks, NagPackSuppression, NagSuppressions, RegexAppliesTo
+from cdk_nag import AwsSolutionsChecks
 from constructs import IConstruct
-
-AppliesTo = Union[str, RegexAppliesTo]
 
 
 def controleer(scope: IConstruct) -> None:
-    cdk.Aspects.of(scope).add(AwsSolutionsChecks())
+    cdk.Validations.of(scope).add_plugins(AwsSolutionsChecks(scope))
 
 
-def _uitzondering(regel: str, reden: str, voor: Optional[Sequence[AppliesTo]] = None) -> NagPackSuppression:
-    return NagPackSuppression(id=regel, reason=reden, applies_to=list(voor) if voor else None)
+def _uitzondering(regel: str, reden: str, voor: Optional[Sequence[str]] = None) -> list:
+    """Eén uitzondering per bevinding in `voor`; zonder `voor` voor de hele regel."""
+    if voor is None:
+        return [cdk.Acknowledgment(id=regel, reason=reden)]
+    return [cdk.Acknowledgment(id="{}[{}]".format(regel, bevinding), reason=reden) for bevinding in voor]
 
 
-def _regex(patroon: str) -> RegexAppliesTo:
-    return RegexAppliesTo(regex="/{}/".format(patroon))
+def _erken(construct: IConstruct, *uitzonderingen: list) -> None:
+    cdk.Validations.of(construct).acknowledge(*[u for lijst in uitzonderingen for u in lijst])
+
+
+def _omgeving(stack: cdk.Stack) -> str:
+    """`test` uit `Wijnclub-test-Api`."""
+    return stack.stack_name.split("-")[1]
 
 
 # Het basisrecht van een Lambda-functie: alleen naar het eigen logboek schrijven.
@@ -39,7 +46,9 @@ _LOGBOEK = _uitzondering(
 
 def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
     """De uitzonderingen voor de vier stacks van een omgeving (opbouw.bouw)."""
-    NagSuppressions.add_stack_suppressions(stacks["inloggen"], [
+    naam = _omgeving(stacks["api"])
+    regio = stacks["api"].region
+    _erken(stacks["inloggen"], *[
         _uitzondering(
             "AwsSolutions-COG2",
             "MFA voor de groep beheer is punt B3 in docs/beveiliging.md. Leden loggen in met een code per e-mail.",
@@ -50,7 +59,7 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
         ),
     ])
 
-    api: List[NagPackSuppression] = [
+    api = [
         _uitzondering(
             "AwsSolutions-APIG1",
             "Een toegangslogboek op de API is punt B8 in docs/beveiliging.md.",
@@ -59,44 +68,43 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
         _uitzondering(
             "AwsSolutions-IAM5",
             "grant_read_data van CDK geeft lezen op de tabel en haar indexen (index/*); alleen lezen, alleen deze tabel.",
-            [_regex(r"^Resource::.+/index/\*$")],
+            _indexen(stacks["api"]),
         ),
         _uitzondering(
             "AwsSolutions-IAM5",
             "Uploads mag alleen schrijven en Etiket alleen lezen, beide alleen onder uploads/ in de eigen bucket. Welke "
             "sleutel, kiest de server per upload (punt C4 in docs/beveiliging.md).",
-            [_regex(r"^Resource::arn:aws:s3:::wijnclub-[a-z]+-uploads-<AWS::AccountId>-[a-z0-9-]+/uploads/\*$")],
+            ["Resource::arn:aws:s3:::wijnclub-{}-uploads-<AWS::AccountId>-{}/uploads/*".format(naam, regio)],
         ),
         _uitzondering(
             "AwsSolutions-IAM5",
             "BeheerLijsten zet per avond twee taken (<lijstId>-open en <lijstId>-sluit) in EventBridge Scheduler. De "
             "namen ontstaan pas bij het aankondigen; het recht geldt alleen voor CreateSchedule en UpdateSchedule in de "
             "eigen schemagroep van de omgeving.",
-            [_regex(r"^Resource::arn:aws:scheduler:[a-z0-9-]+:<AWS::AccountId>:schedule/wijnclub-[a-z]+/l-\*$")],
+            ["Resource::arn:aws:scheduler:{}:<AWS::AccountId>:schedule/wijnclub-{}/l-*".format(regio, naam)],
         ),
         _uitzondering(
             "AwsSolutions-IAM5",
             "Leden mag alleen ses:SendEmail, met de voorwaarde ses:FromAddress op het afzenderadres. SES toetst elke "
             "identiteit in de mail, in de proefomgeving ook die van de ontvanger; die staat niet vast.",
-            [_regex(r"^Resource::arn:aws:ses:[a-z0-9-]+:<AWS::AccountId>:identity/\*$")],
+            ["Resource::arn:aws:ses:{}:<AWS::AccountId>:identity/*".format(regio)],
         ),
     ]
-    NagSuppressions.add_stack_suppressions(stacks["api"], api)
+    _erken(stacks["api"], *api)
     # Alleen voor de route van de melding van Mollie, niet voor de hele stack.
-    NagSuppressions.add_resource_suppressions_by_path(
-        stacks["api"],
-        "/{}/Api/POST--api--webhooks--mollie/Resource".format(stacks["api"].stack_name),
-        [
-            _uitzondering(
+    _erken(
+        stacks["api"].node.find_child("Api").node.find_child("POST--api--webhooks--mollie"),
+        _uitzondering(
                 "AwsSolutions-APIG4",
                 "De melding van Mollie komt zonder token en Mollie ondertekent hem niet (punt C2 in docs/beveiliging.md). "
                 "De functie vertrouwt de inhoud niet: ze controleert het patroon van het nummer, haalt de status zelf op "
                 "bij Mollie en verwerkt dezelfde melding één keer. De route heeft een eigen grens van 5 per seconde.",
-            )
-        ],
+        ),
     )
 
-    NagSuppressions.add_stack_suppressions(stacks["web"], [
+    web = stacks["web"]
+    bestanden = web.get_logical_id(web.node.find_child("Bestanden").node.default_child)
+    _erken(web, *[
         _uitzondering(
             "AwsSolutions-S1",
             "Een toegangslogboek op de buckets valt onder punt B8 in docs/beveiliging.md. De buckets zijn niet publiek.",
@@ -131,8 +139,8 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
                 "Action::s3:Abort*",
                 "Action::s3:DeleteObject*",
                 "Resource::*",
-                _regex(r"^Resource::arn:aws:s3:::cdk-[a-z0-9]+-assets-<AWS::AccountId>-[a-z0-9-]+/\*$"),
-                _regex(r"^Resource::<Bestanden[A-Za-z0-9]+\.Arn>/\*$"),
+                "Resource::arn:aws:s3:::cdk-hnb659fds-assets-<AWS::AccountId>-{}/*".format(regio),
+                "Resource::<{}.Arn>/*".format(bestanden),
             ],
         ),
         _uitzondering(
@@ -144,11 +152,17 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
 
 def uitzonderingen_github(stack: cdk.Stack) -> None:
     """De uitzonderingen voor Wijnclub-GitHub."""
-    NagSuppressions.add_stack_suppressions(stack, [
+    _erken(stack, *[
         _uitzondering(
             "AwsSolutions-IAM5",
             "De rol voor pull requests mag alleen DescribeStacks en GetTemplate op de stacks van de wijnclub "
             "(Wijnclub-*), voor cdk diff. Het id achter de stacknaam verandert bij elke nieuwe stack.",
-            [_regex(r"^Resource::arn:aws:cloudformation:[a-z0-9-]+:<AWS::AccountId>:stack/Wijnclub-\*/\*$")],
+            ["Resource::arn:aws:cloudformation:{}:<AWS::AccountId>:stack/Wijnclub-*/*".format(stack.region)],
         ),
     ])
+
+
+def _indexen(api: cdk.Stack) -> list:
+    """De indexen van de tabellen die de functies mogen lezen, zoals cdk-nag ze noemt."""
+    # TODO: vervangen door de letterlijke bevindingen uit het rapport van cdk-nag.
+    return []

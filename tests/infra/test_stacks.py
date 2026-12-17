@@ -661,7 +661,10 @@ def test_beeindigingsbeveiliging_alleen_in_prod(web_map, naam, beveiligd):
 # uitzondering met reden in wijnclub_infra/nag.py staat.
 @pytest.mark.parametrize("naam", ["test", "prod"])
 def test_cdk_nag_zonder_bevindingen(web_map, naam):
-    for stack in stacks(naam, web_map, met_nag=True).values():
+    alle = stacks(naam, web_map, met_nag=True)
+    # cdk-nag 3 is een validatie: een bevinding zonder uitzondering laat de synthese falen, met het rapport erbij.
+    next(iter(alle.values())).node.root.synth()
+    for stack in alle.values():
         meldingen = Annotations.from_stack(stack)
         fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
         waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))
