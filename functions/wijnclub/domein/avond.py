@@ -527,14 +527,18 @@ BEHEER_LIJST_VELDEN = (
 )
 
 
-def beheer_lijst(lijst: Mapping[str, Any], wijnen: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
-    """Wat Marc van een avond ziet: ook een concept, met alle wijnen, ook die klaarstaan. De tellers komen in deel 2."""
+def beheer_lijst(
+    lijst: Mapping[str, Any], wijnen: Sequence[Mapping[str, Any]], bestellingen: Sequence[Mapping[str, Any]] = ()
+) -> Dict[str, Any]:
+    """Wat Marc van een avond ziet: ook een concept, met alle wijnen, ook die klaarstaan, en de tellers van de
+    betaalde bonnen (`bestelling.tellers`)."""
     from .wijnen import beheer
 
     uit = _kies(lijst, BEHEER_LIJST_VELDEN)
     if "levering" in uit:
         uit["levering"] = bestelling.openbare_levering(uit["levering"])
     uit["wijnen"] = [beheer(wijn) for wijn in wijnen]
+    uit["tellers"] = bestelling.tellers(bestellingen)
     return uit
 
 

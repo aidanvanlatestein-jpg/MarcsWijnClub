@@ -12,6 +12,7 @@ from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk.aws_apigatewayv2_authorizers import HttpUserPoolAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
@@ -19,6 +20,11 @@ from constructs import Construct
 from .config import Omgeving, basis
 
 FUNCTIES = Path(__file__).resolve().parents[2] / "functions"
+
+# De melding van Mollie: de enige route zonder token, met een eigen grens van 5 per seconde en een piek van 10.
+MELDING_PAD = "/api/webhooks/mollie"
+MELDING_GRENS = 5
+MELDING_PIEK = 10
 
 
 class ApiStack(Stack):
@@ -49,7 +55,7 @@ class ApiStack(Stack):
         )
         # De begrenzing voorkomt dat een fout of misbruik kosten opdrijft. 30 leden die elke 3 seconden pollen, zijn
         # ongeveer 10 aanroepen per seconde; 50 per seconde met een piek van 100 laat daar ruimte boven.
-        apigwv2.HttpStage(
+        stage = apigwv2.HttpStage(
             self,
             "Stage",
             http_api=self.api,
@@ -136,6 +142,7 @@ class ApiStack(Stack):
         )
 
         self._avond(omgeving, tabellen)
+        self._bestellen(omgeving, tabellen, stage)
 
     def _avond(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table]) -> None:
         """De avond in beheer, en de taken die hem openen en sluiten. Zie het bouwplan voor de avond, deel 1.
@@ -168,6 +175,7 @@ class ApiStack(Stack):
                 "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
                 "TABEL_WIJNEN": tabellen["wijnen"].table_name,
                 "TABEL_FEED": tabellen["feed"].table_name,
+                "TABEL_BESTELLINGEN": tabellen["bestellingen"].table_name,
                 "TAKEN_GROEP": groepnaam,
                 "TAKEN_DOEL": taak.function_arn,
                 "TAKEN_ROL": rol.role_arn,
@@ -177,6 +185,8 @@ class ApiStack(Stack):
         tabellen["lijsten"].grant(lijsten, "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem")
         tabellen["wijnen"].grant_read_data(lijsten)
         tabellen["feed"].grant(lijsten, "dynamodb:PutItem")
+        # De tellers per avond: de bestellingen van die avond, via lijst-index.
+        tabellen["bestellingen"].grant(lijsten, "dynamodb:Query")
         # Taken aanmaken en bijwerken, alleen in de eigen groep, en alleen de eigen rol doorgeven aan Scheduler.
         lijsten.add_to_role_policy(
             iam.PolicyStatement(actions=["scheduler:CreateSchedule", "scheduler:UpdateSchedule"], resources=[schemas])
@@ -217,6 +227,138 @@ class ApiStack(Stack):
             ("/api/beheer/wijnen/{wijnId}/op-tafel", apigwv2.HttpMethod.POST, integratie_wijnen),
         ):
             self.api.add_routes(path=pad, methods=[methode], integration=integratie)
+
+    def _bestellen(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table], stage: apigwv2.HttpStage) -> None:
+        """Bestellen en betalen, de melding van Mollie en de taak voor verlopen. Zie het bouwplan voor de avond, deel 2.
+
+        Alleen de vier functies die Mollie aanroepen, mogen het geheim lezen en de SSM-parameter met het adres van de
+        site; beide op naam. Elke functie krijgt alleen de acties die hij uitvoert, op alleen zijn eigen tabellen.
+        """
+        geheim = secretsmanager.Secret.from_secret_name_v2(self, "MollieGeheim", omgeving.mollie_geheim)
+        parameter = "arn:{}:ssm:{}:{}:parameter{}".format(self.partition, self.region, self.account, omgeving.site_adres_parameter)
+
+        def naam(*tabelnamen: str) -> Dict[str, str]:
+            return {"TABEL_{}".format(t.upper()): tabellen[t].table_name for t in tabelnamen}
+
+        def met_mollie(functie: lambda_.Function) -> None:
+            geheim.grant_read(functie)
+            functie.add_to_role_policy(iam.PolicyStatement(actions=["ssm:GetParameter"], resources=[parameter]))
+
+        mollie_variabelen = {
+            "MOLLIE_GEHEIM": omgeving.mollie_geheim,
+            "OMGEVING": omgeving.naam,
+            "SITE_ADRES_PARAMETER": omgeving.site_adres_parameter,
+            "API_DOMEIN": self.domein,
+        }
+        betaal_tabellen = ("lijsten", "wijnen", "bestellingen", "betalingen", "feed", "tijdlijn")
+
+        bestellen = self._functie(
+            "Bestellen", "wijnclub.handlers.bestellen.handler", {**naam("leden", *betaal_tabellen), **mollie_variabelen}
+        )
+        tabellen["leden"].grant(bestellen, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["lijsten"].grant(bestellen, "dynamodb:Query", "dynamodb:ConditionCheckItem")
+        tabellen["wijnen"].grant(bestellen, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["bestellingen"].grant(bestellen, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
+        tabellen["betalingen"].grant(bestellen, "dynamodb:PutItem")
+        tabellen["feed"].grant(bestellen, "dynamodb:PutItem")
+        tabellen["tijdlijn"].grant(bestellen, "dynamodb:PutItem")
+        met_mollie(bestellen)
+
+        betalen = self._functie(
+            "Betalen", "wijnclub.handlers.betalen.handler", {**naam("bestellingen", "betalingen", "tijdlijn"), **mollie_variabelen}
+        )
+        tabellen["bestellingen"].grant(betalen, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["betalingen"].grant(betalen, "dynamodb:PutItem")
+        tabellen["tijdlijn"].grant(betalen, "dynamodb:PutItem")
+        met_mollie(betalen)
+
+        # De melding: haalt de status op bij Mollie en zet de bestelling op betaald, met de feed.
+        melding = self._functie(
+            "MollieMelding", "wijnclub.handlers.mollie_melding.handler",
+            {**naam("wijnen", "bestellingen", "betalingen", "feed", "tijdlijn"), **mollie_variabelen},
+        )
+        tabellen["wijnen"].grant(melding, "dynamodb:GetItem")
+        tabellen["bestellingen"].grant(melding, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["betalingen"].grant(melding, "dynamodb:GetItem")
+        tabellen["feed"].grant(melding, "dynamodb:PutItem")
+        tabellen["tijdlijn"].grant(melding, "dynamodb:PutItem")
+        met_mollie(melding)
+
+        # De taak voor verlopen: elke minuut, met tijd voor een paar aanroepen naar Mollie per bon.
+        verlopen = self._functie(
+            "Verlopen", "wijnclub.handlers.verlopen.handler",
+            {**naam("lijsten", "wijnen", "bestellingen", "feed", "tijdlijn"), **mollie_variabelen},
+            tijdslimiet=Duration.seconds(60),
+        )
+        tabellen["lijsten"].grant(verlopen, "dynamodb:GetItem")
+        tabellen["wijnen"].grant(verlopen, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["bestellingen"].grant(verlopen, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem")
+        tabellen["feed"].grant(verlopen, "dynamodb:PutItem")
+        tabellen["tijdlijn"].grant(verlopen, "dynamodb:PutItem")
+        met_mollie(verlopen)
+
+        # Je bestellingen: alleen lezen, en terug-van-betalen in de tijdlijn. Geen Mollie.
+        bestellingen = self._functie(
+            "Bestellingen", "wijnclub.handlers.bestellingen.handler", naam("lijsten", "bestellingen", "tijdlijn")
+        )
+        tabellen["lijsten"].grant(bestellingen, "dynamodb:Query")
+        tabellen["bestellingen"].grant(bestellingen, "dynamodb:GetItem", "dynamodb:Query")
+        tabellen["tijdlijn"].grant(bestellingen, "dynamodb:Query", "dynamodb:PutItem")
+
+        # De vaste taak voor verlopen, in de schemagroep van de omgeving, met een eigen rol die alleen deze functie
+        # mag aanroepen.
+        rol = iam.Role(
+            self,
+            "VerlopenRol",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com", conditions={"StringEquals": {"aws:SourceAccount": self.account}}
+            ),
+            description="De vaste taak roept elke minuut de functie Verlopen aan",
+        )
+        rol.add_to_policy(iam.PolicyStatement(actions=["lambda:InvokeFunction"], resources=[verlopen.function_arn]))
+        taak = scheduler.CfnSchedule(
+            self,
+            "VerlopenTaak",
+            name="verlopen",
+            group_name="wijnclub-{}".format(omgeving.naam),
+            schedule_expression="rate(1 minute)",
+            flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+            target=scheduler.CfnSchedule.TargetProperty(
+                arn=verlopen.function_arn,
+                role_arn=rol.role_arn,
+                retry_policy=scheduler.CfnSchedule.RetryPolicyProperty(maximum_retry_attempts=0),
+            ),
+        )
+        taak.node.add_dependency(self.node.find_child("Taken"))
+
+        for pad, methode, functie in (
+            ("/api/bestellingen", apigwv2.HttpMethod.POST, bestellen),
+            ("/api/mijn/betalingen", apigwv2.HttpMethod.POST, betalen),
+        ):
+            integratie = HttpLambdaIntegration("{}Integratie".format(functie.node.id), functie)
+            self.api.add_routes(path=pad, methods=[methode], integration=integratie)
+        integratie = HttpLambdaIntegration("BestellingenIntegratie", bestellingen)
+        for pad, methode in (
+            ("/api/bestellingen/{id}", apigwv2.HttpMethod.GET),
+            ("/api/bestellingen/{id}/terug", apigwv2.HttpMethod.POST),
+            ("/api/mijn/bestellingen", apigwv2.HttpMethod.GET),
+        ):
+            self.api.add_routes(path=pad, methods=[methode], integration=integratie)
+
+        # De melding van Mollie: de enige route zonder token (punt C2). Mollie ondertekent hem niet; de functie
+        # vertrouwt de inhoud niet en haalt de status zelf op. Een eigen, lage grens op de route.
+        self.api.add_routes(
+            path=MELDING_PAD,
+            methods=[apigwv2.HttpMethod.POST],
+            integration=HttpLambdaIntegration("MollieMeldingIntegratie", melding),
+            authorizer=apigwv2.HttpNoneAuthorizer(),
+        )
+        cfn_stage = stage.node.default_child
+        assert isinstance(cfn_stage, apigwv2.CfnStage)
+        cfn_stage.add_property_override(
+            "RouteSettings",
+            {"POST " + MELDING_PAD: {"ThrottlingRateLimit": MELDING_GRENS, "ThrottlingBurstLimit": MELDING_PIEK}},
+        )
 
     def _modelrechten(self, omgeving: Omgeving, taalmodel: str) -> List[iam.PolicyStatement]:
         """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:

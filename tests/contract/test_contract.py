@@ -325,6 +325,10 @@ def beheeropslag(monkeypatch):
     monkeypatch.setattr(opslag, "wijnen_van_lijst", lambda lijst_id: list(nep.wijnen.values()))
     monkeypatch.setattr(opslag, "alle_lijsten", lambda: list(nep.lijsten.values()))
     monkeypatch.setattr(opslag, "andere_avond_open", lambda lijst_id: False)
+    monkeypatch.setattr(opslag, "bestellingen_van_lijst", lambda lijst_id: [
+        {"bestellingId": "b-1", "status": "betaald", "totaal": Decimal("1950"), "regels": [{"wijnId": "w-1", "aantal": Decimal("2")}]},
+        {"bestellingId": "b-2", "status": "verlopen", "totaal": Decimal("975"), "regels": [{"wijnId": "w-1", "aantal": Decimal("1")}]},
+    ])
     monkeypatch.setattr(taken, "zet", lambda nieuw: None)
     return nep
 

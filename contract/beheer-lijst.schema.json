@@ -15,7 +15,18 @@
     "aangemaakt": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "aangekondigdOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "geslotenOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
-    "wijnen": { "type": "array", "items": { "$ref": "beheer-wijn.schema.json" } }
+    "wijnen": { "type": "array", "items": { "$ref": "beheer-wijn.schema.json" } },
+    "tellers": {
+      "description": "Alleen de betaalde bonnen van deze avond: verkochte flessen, aantal bonnen en het betaalde bedrag.",
+      "type": "object",
+      "properties": {
+        "flessen": { "type": "integer", "minimum": 0 },
+        "bonnen": { "type": "integer", "minimum": 0 },
+        "betaald": { "$ref": "gedeeld.schema.json#/$defs/bedrag" }
+      },
+      "required": ["flessen", "bonnen", "betaald"],
+      "additionalProperties": false
+    }
   },
   "required": ["lijstId", "status", "wijnen"],
   "additionalProperties": false

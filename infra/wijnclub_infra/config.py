@@ -38,6 +38,13 @@ class Omgeving:
     api_aan: bool = False
 
     @property
+    def site_adres_parameter(self) -> str:
+        """De SSM-parameter met het adres van de site, zoals https://d1234.cloudfront.net. De webstack schrijft hem;
+        een functie leest hem bij het opstarten. Een omgevingsvariabele kan niet: CloudFront komt na de API-stack
+        en AWS kiest het adres. Gekozen op 30 november 2026 (bouwplan voor de avond)."""
+        return "/wijnclub/{}/site-adres".format(self.naam)
+
+    @property
     def is_prod(self) -> bool:
         return self.naam == "prod"
 

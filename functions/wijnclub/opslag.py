@@ -5,11 +5,14 @@ TABEL_LIJSTEN, TABEL_WIJNEN, enzovoort.
 """
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any, Dict, List, Optional
 
 import boto3
 from boto3.dynamodb.conditions import Key
+
+logger = logging.getLogger()
 
 _bron = None
 # De transacties uit domein/ zijn in de vorm van DynamoDB zelf ({"S": ...}); die gaan via een gewone client, niet via
@@ -159,3 +162,38 @@ def feed_van(lijst_id: str, sinds: Optional[str] = None) -> List[Dict[str, Any]]
     if sinds:
         voorwaarde = voorwaarde & Key("tijdstipId").gte(sinds)
     return _alles(_tabel("feed"), KeyConditionExpression=voorwaarde)
+
+
+# ---- Bestellen en betalen ----
+
+def bestellingen_van_lid(lid_id: str) -> List[Dict[str, Any]]:
+    """Alle bestellingen van één lid, via lid-index. Een lid heeft er hoogstens enkele tientallen."""
+    return _alles(_tabel("bestellingen"), IndexName="lid-index", KeyConditionExpression=Key("lidId").eq(lid_id))
+
+
+def bestellingen_van_lijst(lijst_id: str) -> List[Dict[str, Any]]:
+    """Alle bestellingen van één avond, via lijst-index."""
+    return _alles(_tabel("bestellingen"), IndexName="lijst-index", KeyConditionExpression=Key("lijstId").eq(lijst_id))
+
+
+def te_laat(nu: str) -> List[Dict[str, Any]]:
+    """De open bestellingen waarvan betaalVoor voorbij is, via betaal-index. Op betaalVoor zelf is betalen al voorbij."""
+    return _alles(
+        _tabel("bestellingen"),
+        IndexName="betaal-index",
+        KeyConditionExpression=Key("status").eq("open") & Key("betaalVoor").lte(nu),
+    )
+
+
+def tijdlijn_van(bestelling_id: str) -> List[Dict[str, Any]]:
+    """De stappen van één bestelling, op volgorde."""
+    return _alles(_tabel("tijdlijn"), KeyConditionExpression=Key("bestellingId").eq(bestelling_id))
+
+
+def schrijf_tijdlijn(rij: Dict[str, Any]) -> None:
+    """Schrijft één rij in de tijdlijn. Mislukt het, dan staat dat in het logboek en gaat alles gewoon door:
+    de tijdlijn mag een bestelling of betaling nooit raken."""
+    try:
+        _tabel("tijdlijn").put_item(Item=rij, ConditionExpression="attribute_not_exists(tijdstipId)")
+    except Exception:
+        logger.warning("tijdlijn: schrijven mislukt (%s)", rij.get("stap"))

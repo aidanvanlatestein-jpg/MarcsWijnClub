@@ -15,8 +15,14 @@ from wijnclub.domein import bieding as bd
 from wijnclub.domein import tijd
 
 NU = datetime(2026, 11, 22, 19, 0, tzinfo=timezone.utc)
-VERDEJO = {"wijnId": "wijn-a", "soort": "vast", "lijstId": "lijst-1", "naam": "Verdejo 2024", "prijs": 975, "voorraad": 6, "volgorde": 1}
-CHIANTI = {"wijnId": "wijn-b", "soort": "vast", "lijstId": "lijst-1", "naam": "Chianti 2021", "prijs": 1600, "voorraad": 2, "volgorde": 2}
+VERDEJO = {
+    "wijnId": "wijn-a", "soort": "vast", "lijstId": "lijst-1", "naam": "Verdejo 2024", "korteNaam": "Verdejo", "prijs": 975, "voorraad": 6,
+    "volgorde": 1, "opTafelSinds": "2026-11-22T18:40:00Z",
+}
+CHIANTI = {
+    "wijnId": "wijn-b", "soort": "vast", "lijstId": "lijst-1", "naam": "Chianti 2021", "prijs": 1600, "voorraad": 2, "volgorde": 2,
+    "opTafelSinds": "2026-11-22T18:45:00Z",
+}
 BAROLO = {
     "wijnId": "barolo", "soort": "bieding", "naam": "Barolo 2010", "biedingStatus": "open", "startbod": 25000,
     "minimaleVerhoging": 1000, "minimaalVolgendBod": 25000, "eindtijd": "2026-11-22T20:00:00Z",
@@ -50,8 +56,15 @@ def nieuwe(regels, sleutel="poging-0001", lid="lid-1", aangemaakt=NU):
     )
 
 
-def reserveer(db, tabellen, bestelling, nu=NU):
-    return voer_uit(db, b.reserveer_transactie(tabellen=tabellen, bestelling=bestelling, nu=nu))
+def reserveer(db, tabellen, bestelling, nu=NU, wijnen=None):
+    """Reserveert met de stand die het lid las; standaard die uit de opzet."""
+    gelezen = wijnen or {"wijn-a": VERDEJO, "wijn-b": CHIANTI, "barolo": BAROLO}
+    return voer_uit(db, b.reserveer_transactie(tabellen=tabellen, bestelling=bestelling, wijnen=gelezen, nu=nu))
+
+
+def mislukt_op(redenen):
+    """De posities in de transactie waarvan de voorwaarde faalde."""
+    return [i for i, reden in enumerate(redenen) if reden.get("Code") == "ConditionalCheckFailed"]
 
 
 def voorraad(lees, wijn_id):
@@ -66,7 +79,7 @@ def test_de_tabellen_hebben_de_sleutels_uit_de_stack(db, tabellen):
     assert sleutels == {
         "leden": ["lidId"], "lijsten": ["lijstId"], "wijnen": ["wijnId"], "biedingen": ["wijnId", "tijdstipLid"],
         "bestellingen": ["bestellingId"], "betalingen": ["mollieBetalingId"], "tellers": ["tellerId"],
-        "feed": ["lijstId", "tijdstipId"],
+        "feed": ["lijstId", "tijdstipId"], "tijdlijn": ["bestellingId", "tijdstipId"],
     }
 
 
@@ -86,7 +99,7 @@ class TestBestellen:
         bestelling = nieuwe(regels)
         redenen = reserveer(db, tabellen, bestelling)
         assert redenen is not None
-        assert b.uitverkocht(redenen, regels) == {"lijstGesloten": False, "wijnen": ["wijn-b"]}
+        assert mislukt_op(redenen) == [2]
         assert voorraad(lees, "wijn-a") == 6
         assert lees("bestellingen", bestellingId=bestelling["bestellingId"]) is None
 
@@ -96,9 +109,21 @@ class TestBestellen:
             reserveer(db, tabellen, nieuwe([{"wijnId": "wijn-a", "aantal": 2}], sleutel="poging-000{}".format(i), lid="lid-{}".format(i)))
             for i in range(1, 5)
         ]
-        assert [u is None for u in uitkomsten] == [True, True, True, False]
-        assert b.uitverkocht(uitkomsten[3], [{"wijnId": "wijn-a"}])["wijnen"] == ["wijn-a"]
+        # De derde dacht dat er na hem nog 2 over waren; er waren er precies 2. Zijn voorwaarde faalt, net als die van de vierde.
+        assert [u is None for u in uitkomsten] == [True, True, False, False]
+        assert mislukt_op(uitkomsten[3]) == [1]
+        assert voorraad(lees, "wijn-a") == 2
+        # De derde leest opnieuw: nu is het de laatste fles, en dan lukt het met "is op".
+        opnieuw = {"wijn-a": {**VERDEJO, "voorraad": 2}}
+        derde = nieuwe([{"wijnId": "wijn-a", "aantal": 2}], sleutel="poging-0003", lid="lid-3")
+        assert reserveer(db, tabellen, derde, wijnen=opnieuw) is None
         assert voorraad(lees, "wijn-a") == 0
+        assert lees("wijnen", wijnId="wijn-a")["opSinds"] == "2026-11-22T19:00:00Z"
+        # De vierde leest opnieuw en krijgt uitverkocht.
+        assert b.waarom_niet_bestellen(
+            {"lijstId": "lijst-1", "status": "open", "openTot": "2026-11-22T21:00:00Z"},
+            {"wijn-a": lees("wijnen", wijnId="wijn-a")}, [{"wijnId": "wijn-a", "aantal": 2}], NU,
+        ) == ("uitverkocht", ["wijn-a"])
 
     def test_dezelfde_poging_twee_keer_geeft_een_bestelling(self, db, tabellen, lees, avond):
         regels = [{"wijnId": "wijn-a", "aantal": 1}]
@@ -111,13 +136,20 @@ class TestBestellen:
     def test_een_gesloten_lijst_neemt_niets_aan(self, db, tabellen, lees, avond):
         regels = [{"wijnId": "wijn-a", "aantal": 1}]
         redenen = reserveer(db, tabellen, nieuwe(regels), nu=datetime(2026, 11, 22, 21, 0, tzinfo=timezone.utc))
-        assert b.uitverkocht(redenen, regels)["lijstGesloten"] is True
+        assert mislukt_op(redenen) == [0]
         assert voorraad(lees, "wijn-a") == 6
 
     def test_een_bieding_is_niet_van_de_lijst_te_bestellen(self, db, tabellen, avond):
         bestelling = nieuwe([{"wijnId": "wijn-a", "aantal": 1}])
         bestelling["regels"] = [{"wijnId": "barolo", "naam": "Barolo 2010", "aantal": 1, "prijs": 1}]
         assert reserveer(db, tabellen, bestelling) is not None
+
+    def test_een_wijn_die_niet_meer_op_tafel_staat_neemt_niets_aan(self, db, tabellen, lees, avond, zet):
+        # Het lid las de wijn op tafel; tussen lezen en schrijven is hij er (in de opslag) weer af.
+        zet("wijnen", {key: waarde for key, waarde in CHIANTI.items() if key != "opTafelSinds"})
+        redenen = reserveer(db, tabellen, nieuwe([{"wijnId": "wijn-a", "aantal": 1}, {"wijnId": "wijn-b", "aantal": 1}]))
+        assert mislukt_op(redenen) == [2]
+        assert (voorraad(lees, "wijn-a"), voorraad(lees, "wijn-b")) == (6, 2)
 
 
 class TestBetalenEnVerlopen:
