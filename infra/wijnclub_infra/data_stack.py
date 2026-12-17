@@ -60,6 +60,8 @@ class DataStack(Stack):
         self._tabel("tellers", "tellerId", vervalt="vervaltOp")
         # De feed van een avond, op volgorde: tijdstipId is <tijdstip>#<6 willekeurige tekens>.
         self._tabel("feed", "lijstId", "tijdstipId")
+        # De stappen van één bestelling, op volgorde, zonder persoonsgegevens. DynamoDB ruimt een rij 180 dagen later op.
+        self._tabel("tijdlijn", "bestellingId", "tijdstipId", vervalt="vervaltOp")
 
     def _tabel(
         self, naam: str, sleutel: str, sorteer: Optional[str] = None, vervalt: Optional[str] = None

@@ -38,3 +38,13 @@ def lees_euro(invoer: object) -> Optional[int]:
 
 def totaal(regels: Iterable[Mapping]) -> int:
     return sum(regel["prijs"] * regel["aantal"] for regel in regels)
+
+
+def van_mollie(waarde: object) -> Optional[int]:
+    """Een bedrag van Mollie ('9.50') naar hele centen (950). Iets anders dan een bedrag met twee decimalen: None."""
+    if not isinstance(waarde, str):
+        return None
+    m = re.fullmatch(r"(\d{1,9})\.(\d{2})", waarde)
+    if not m:
+        return None
+    return int(m.group(1)) * 100 + int(m.group(2))

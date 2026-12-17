@@ -47,6 +47,7 @@ class Opslag:
 
     def __init__(self):
         self.items = {"lijsten": {}, "wijnen": {}}
+        self.bestellingen = []
         self.transacties = []
         self.afbreken = None
 
@@ -80,6 +81,7 @@ def db(monkeypatch):
     )
     monkeypatch.setattr(opslag, "alle_lijsten", lambda: list(nep.items["lijsten"].values()))
     monkeypatch.setattr(opslag, "andere_avond_open", lambda lijst_id: False)
+    monkeypatch.setattr(opslag, "bestellingen_van_lijst", lambda lijst_id: list(nep.bestellingen))
     monkeypatch.setattr(tijd, "nu", lambda: NU)
     return nep
 

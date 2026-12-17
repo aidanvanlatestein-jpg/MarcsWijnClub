@@ -73,9 +73,8 @@ def test_een_korte_lijst_redenen_geeft_geen_crash():
     # Precies zoveel redenen dat de stap van de bestelling zelf ontbreekt.
     redenen = [{"Code": "None"}, {"Code": "None"}, {"Code": "ConditionalCheckFailed"}]
     assert b.bestaat_al(redenen, regels) is False
-    assert b.uitverkocht(redenen, regels) == {"lijstGesloten": False, "wijnen": ["d"]}
-    assert b.uitverkocht(redenen[:2], regels) == {"lijstGesloten": False, "wijnen": []}
-    assert b.uitverkocht([], regels) == {"lijstGesloten": False, "wijnen": []}
+    assert b.bestaat_al(redenen[:2], regels) is False
+    assert b.bestaat_al([], regels) is False
 
 
 def test_een_melding_vraagt_uit_zichzelf_geen_controle_en_geen_terugbetaling():

@@ -286,21 +286,33 @@ def nieuwe_bestelling(
 
 
 def reserveer_transactie(
-    *, tabellen: Mapping[str, str], bestelling: Mapping[str, Any], nu: datetime
+    *,
+    tabellen: Mapping[str, str],
+    bestelling: Mapping[str, Any],
+    wijnen: Mapping[str, Mapping[str, Any]],
+    nu: datetime,
 ) -> List[Dict[str, Any]]:
-    """Alles of niets: lijst open, voorraad omlaag per wijn, bestelling geschreven.
+    """Alles of niets: lijst open, voorraad omlaag per wijn op tafel, bestelling geschreven.
 
-    De volgorde is vast: eerst de lijst, dan één stap per regel, dan de
-    bestelling. `uitverkocht` en `bestaat_al` rekenen daarop.
+    `wijnen` zijn de wijnen zoals de handler ze net las (sterk consistent). Gaat een wijn door deze regel naar 0, dan
+    is de voorwaarde `voorraad = :aantal` en zet dezelfde transactie `opSinds` en "de … is op" in de feed; anders is
+    de voorwaarde `voorraad > :aantal`. Elke wijn moet op tafel staan (`opTafelSinds`), bij deze lijst horen en van
+    de soort `vast` zijn.
 
-    Mislukt de transactie, kijk dan in deze volgorde naar de CancellationReasons:
+    De volgorde is vast: eerst de lijst, dan één stap per regel, dan de bestelling, en daarna de rijen in de feed.
+    `bestaat_al` rekent daarop.
 
-    1. `dynamo.opnieuw_proberen`: een ander lid bestelde op hetzelfde moment
-       dezelfde wijn. Er is niets op; probeer het na een korte pauze opnieuw.
-    2. `bestaat_al`: dezelfde poging kwam al eerder binnen. Geef de bestaande
-       bestelling terug.
-    3. `uitverkocht`: de lijst is dicht of een wijn is op.
+    Mislukt de transactie, kijk dan in deze volgorde:
+
+    1. `dynamo.opnieuw_proberen`: een ander lid bestelde op hetzelfde moment dezelfde wijn. Er is niets op; probeer
+       het na een korte pauze opnieuw.
+    2. `bestaat_al`: dezelfde poging kwam al eerder binnen. Geef de bestaande bestelling terug.
+    3. Anders faalde een voorwaarde: lees de lijst en de wijnen opnieuw en vraag `waarom_niet_bestellen` of het nog
+       kan. Zo ja, probeer opnieuw (samen hoogstens drie keer); zo nee, dan de code die die functie geeft.
     """
+    from . import avond
+
+    moment = tijd.iso(nu)
     stappen: List[Dict[str, Any]] = [
         {
             "ConditionCheck": {
@@ -310,24 +322,36 @@ def reserveer_transactie(
                 "ExpressionAttributeNames": {"#status": "status"},
                 "ExpressionAttributeValues": {
                     ":open": dynamo.waarde("open"),
-                    ":nu": dynamo.waarde(tijd.iso(nu)),
+                    ":nu": dynamo.waarde(moment),
                 },
             }
         }
     ]
+    feed: List[Dict[str, Any]] = []
     for regel in bestelling["regels"]:
+        wijn = wijnen.get(regel["wijnId"]) or {}
+        laatste = _getal(wijn.get("voorraad")) == regel["aantal"]
+        waarden = {
+            ":aantal": dynamo.waarde(regel["aantal"]),
+            ":lijst": dynamo.waarde(bestelling["lijstId"]),
+            ":vast": dynamo.waarde("vast"),
+        }
+        zet = "SET voorraad = voorraad - :aantal"
+        voorwaarde = "voorraad > :aantal"
+        if laatste:
+            zet += ", opSinds = :nu"
+            voorwaarde = "voorraad = :aantal"
+            waarden[":nu"] = dynamo.waarde(moment)
+            feed.append(avond.feed_rij(bestelling["lijstId"], avond.FEED_GEBEURTENIS, nu, tekst=OP_TEKST.format(korte_naam(wijn))))
         stappen.append(
             {
                 "Update": {
                     "TableName": tabellen["wijnen"],
                     "Key": {"wijnId": dynamo.waarde(regel["wijnId"])},
-                    "UpdateExpression": "SET voorraad = voorraad - :aantal",
-                    "ConditionExpression": "voorraad >= :aantal AND lijstId = :lijst AND soort = :vast",
-                    "ExpressionAttributeValues": {
-                        ":aantal": dynamo.waarde(regel["aantal"]),
-                        ":lijst": dynamo.waarde(bestelling["lijstId"]),
-                        ":vast": dynamo.waarde("vast"),
-                    },
+                    "UpdateExpression": zet,
+                    "ConditionExpression": voorwaarde
+                    + " AND attribute_exists(opTafelSinds) AND lijstId = :lijst AND soort = :vast",
+                    "ExpressionAttributeValues": waarden,
                 }
             }
         )
@@ -340,25 +364,60 @@ def reserveer_transactie(
             }
         }
     )
+    stappen.extend(avond.feed_put(tabellen, rij) for rij in feed)
     return stappen
 
 
-def uitverkocht(
-    redenen: Sequence[Mapping[str, Any]], regels: Sequence[Mapping[str, Any]]
-) -> Dict[str, Any]:
-    """Leest uit een mislukte transactie welke wijnen op zijn.
+def _getal(waarde: Any) -> Optional[int]:
+    """Een aantal uit de opslag (Decimal) als int, of None."""
+    if waarde is None or isinstance(waarde, bool):
+        return None
+    try:
+        return int(waarde)
+    except (TypeError, ValueError):
+        return None
 
-    `redenen` is de lijst CancellationReasons van DynamoDB, in de volgorde van
-    `reserveer_transactie`.
+
+def korte_naam(wijn: Mapping[str, Any]) -> str:
+    """Hoe de feed een wijn noemt: de korte naam, anders de naam."""
+    return str(wijn.get("korteNaam") or wijn.get("naam") or "wijn")
+
+
+OP_TEKST = "de {} is op"
+WEER_TEKST = "de {} is weer te bestellen"
+GENOMEN_TEKST = "een lid nam {} × {}"
+
+AVOND_DICHT = "avond_dicht"
+NIET_OP_TAFEL = "niet_op_tafel"
+UITVERKOCHT = "uitverkocht"
+
+
+def waarom_niet_bestellen(
+    lijst: Optional[Mapping[str, Any]],
+    wijnen: Mapping[str, Mapping[str, Any]],
+    regels: Sequence[Mapping[str, Any]],
+    nu: datetime,
+) -> Optional[Tuple[str, List[str]]]:
+    """Waarom deze regels nu niet te bestellen zijn, of None als het kan.
+
+    `lijst` is de avond die open is (of None), `wijnen` de wijnen per wijnId, beide net gelezen. De volgorde is vast:
+    `avond_dicht` (geen open avond, of `openTot` voorbij), dan `niet_op_tafel` met de eerste wijn die nog klaarstaat,
+    dan `uitverkocht` met elke wijn waarvan te weinig over is. Een wijn die niet bij deze avond hoort of geen wijn
+    van de lijst is, is een fout in de aanvraag: OngeldigeBestelling met `onbekende_wijn`.
     """
-
-    def mislukt(positie: int) -> bool:
-        return positie < len(redenen) and redenen[positie].get("Code") == "ConditionalCheckFailed"
-
-    return {
-        "lijstGesloten": mislukt(0),
-        "wijnen": [regel["wijnId"] for positie, regel in enumerate(regels, start=1) if mislukt(positie)],
-    }
+    if lijst is None or lijst.get("status") != "open" or not str(lijst.get("openTot") or "") > tijd.iso(nu):
+        return (AVOND_DICHT, [])
+    for regel in regels:
+        wijn = wijnen.get(regel["wijnId"])
+        if wijn is None or wijn.get("soort") != "vast" or wijn.get("lijstId") != lijst.get("lijstId"):
+            raise OngeldigeBestelling("onbekende_wijn")
+    for regel in regels:
+        if not wijnen[regel["wijnId"]].get("opTafelSinds"):
+            return (NIET_OP_TAFEL, [regel["wijnId"]])
+    op = [regel["wijnId"] for regel in regels if (_getal(wijnen[regel["wijnId"]].get("voorraad")) or 0) < regel["aantal"]]
+    if op:
+        return (UITVERKOCHT, op)
+    return None
 
 
 def bestaat_al(redenen: Sequence[Mapping[str, Any]], regels: Sequence[Mapping[str, Any]]) -> bool:
@@ -394,6 +453,10 @@ def besluit_na_melding(
     betaling waarmee de bestelling eerder op betaald is gezet (`mollieBetalingId`
     op de bestelling), of None als dat nog niet gebeurd is.
     """
+    if terugbetaald and status == BETAALD and betaling_id == betaald_met:
+        # Of Mollie de status van een terugbetaalde betaling op `paid` laat, staat niet letterlijk in de documentatie;
+        # daarom telt de terugbetaling hier ook bij een andere status.
+        return Besluit(nieuwe_status=TERUGBETAALD)
     if mollie_status != "paid":
         return Besluit()
     if status == OPEN:
@@ -405,8 +468,6 @@ def besluit_na_melding(
         # Een tweede betaling voor een bestelling die al betaald is: het lid heeft
         # dubbel betaald en Marc betaalt die terug. Is dat gebeurd, dan is het klaar.
         return Besluit() if terugbetaald else Besluit(controle_nodig=True)
-    if status == BETAALD and terugbetaald:
-        return Besluit(nieuwe_status=TERUGBETAALD)
     # Dezelfde melding nog eens.
     return Besluit()
 
@@ -468,9 +529,23 @@ def mag_betalen(*, status: str, betaal_voor: str, nu: datetime) -> bool:
 
 
 def verloop_transactie(
-    *, tabellen: Mapping[str, str], bestelling: Mapping[str, Any], nu: datetime
+    *,
+    tabellen: Mapping[str, str],
+    bestelling: Mapping[str, Any],
+    nu: datetime,
+    wijnen: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    lijst_open: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Zet de bestelling op verlopen en geeft de voorraad terug, alleen als hij nog open is."""
+    """Zet de bestelling op verlopen en geeft de voorraad terug, alleen als hij nog open is.
+
+    `wijnen` zijn de wijnen van de regels zoals de taak ze net las. Stond een wijn op 0, dan komt hij door deze bon
+    weer boven 0: de voorwaarde is dan `voorraad = 0`, `opSinds` wordt gewist en, als de avond nog open is
+    (`lijst_open`), komt "de … is weer te bestellen" in de feed. Stond hij boven 0, dan is de voorwaarde
+    `voorraad > 0`. Veranderde dat intussen, dan faalt de transactie en probeert de volgende ronde het opnieuw.
+    Zonder gelezen wijn geldt alleen dat de wijn bestaat.
+    """
+    from . import avond
+
     stappen: List[Dict[str, Any]] = [
         {
             "Update": {
@@ -487,17 +562,257 @@ def verloop_transactie(
             }
         }
     ]
+    feed: List[Dict[str, Any]] = []
     if bestelling.get("voorraadGereserveerd"):
         for regel in bestelling["regels"]:
-            stappen.append(
-                {
-                    "Update": {
-                        "TableName": tabellen["wijnen"],
-                        "Key": {"wijnId": dynamo.waarde(regel["wijnId"])},
-                        "UpdateExpression": "SET voorraad = voorraad + :aantal",
-                        "ConditionExpression": "attribute_exists(wijnId)",
-                        "ExpressionAttributeValues": {":aantal": dynamo.waarde(regel["aantal"])},
-                    }
-                }
-            )
+            wijn = (wijnen or {}).get(regel["wijnId"])
+            stap: Dict[str, Any] = {
+                "TableName": tabellen["wijnen"],
+                "Key": {"wijnId": dynamo.waarde(regel["wijnId"])},
+                "UpdateExpression": "SET voorraad = voorraad + :aantal",
+                "ConditionExpression": "attribute_exists(wijnId)",
+                "ExpressionAttributeValues": {":aantal": dynamo.waarde(int(regel["aantal"]))},
+            }
+            gelezen = None if wijn is None else _getal(wijn.get("voorraad"))
+            if gelezen is not None:
+                stap["ExpressionAttributeValues"][":nul"] = dynamo.waarde(0)
+                if gelezen == 0:
+                    stap["UpdateExpression"] += " REMOVE opSinds"
+                    stap["ConditionExpression"] = "voorraad = :nul"
+                    if lijst_open and bestelling.get("lijstId"):
+                        tekst = WEER_TEKST.format(korte_naam(wijn or {}))
+                        feed.append(avond.feed_rij(bestelling["lijstId"], avond.FEED_GEBEURTENIS, nu, tekst=tekst))
+                else:
+                    stap["ConditionExpression"] = "voorraad > :nul"
+            stappen.append({"Update": stap})
+    stappen.extend(avond.feed_put(tabellen, rij) for rij in feed)
     return stappen
+
+
+def genomen_rijen(
+    bestelling: Mapping[str, Any], wijnen: Mapping[str, Mapping[str, Any]], nu: datetime
+) -> List[Dict[str, Any]]:
+    """"Een lid nam 2 × Janasse" per regel, voor de feed, als een bestelling van een avond op betaald gaat.
+
+    Zonder `lidId` en zonder naam: alleen het aantal en de korte naam van de wijn. Een bestelling zonder avond
+    (de veiling) geeft niets.
+    """
+    from . import avond
+
+    lijst_id = bestelling.get("lijstId")
+    if not lijst_id:
+        return []
+    return [
+        avond.feed_rij(
+            lijst_id, avond.FEED_GEBEURTENIS, nu,
+            tekst=GENOMEN_TEKST.format(int(regel["aantal"]), korte_naam(wijnen.get(regel["wijnId"]) or regel)),
+        )
+        for regel in bestelling.get("regels") or []
+    ]
+
+
+def betaald_transactie(
+    *, tabellen: Mapping[str, str], bestelling: Mapping[str, Any], betaling_id: str, wijnen: Mapping[str, Mapping[str, Any]],
+    nu: datetime,
+) -> List[Dict[str, Any]]:
+    """De bestelling op betaald (alleen als hij nog open is), met "een lid nam" in de feed in dezelfde transactie.
+
+    Zo komt een bon die vervalt nooit in de feed.
+    """
+    from . import avond
+
+    stappen: List[Dict[str, Any]] = [
+        {"Update": betaald_wijziging(tabellen=tabellen, bestelling_id=bestelling["bestellingId"], betaling_id=betaling_id, nu=nu)}
+    ]
+    stappen.extend(avond.feed_put(tabellen, rij) for rij in genomen_rijen(bestelling, wijnen, nu))
+    return stappen
+
+
+def terugbetaald_wijziging(
+    *, tabellen: Mapping[str, str], bestelling_id: str, betaling_id: str, nu: datetime
+) -> Dict[str, Any]:
+    """Van betaald naar terugbetaald, alleen als de bestelling betaald is met deze betaling."""
+    return {
+        "TableName": tabellen["bestellingen"],
+        "Key": {"bestellingId": dynamo.waarde(bestelling_id)},
+        "UpdateExpression": "SET #status = :terug, terugbetaaldOp = :nu",
+        "ConditionExpression": "#status = :betaald AND mollieBetalingId = :betaling",
+        "ExpressionAttributeNames": {"#status": "status"},
+        "ExpressionAttributeValues": {
+            ":terug": dynamo.waarde(TERUGBETAALD),
+            ":betaald": dynamo.waarde(BETAALD),
+            ":betaling": dynamo.waarde(betaling_id),
+            ":nu": dynamo.waarde(tijd.iso(nu)),
+        },
+    }
+
+
+def controle_wijziging(*, tabellen: Mapping[str, str], bestelling_id: str) -> Dict[str, Any]:
+    """Zet `controleNodig` aan. Zonder voorwaarde op de status: de status blijft wat hij is."""
+    return {
+        "TableName": tabellen["bestellingen"],
+        "Key": {"bestellingId": dynamo.waarde(bestelling_id)},
+        "UpdateExpression": "SET controleNodig = :ja",
+        "ConditionExpression": "attribute_exists(bestellingId)",
+        "ExpressionAttributeValues": {":ja": dynamo.waarde(True)},
+    }
+
+
+# ---- Betalen bij Mollie ----
+
+def omschrijving(bestelling_id: str) -> str:
+    """De omschrijving bij Mollie, die op het bankafschrift staat: zonder naam van een lid.
+
+    "Wijnclub, bon " met de eerste 8 tekens van het nummer na `b-`. Een label, geen tekst in Marcs stem.
+    """
+    nummer = bestelling_id[2:] if bestelling_id.startswith("b-") else bestelling_id
+    return "Wijnclub, bon {}".format(nummer[:8])
+
+
+def volgende_poging(bestelling: Mapping[str, Any]) -> int:
+    """Het nummer van de volgende betaalpoging: 1 voor de eerste betaling, daarna één meer dan er al zijn."""
+    return len(bestelling.get("betaalpogingen") or []) + 1
+
+
+def idempotentie_sleutel(bestelling_id: str, poging: int) -> str:
+    """De kop `Idempotency-Key` bij Mollie: dezelfde poging maakt zo geen tweede betaling."""
+    return "{}#{}".format(bestelling_id, poging)
+
+
+def betaling_stappen(
+    *, tabellen: Mapping[str, str], bestelling: Mapping[str, Any], betaling_id: str, nu: datetime
+) -> List[Dict[str, Any]]:
+    """Een gestarte betaling vastleggen: de rij in `betalingen` en het nummer bij `betaalpogingen`. Alles of niets.
+
+    De rij in `betalingen` koppelt de melding van Mollie aan de bestelling. Hij wordt alleen geschreven als hij er
+    nog niet is: Mollie kan met dezelfde `Idempotency-Key` dezelfde betaling teruggeven. Het nummer komt alleen bij
+    `betaalpogingen` als het er nog niet in staat.
+    """
+    return [
+        {
+            "Put": {
+                "TableName": tabellen["betalingen"],
+                "Item": dynamo.item({
+                    "mollieBetalingId": betaling_id,
+                    "bestellingId": bestelling["bestellingId"],
+                    "lidId": bestelling["lidId"],
+                    "bedrag": int(bestelling["totaal"]),
+                    "aangemaakt": tijd.iso(nu),
+                }),
+                "ConditionExpression": "attribute_not_exists(mollieBetalingId)",
+            }
+        },
+        {
+            "Update": {
+                "TableName": tabellen["bestellingen"],
+                "Key": {"bestellingId": dynamo.waarde(bestelling["bestellingId"])},
+                "UpdateExpression": "SET betaalpogingen = list_append(if_not_exists(betaalpogingen, :leeg), :nieuw)",
+                "ConditionExpression": "attribute_exists(bestellingId)",
+                "ExpressionAttributeValues": {
+                    ":leeg": dynamo.waarde([]),
+                    ":nieuw": dynamo.waarde([betaling_id]),
+                },
+            }
+        },
+    ]
+
+
+# ---- Wat een lid en Marc zien ----
+
+# Wat een lid van een eigen bestelling ziet (contract/bestelling.schema.json). Zonder lidId, betaalpogingen,
+# mollieBetalingId, controleNodig en bestelduur.
+LID_VELDEN = (
+    "bestellingId", "soort", "lijstId", "regels", "totaal", "status", "betaalVoor", "levering", "ingevoerdDoor",
+    "aangemaakt", "betaaldOp", "afgeleverdOp",
+)
+REGEL_VELDEN = ("wijnId", "naam", "aantal", "prijs")
+
+
+def voor_lid(bestelling: Mapping[str, Any]) -> Dict[str, Any]:
+    """Een bestelling zoals het lid hem ziet. `levering` staat er altijd, ook als `null` bij een gewonnen fles."""
+    uit: Dict[str, Any] = {veld: bestelling[veld] for veld in LID_VELDEN if bestelling.get(veld) is not None}
+    uit["regels"] = [
+        {veld: regel[veld] for veld in REGEL_VELDEN if regel.get(veld) is not None} for regel in bestelling.get("regels") or []
+    ]
+    uit["levering"] = bestelling.get("levering")
+    return uit
+
+
+def mijn_bestellingen(bestellingen: Sequence[Mapping[str, Any]], lijst_id: Optional[str]) -> List[Dict[str, Any]]:
+    """GET /api/mijn/bestellingen: de bestellingen van het lid op de laatste avond, ook afgeleverde en vervallen,
+    plus gewonnen flessen die nog niet zijn afgeleverd. De nieuwste eerst."""
+    gekozen = [
+        bestelling
+        for bestelling in bestellingen
+        if (lijst_id is not None and bestelling.get("lijstId") == lijst_id)
+        or (bestelling.get("soort") == BIEDING and not bestelling.get("afgeleverdOp"))
+    ]
+    gekozen.sort(key=lambda bestelling: str(bestelling.get("aangemaakt") or ""), reverse=True)
+    return [voor_lid(bestelling) for bestelling in gekozen]
+
+
+def tellers(bestellingen: Sequence[Mapping[str, Any]]) -> Dict[str, int]:
+    """De tellers van een avond voor Marc: verkochte flessen, bonnen en het betaalde bedrag, alleen van betaalde bonnen."""
+    betaald = [bestelling for bestelling in bestellingen if bestelling.get("status") == BETAALD]
+    return {
+        "flessen": sum(int(regel["aantal"]) for bestelling in betaald for regel in bestelling.get("regels") or []),
+        "bonnen": len(betaald),
+        "betaald": sum(int(bestelling.get("totaal") or 0) for bestelling in betaald),
+    }
+
+
+# ---- De tijdlijn (hoofdstuk 3, Tijdlijn en signalen) ----
+
+TIJDLIJN_STAPPEN = (
+    "gemaakt", "betaling-gestart", "betaling-niet-gestart", "terug-van-betalen", "melding-mollie", "betaald",
+    "verlopen", "terugbetaald", "herinnerd", "betaallink-verstuurd", "afgeleverd", "niet-afgeleverd",
+)
+TIJDLIJN_BEWAREN = timedelta(days=180)
+_MOLLIE_STATUS = re.compile(r"^[a-z_]{1,20}$")
+
+
+def tijdlijn_rij(
+    bestelling_id: str, stap: str, nu: datetime, *, poging: Optional[int] = None, mollie_status: Optional[str] = None,
+    kenmerk: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Eén stap in de tijdlijn van een bestelling. Nooit een lidId, naam, adres of bedrag.
+
+    `poging` hoort alleen bij `betaling-gestart`, `mollie_status` alleen bij `melding-mollie`. `vervaltOp` is 180
+    dagen na het tijdstip, in seconden sinds 1970, zodat DynamoDB de rij daarna opruimt.
+    """
+    from . import avond
+
+    if stap not in TIJDLIJN_STAPPEN:
+        raise ValueError("onbekende stap")
+    if (poging is not None) != (stap == "betaling-gestart"):
+        raise ValueError("poging hoort alleen bij betaling-gestart")
+    if (mollie_status is not None) != (stap == "melding-mollie"):
+        raise ValueError("mollieStatus hoort alleen bij melding-mollie")
+    if poging is not None and (not geld.is_bedrag(poging) or poging < 1):
+        raise ValueError("poging is 1 of meer")
+    if mollie_status is not None and not _MOLLIE_STATUS.match(mollie_status):
+        raise ValueError("onbekende status van Mollie")
+    moment = tijd.iso(nu)
+    rij: Dict[str, Any] = {
+        "bestellingId": bestelling_id,
+        "tijdstipId": "{}#{}".format(moment, kenmerk or avond.nieuw_kenmerk()),
+        "tijdstip": moment,
+        "stap": stap,
+        "vervaltOp": int((nu + TIJDLIJN_BEWAREN).timestamp()),
+    }
+    if poging is not None:
+        rij["poging"] = poging
+    if mollie_status is not None:
+        rij["mollieStatus"] = mollie_status
+    return rij
+
+
+def terug_al_gemeld(rijen: Sequence[Mapping[str, Any]]) -> bool:
+    """Of `terug-van-betalen` al in de tijdlijn staat na de laatste `betaling-gestart`, of er nog geen betaling is.
+
+    `rijen` zijn de rijen van één bestelling, op volgorde. Zo komt de stap hoogstens één keer per betaalpoging.
+    """
+    laatste = max((i for i, rij in enumerate(rijen) if rij.get("stap") == "betaling-gestart"), default=None)
+    if laatste is None:
+        return True
+    return any(rij.get("stap") == "terug-van-betalen" for rij in rijen[laatste + 1:])

@@ -291,9 +291,19 @@ def test_een_bieding_is_niet_van_de_lijst_te_bestellen():
     assert fout.value.code == "onbekende_wijn"
 
 
-def test_reserveer_transactie_controleert_lijst_voorraad_en_dubbel():
-    bestelling = maak()
-    stappen = b.reserveer_transactie(tabellen=TABELLEN, bestelling=bestelling, nu=NU)
+TABELLEN = {**TABELLEN, "feed": "t-feed", "betalingen": "t-betalingen"}
+LIJST = {"lijstId": "lijst-1", "status": "open", "openTot": "2026-11-19T21:00:00Z"}
+OP_TAFEL = {
+    "a": {"wijnId": "a", "lijstId": "lijst-1", "soort": "vast", "naam": "Verdejo 2023", "korteNaam": "Verdejo", "prijs": 950,
+          "voorraad": 6, "opTafelSinds": "2026-11-19T15:00:00Z"},
+    "d": {"wijnId": "d", "lijstId": "lijst-1", "soort": "vast", "naam": "Negroamaro 2022", "prijs": 1150, "voorraad": 2,
+          "opTafelSinds": "2026-11-19T15:10:00Z"},
+}
+
+
+def test_reserveer_transactie_controleert_lijst_op_tafel_voorraad_en_dubbel():
+    bestelling = maak(regels=[{"wijnId": "a", "aantal": 1}, {"wijnId": "d", "aantal": 1}])
+    stappen = b.reserveer_transactie(tabellen=TABELLEN, bestelling=bestelling, wijnen=OP_TAFEL, nu=NU)
     assert [list(stap)[0] for stap in stappen] == ["ConditionCheck", "Update", "Update", "Put"]
 
     lijst = stappen[0]["ConditionCheck"]
@@ -302,25 +312,76 @@ def test_reserveer_transactie_controleert_lijst_voorraad_en_dubbel():
 
     wijn = stappen[2]["Update"]
     assert wijn["Key"] == {"wijnId": {"S": "d"}}
-    assert "voorraad >= :aantal" in wijn["ConditionExpression"]
-    assert wijn["ExpressionAttributeValues"][":aantal"] == {"N": "2"}
+    assert wijn["ConditionExpression"] == "voorraad > :aantal AND attribute_exists(opTafelSinds) AND lijstId = :lijst AND soort = :vast"
+    assert wijn["UpdateExpression"] == "SET voorraad = voorraad - :aantal"
+    assert wijn["ExpressionAttributeValues"][":aantal"] == {"N": "1"}
 
     schrijf = stappen[3]["Put"]
     assert schrijf["ConditionExpression"] == "attribute_not_exists(bestellingId)"
-    assert schrijf["Item"]["totaal"] == {"N": "3250"}
+    assert schrijf["Item"]["totaal"] == {"N": "2100"}
     assert schrijf["Item"]["voorraadGereserveerd"] == {"BOOL": True}
 
 
-def test_uitverkocht_wijst_de_wijn_aan_die_op_is():
-    regels = maak()["regels"]
-    redenen = [{"Code": "None"}, {"Code": "None"}, {"Code": "ConditionalCheckFailed"}, {"Code": "None"}]
-    assert b.uitverkocht(redenen, regels) == {"lijstGesloten": False, "wijnen": ["d"]}
+def test_de_laatste_fles_zet_op_sinds_en_schrijft_is_op_in_de_feed():
+    bestelling = maak()  # a: 1 van 6, d: 2 van 2
+    stappen = b.reserveer_transactie(tabellen=TABELLEN, bestelling=bestelling, wijnen=OP_TAFEL, nu=NU)
+    assert [list(stap)[0] for stap in stappen] == ["ConditionCheck", "Update", "Update", "Put", "Put"]
+    laatste = stappen[2]["Update"]
+    assert laatste["ConditionExpression"].startswith("voorraad = :aantal AND attribute_exists(opTafelSinds)")
+    assert laatste["UpdateExpression"] == "SET voorraad = voorraad - :aantal, opSinds = :nu"
+    assert laatste["ExpressionAttributeValues"][":nu"] == {"S": "2026-11-19T15:40:00Z"}
+    feed = stappen[4]["Put"]
+    assert feed["TableName"] == "t-feed"
+    assert feed["Item"]["tekst"] == {"S": "de Negroamaro 2022 is op"}
+    assert feed["Item"]["soort"] == {"S": "gebeurtenis"}
+    assert "lidId" not in feed["Item"]
+    # De bestelling blijft de stap na de wijnen: bestaat_al rekent daarop.
+    assert stappen[3]["Put"]["TableName"] == "t-bestellingen"
 
 
-def test_uitverkocht_meldt_een_gesloten_lijst():
-    regels = maak()["regels"]
-    redenen = [{"Code": "ConditionalCheckFailed"}, {"Code": "None"}, {"Code": "None"}, {"Code": "None"}]
-    assert b.uitverkocht(redenen, regels) == {"lijstGesloten": True, "wijnen": []}
+def test_de_feed_noemt_de_korte_naam():
+    bestelling = maak(regels=[{"wijnId": "a", "aantal": 6}])
+    stappen = b.reserveer_transactie(tabellen=TABELLEN, bestelling=bestelling, wijnen=OP_TAFEL, nu=NU)
+    assert stappen[-1]["Put"]["Item"]["tekst"] == {"S": "de Verdejo is op"}
+
+
+def test_de_prijs_komt_uit_de_opslag_niet_uit_de_aanvraag():
+    regels = b.valideer_regels([{"wijnId": "a", "aantal": 1, "prijs": 1}])
+    bestelling = maak(regels=regels)
+    assert bestelling["regels"] == [{"wijnId": "a", "naam": "Verdejo 2023", "aantal": 1, "prijs": 950}]
+    assert bestelling["totaal"] == 950
+
+
+@pytest.mark.parametrize(
+    "lijst, wijnen, regels, verwacht",
+    [
+        (LIJST, OP_TAFEL, [{"wijnId": "a", "aantal": 6}, {"wijnId": "d", "aantal": 2}], None),
+        (None, OP_TAFEL, [{"wijnId": "a", "aantal": 1}], ("avond_dicht", [])),
+        ({**LIJST, "status": "gesloten"}, OP_TAFEL, [{"wijnId": "a", "aantal": 1}], ("avond_dicht", [])),
+        # Op openTot zelf is de avond voorbij.
+        ({**LIJST, "openTot": "2026-11-19T15:40:00Z"}, OP_TAFEL, [{"wijnId": "a", "aantal": 1}], ("avond_dicht", [])),
+        ({**LIJST, "openTot": "2026-11-19T15:40:01Z"}, OP_TAFEL, [{"wijnId": "a", "aantal": 1}], None),
+        (LIJST, {**OP_TAFEL, "d": {**OP_TAFEL["d"], "opTafelSinds": None}}, [{"wijnId": "a", "aantal": 9}, {"wijnId": "d", "aantal": 1}],
+         ("niet_op_tafel", ["d"])),
+        (LIJST, OP_TAFEL, [{"wijnId": "a", "aantal": 7}, {"wijnId": "d", "aantal": 3}], ("uitverkocht", ["a", "d"])),
+        (LIJST, OP_TAFEL, [{"wijnId": "a", "aantal": 1}, {"wijnId": "d", "aantal": 3}], ("uitverkocht", ["d"])),
+    ],
+)
+def test_waarom_niet_bestellen(lijst, wijnen, regels, verwacht):
+    assert b.waarom_niet_bestellen(lijst, wijnen, regels, NU) == verwacht
+
+
+@pytest.mark.parametrize("wijn", [
+    None,
+    {**OP_TAFEL["a"], "lijstId": "lijst-2"},
+    {**OP_TAFEL["a"], "soort": "bieding"},
+])
+def test_een_wijn_van_een_andere_avond_of_de_veiling_is_een_onbekende_wijn(wijn):
+    wijnen = {"a": wijn} if wijn else {}
+    with pytest.raises(b.OngeldigeBestelling) as fout:
+        b.waarom_niet_bestellen(LIJST, wijnen, [{"wijnId": "a", "aantal": 1}], NU)
+    assert fout.value.code == "onbekende_wijn"
+    assert b.code_voor_web(fout.value.code) == "ongeldige_regels"
 
 
 def test_een_herhaalde_poging_wordt_herkend_ook_als_de_wijn_nu_op_lijkt():
@@ -331,11 +392,9 @@ def test_een_herhaalde_poging_wordt_herkend_ook_als_de_wijn_nu_op_lijkt():
     assert b.bestaat_al([], regels) is False
 
 
-def test_een_botsing_met_een_andere_bestelling_is_geen_uitverkocht():
-    regels = maak()["regels"]
+def test_een_botsing_met_een_andere_bestelling_is_opnieuw_proberen():
     redenen = [{"Code": "None"}, {"Code": "TransactionConflict"}, {"Code": "None"}, {"Code": "None"}]
     assert dynamo.opnieuw_proberen(redenen) is True
-    assert b.uitverkocht(redenen, regels) == {"lijstGesloten": False, "wijnen": []}
 
 
 @pytest.mark.parametrize(
@@ -357,6 +416,9 @@ def test_een_botsing_met_een_andere_bestelling_is_geen_uitverkocht():
         (b.VERLOPEN, "paid", None, False, b.Besluit(controle_nodig=True)),
         (b.VERLOPEN, "expired", None, False, b.Besluit()),
         (b.TERUGBETAALD, "paid", "tr_1", True, b.Besluit()),
+        # Of Mollie een terugbetaalde betaling op paid laat, is niet letterlijk bevestigd: ook dan telt hij.
+        (b.BETAALD, "refunded", "tr_1", True, b.Besluit(nieuwe_status=b.TERUGBETAALD)),
+        (b.OPEN, "refunded", None, True, b.Besluit()),
     ],
 )
 def test_besluit_na_melding(status, mollie, betaald_met, terugbetaald, verwacht):

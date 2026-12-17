@@ -4,95 +4,27 @@ Gemaakt op 30 november 2026. Dit plan bouwt week 5 van de [planning](../../pilot
 
 Het plan had drie delen. Elk deel is een eigen sessie in een eigen worktree en een eigen PR, en ze komen na elkaar. Is een deel gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dat deel uit dit bestand. Na deel 3 verdwijnt het hele bestand.
 
-Deel 1, de avond, is gebouwd op 17 december 2026. De feiten staan in de bouwspecificatie: Zo staat de avond in de code in hoofdstuk 3, de aanroepen in hoofdstuk 5, Wat er nu draait, en hoofdstuk 8.
+Deel 1, de avond, en deel 2, bestellen en betalen, zijn gebouwd op 17 december 2026. De feiten staan in de bouwspecificatie: Nagezocht op 17 december 2026 in hoofdstuk 1, Zo staat de avond in de code en Zo staan bestellen en betalen in de code in hoofdstuk 3, de aanroepen in hoofdstuk 5, Wat er nu draait, en hoofdstuk 8. Alleen deel 3 staat nog hieronder.
 
 | Deel | Wat | Na |
 | --- | --- | --- |
-| 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 (gebouwd) |
-| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen (gebouwd), leden en profiel (gebouwd) |
+| 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen en leden en profiel (alle drie gebouwd) |
 
 De veiling (week 6) valt erbuiten, net als meldingen, namens een lid, afleveren en de signalen (week 7). Elk krijgt een eigen plan.
 
 ## Gekozen op 30 november 2026
 
-Aidan bevestigde er vier op 30 november 2026: Mollie zonder pakket, het adres van de site in SSM, eerder beginnen en de foutcodes van hoofdstuk 5. De melding rechtstreeks naar API Gateway en de begrenzing zijn bouwkeuzes. Eerder beginnen en de gezamenlijke begrenzing van 50 per seconde zijn gebouwd in deel 1 en staan nu in de bouwspecificatie; hieronder staat alleen wat deel 2 nog moet doen.
-
-- **Mollie zonder pakket.** De functies praten met de API van Mollie (v2) via `urllib` uit de standaardbibliotheek, in één klein bestand `functions/wijnclub/mollie.py`. Het gaat om twee aanroepen: een betaling aanmaken en een betaling ophalen. Zo komt er geen Lambda-laag terug na 1A, en geen pakket met afhankelijkheden om bij te houden. Het officiële pakket `mollie-api-python` is daarom niet gekozen.
-- **De melding van Mollie gaat rechtstreeks naar API Gateway,** niet via CloudFront. De `webhookUrl` is `https://<api-domein>/api/webhooks/mollie`. Dat domein kent de API-stack al (`ApiStack.domein`).
-- **Het adres van de site** voor de `redirectUrl` (`https://<cloudfront>/#/bon/{bestellingId}`) staat in een SSM-parameter `/wijnclub/<omgeving>/site-adres`. De webstack schrijft hem; de functie leest hem één keer per opstart. Een omgevingsvariabele kan niet: de webstack hangt al af van de API-stack, dus andersom geeft een kring. Het recht op de parameter gaat op naam, niet via een verwijzing tussen de stacks.
-- **De foutcodes van hoofdstuk 5 gaan naar de web-app.** In deel 1 gebouwd: `fout` in plaats van `interne_fout`, de codes in `contract/fout.schema.json`, en `bestelling.code_voor_web`, die de preciezere codes van de regels tot `ongeldige_regels` maakt. Deel 2 gebruikt `code_voor_web` in `POST /api/bestellingen` en splitst een mislukte transactie in `uitverkocht`, `niet_op_tafel` en `avond_dicht` (zie het open punt in hoofdstuk 9).
-- **De melding van Mollie krijgt een eigen, lage grens op de route:** 5 per seconde, piek 10 (punt C2). De gezamenlijke grens staat sinds deel 1 op 50 per seconde met een piek van 100. Een grens per lid voor bestellen (punt B4) zit niet in dit plan.
+Aidan bevestigde er vier op 30 november 2026: Mollie zonder pakket, het adres van de site in SSM, eerder beginnen en de foutcodes van hoofdstuk 5. Alle keuzes zijn gebouwd in deel 1 en 2 en staan nu in de bouwspecificatie.
 
 ## Voorwaarde en vooraf
 
 - **Aidan doet dit zelf, niet de bouwsessie:**
-  - Vóór deel 2: de testsleutel van Mollie (`test_…`) als platte tekst in Secrets Manager zetten, onder `wijnclub/test/mollie-api-sleutel` (`Omgeving.mollie_geheim` bestaat al). In `prod` komt nooit een testsleutel, en in `test` nooit een live-sleutel. De sleutel komt nergens in de repository, het logboek of de chat.
-  - Bij welk Mollie-account de testsleutel hoort: volgens het plan is dat Marcs account (de poort "Marc akkoord, Mollie-account" vóór week 5). Zonder sleutel werkt deel 2 ook, behalve het starten van een betaling: de tests gebruiken een nagebootste Mollie.
-  - De uitrol naar `test` en de proef met de testbetaalpagina van Mollie, na elk deel. Voor deel 1: plan een avond die over twee minuten begint, en kijk of hij vanzelf opengaat; sluit hem eerder en kijk of de taak op `openTot` niets meer doet. Geen `cdk deploy` vanuit de bouwsessie.
-
-### Nazoeken vóór deel 2
-
-Deze feiten over Mollie zijn niet letterlijk nagelezen. Zoek ze op in de documentatie van Mollie en zet ze in de tabel "Nagezocht" in hoofdstuk 1:
-
-- de velden van een betaling aanmaken: `amount` (`currency`, `value` als tekst met twee decimalen, die `geld.naar_mollie` al maakt), `description`, `redirectUrl`, `webhookUrl`, `method` `ideal`, en waar de betaalpagina in het antwoord staat (`_links.checkout.href`);
-- of Mollie een kop `Idempotency-Key` ondersteunt bij het aanmaken. Zo ja, gebruik `<bestellingId>#<poging>`, dan maakt een herhaalde aanroep geen tweede betaling. Dit lost het open punt "Dubbele betaling voorkomen" op;
-- hoe een terugbetaling in het antwoord van een betaling staat, bijvoorbeeld `amountRefunded`. De status blijft dan `paid`, en `besluit_na_melding` krijgt `terugbetaald` mee;
-- of de testmodus de melding naar een openbaar adres stuurt zoals de live-modus, en hoe je op de testbetaalpagina kiest tussen `paid`, `failed`, `canceled` en `expired`.
-
-## Deel 2: bestellen en betalen
-
-### 2.1 De bestaande regels aanvullen: `domein/bestelling.py`
-
-- **De prijs komt uit de opslag,** nooit uit de aanvraag. De handler leest de wijnen eerst (sterk consistent) en zet `naam` en `prijs` op de regels.
-- **Op tafel:** de voorwaarde per wijn in `reserveer_transactie` krijgt `attribute_exists(opTafelSinds)`. Die controle ontbreekt nu.
-- **De laatste fles:** geeft een regel de wijn op 0, dan wordt de voorwaarde `voorraad = :aantal`. Dezelfde transactie zet dan `opSinds` en schrijft "de … is op" in `feed`. Anders wordt de voorwaarde `voorraad > :aantal`. Faalt een voorwaarde, dan leest de handler de wijnen opnieuw. Is er echt te weinig, dan volgt `uitverkocht`; anders probeert hij het opnieuw, samen hoogstens drie keer, zoals bij een botsing in de tijd. Pas `uitverkocht()` hierop aan, en onderscheid `niet_op_tafel` van `avond_dicht`.
-- **Verlopen:** kwam een wijn door de vervallen bon weer boven 0, dan wist `verloop_transactie` `opSinds` en schrijft hij "de … is weer te bestellen" in `feed`.
-- **De tijdlijn:** een functie die een rij maakt (`stap`, `poging`, `mollieStatus`, `vervaltOp` na 180 dagen), zonder `lidId`, naam, adres of bedrag. Hoofdstuk 3 noemt de stappen.
-
-### 2.2 Mollie: `functions/wijnclub/mollie.py`
-
-- `maak_betaling(bestelling, poging) -> (id, betaalUrl)` en `haal_betaling(id) -> (status, terugbetaald)`.
-- **Vaste adressen:** alleen `https://api.mollie.com/v2/payments` en `/v2/payments/{id}`. Een `id` komt uit een melding van buiten, dus eerst het patroon `^tr_[A-Za-z0-9]{1,32}$` controleren, en pas daarna in het pad zetten. Zo kan een melding de functie niet laten verbinden met een ander adres. *Let op: een URL met invoer van buiten aan de serverkant is een SSRF-risico; het patroon en de vaste host zijn de maatregel, met een test.*
-- **Time-out:** 5 seconden per aanroep. Geen herhaling binnen dezelfde aanroep; de taak voor verlopen vraagt de status later toch zelf op.
-- **De sleutel** staat in Secrets Manager, één keer gelezen per opstart. Alleen de vier functies die Mollie aanroepen, krijgen leesrecht op dat ene geheim.
-- **`description`:** "Wijnclub, bon <eerste 8 tekens van het bestellingId>". Er komt geen naam van een lid in, want de omschrijving staat op het bankafschrift. Vraag Marc of hij een andere tekst wil. Dat is een label, geen tekst in zijn stem.
-- **Het logboek:** bij een fout alleen de HTTP-status en het veld `title` uit het antwoord van Mollie, nooit de sleutel of het hele antwoord.
-- De tests bootsen `urllib` na. Er gaat nooit een aanroep naar Mollie in `pytest`.
-
-### 2.3 Aanroepen
-
-| Aanroep | Handler | Let op |
-| --- | --- | --- |
-| `POST /api/bestellingen` | `handlers/bestellen.py` | Zoals "Bestellen van de lijst" in hoofdstuk 3. Leest het lid voor `geen_adres` en `niet_bevestigd`. Bewaart `leveringVoorkeur` op het lid met `attribute_exists(lidId)`, zodat er geen halve rij in `leden` ontstaat |
-| `GET /api/bestellingen/{id}` | `handlers/bestellingen.py` | Alleen een eigen bestelling, anders `404` |
-| `POST /api/bestellingen/{id}/terug` | `handlers/bestellingen.py` | Hoogstens één `terug-van-betalen` per betaalpoging |
-| `POST /api/mijn/betalingen` | `handlers/betalen.py` | `mag_betalen`, dan Mollie, `betalingen`, `betaalpogingen` |
-| `GET /api/mijn/bestellingen` | `handlers/bestellingen.py` | Via `lid-index`, voor de laatste avond |
-| `POST /api/webhooks/mollie` | `handlers/mollie_melding.py` | Zonder token, met een eigen lage grens. Altijd `200` |
-| Taak, elke minuut | `handlers/verlopen.py` | Zoals "Verlopen" in hoofdstuk 3, via `betaal-index` |
-
-- **De melding van Mollie:** het formulier bevat alleen `id`. Controleer het patroon, zoek de bestelling op in `betalingen`, haal de status op bij Mollie, en laat `besluit_na_melding` beslissen. Bij `betaald` komt "een lid nam 2 × …" in de feed, met de `korteNaam`. Bij `controleNodig` komt er een vaste regel in het logboek (`signaal=controle-nodig`, met alleen het `bestellingId`); het alarm in CloudWatch komt met de alarmen in week 7.
-- **De taak voor verlopen** draait elke minuut via een vaste taak in EventBridge Scheduler, in dezelfde groep. Een bestelling namens een lid en de herinnering na 24 uur horen bij week 7.
-- `GET /api/beheer/lijsten` krijgt de tellers: verkochte flessen, aantal bonnen en het betaalde bedrag.
-- Elke aanvraag en elk antwoord krijgt een schema in `contract/`.
-
-### 2.4 De stack
-
-- Een nieuwe tabel `tijdlijn` (`bestellingId` + `tijdstipId`, TTL op `vervaltOp`).
-- De route `POST /api/webhooks/mollie` zonder autorisatie, en met de grens op de route. Een stacktest legt vast dat dit de enige route zonder autorisatie is.
-- De SSM-parameter met het adres van de site staat er al (gebouwd met leden en profiel: `Omgeving.site_adres_parameter`, `web_stack.py`, `gebruikers.site_adres()`); geef de functie voor betalen ook `ssm:GetParameter` op die parameter.
-- Leesrecht op het geheim van Mollie alleen voor `bestellen`, `betalen`, `mollie_melding` en `verlopen`.
-
-### 2.5 Tests van deel 2
-
-- **Domein:** de prijs uit de opslag, de laatste fles, op tafel, `niet_op_tafel` en `avond_dicht`, opnieuw proberen, de tijdlijnrij zonder persoonsgegevens.
-- **Integratie (moto):** twee leden kopen samen meer dan er is; de laatste fles met "is op"; dezelfde sleutel twee keer; verlopen met de voorraad terug en "weer te bestellen"; dezelfde melding twee keer; dubbel betaald; betaald na verlopen.
-- **Mollie, nagebootst:** geen sleutel, time-out, een `id` met een verkeerd patroon (geen aanroep), een onbekend `id` (`200`, gelogd).
-- **Logboek:** geen e-mailadres, adres, naam of bedrag per lid in de regels die een test opvangt.
+  - De testsleutel van Mollie (`test_…`) als platte tekst in Secrets Manager zetten, onder `wijnclub/test/mollie-api-sleutel`. In `prod` komt nooit een testsleutel, en in `test` nooit een live-sleutel; `mollie.py` weigert een sleutel met het verkeerde begin. De sleutel komt nergens in de repository, het logboek of de chat.
+  - De uitrol naar `test` en de proef met de testbetaalpagina van Mollie (zie Controleren). Geen `cdk deploy` vanuit de bouwsessie.
 
 ## Deel 3: de web-app aan de API
 
-Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na leden en profiel (gebouwd) (de bevestiging van 18 jaar, anders geeft bestellen `403`).
+Deel 2, inloggen (`api.ts`, `apiBron`) en leden en profiel (de bevestiging van 18 jaar, anders geeft bestellen `403`) zijn gebouwd.
 
 - **`apiBron`** krijgt `aanbod`, `bestel`, `startBetaling`, `mijnBestellingen` en de bon (`bestelling`, `terug`). De voorbeeldbron blijft de standaard; de vlag in `config.json` kiest.
 - **Pollen:** elke 3 seconden zolang `document.visibilityState` `visible` is, met `sinds` het `tijdstip` van de laatste rij. De app laat rijen vallen waarvan ze de `tijdstipId` al kent. Bij terugkomst in de app vraagt ze meteen. Eén plek, een hook `usePollen`.
@@ -102,23 +34,17 @@ Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na leden en profiel (ge
 - `bestelduur` meten van het openen van het aanbod tot de tik op Betaal, en meesturen.
 - **Tests:** vitest voor `usePollen` (zichtbaar en onzichtbaar, dubbele rijen) en de bon na terugkomst. In `tests/web` de stroom bestellen, betalen, terug en betaald, met de API onderschept door Playwright, in Chromium en WebKit op telefoonformaat. De bestaande browsertests blijven tegen de voorbeeldbron draaien.
 
-## Documenten, per deel in dezelfde PR
+## Documenten, in dezelfde PR
 
-- [bouwspecificatie.md](../bouwspecificatie.md):
-  - **Hoofdstuk 1:** de feiten over Mollie onder "Nagezocht" (deel 2).
-  - **Hoofdstuk 3 en 5:** de `webhookUrl` rechtstreeks naar API Gateway; de SSM-parameter; `uitverkocht`, `niet_op_tafel` en `avond_dicht` bij bestellen.
-  - **Hoofdstuk 7:** de nieuwe handlers, `mollie.py`, de grens op de route van de melding.
-  - **Hoofdstuk 8:** zet de rijen op Gebouwd: de taak voor verlopen, lijst sluiten met verlopen, de koppeling met Mollie, de tijdlijn (zonder signalen), en de web-app.
-  - **Hoofdstuk 9:** haal "Foutcodes: een mislukte bestel-transactie" weg. Werk "Dubbele betaling voorkomen" bij.
-- [Pilotplan](../../pilotplan-marcs-wijnclub.md), onder Testen: de integratietests van deel 2 als gebouwd.
-- Haal het gebouwde deel uit dit bestand; na deel 3 verdwijnt het hele bestand.
+- [bouwspecificatie.md](../bouwspecificatie.md): hoofdstuk 5 (De gegevensbron) en hoofdstuk 8 (de rij van de web-app op Gebouwd).
+- Haal dit bestand weg.
 
 ## Niet in dit plan
 
 - De veiling: openen, bieden, de hamer, de taken op `veilingBegin` en `eindtijd`, en `veiling_loopt` (week 6, een eigen plan).
 - Meldingen en e-mail: `aankondiging`, `begin`, `nog-beschikbaar`, de herinnering na 24 uur en het bericht aan Marc (week 7).
 - Namens een lid, de betaallink, afleveren, de afleverlijst en "ik ben onderweg" (week 7).
-- De signalen en "Vraagt aandacht" (week 7). Deel 2 schrijft alleen de tijdlijn.
+- De signalen en "Vraagt aandacht" (week 7).
 - Een grens per lid op bestellen (punt B4), WAF en de alarmen in CloudWatch.
 - Twintig echt gelijktijdige bestellingen tegen de teststack, en de handtest op echte telefoons.
 - Een bestelling annuleren door Marc (open punt in hoofdstuk 9).
@@ -144,18 +70,9 @@ Op Python 3.10 of hoger, zoals de pipeline:
 mypy && WIJNCLUB_INTEGRATIE=verplicht pytest --cov=wijnclub --cov-fail-under=95
 ```
 
-Bewijs dat de vangnetten werken. Elke wijziging hieronder moet een test laten falen; zet ze daarna terug:
+Deel 2 bewees zijn vangnetten op 17 december 2026: de prijs uit de aanvraag, de voorwaarde op `opTafelSinds` weg, de laatste fles zonder `opSinds`, autorisatie weg van een andere route dan de melding, een `lidId` in een tijdlijnrij en een `id` zonder patroon naar Mollie lieten elk een test falen.
 
-| Tijdelijke wijziging | Moet laten falen |
-| --- | --- |
-| De prijs uit de aanvraag overnemen in plaats van uit de opslag | Domein- en handlertest bestellen |
-| De voorwaarde op `opTafelSinds` weghalen uit de bestel-transactie | Integratietest bestellen |
-| De laatste fles zonder `opSinds` | Integratietest laatste fles |
-| Autorisatie weghalen van een andere route dan de melding | Stacktest |
-| Een `lidId` in een tijdlijnrij | Domeintest |
-| Een `id` zonder patroon doorgeven aan Mollie | Test van `mollie.py` |
-
-**Na de uitrol door Aidan, in `test`:** zet een wijn op tafel, bestel hem en betaal op de testbetaalpagina:
+**Na de uitrol door Aidan, in `test` (voor deel 2, nog te doen):** zet de testsleutel in Secrets Manager, zet een wijn op tafel, bestel hem en betaal op de testbetaalpagina. Kijk daarbij ook hoe je op die pagina een status kiest; dat staat niet letterlijk in de documentatie van Mollie:
 
 1. met `paid`: de bon wordt betaald, en "een lid nam" staat in de feed;
 2. met `failed`: de bon blijft open en je kunt opnieuw betalen;
@@ -163,8 +80,4 @@ Bewijs dat de vangnetten werken. Elke wijziging hieronder moet een test laten fa
 
 ## Parallel met andere worktrees
 
-De delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
-
-- **Niet tegelijk met:**
-  - leden en profiel (gebouwd), want dat raakt ook `api_stack.py`;
-  - in deel 3: ander werk in `Beheer.tsx`. Beheer op de pc is gebouwd (17 december 2026); de brede indeling staat onderaan `app.css`, onder "Beheer, breed".
+Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`. Niet tegelijk met ander werk in `Beheer.tsx`; de brede indeling staat onderaan `app.css`, onder "Beheer, breed".

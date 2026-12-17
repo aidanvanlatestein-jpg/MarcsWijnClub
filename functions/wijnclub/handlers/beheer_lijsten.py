@@ -28,7 +28,9 @@ def _lijst(event: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def _toon(lijst: Mapping[str, Any]) -> Dict[str, Any]:
-    return avond.beheer_lijst(lijst, opslag.wijnen_van_lijst(lijst["lijstId"]))
+    return avond.beheer_lijst(
+        lijst, opslag.wijnen_van_lijst(lijst["lijstId"]), opslag.bestellingen_van_lijst(lijst["lijstId"])
+    )
 
 
 def alle(event: Mapping[str, Any]) -> Dict[str, Any]:
@@ -75,7 +77,7 @@ def wijzig(event: Mapping[str, Any]) -> Dict[str, Any]:
         except opslag.Afgebroken:
             # De status veranderde tussen lezen en schrijven, bijvoorbeeld door een taak.
             raise AvondFout("ongeldige_overgang") from None
-    return antwoord.json_antwoord(200, avond.beheer_lijst(_lijst(event), wijnen))
+    return antwoord.json_antwoord(200, _toon(_lijst(event)))
 
 
 def zeg(event: Mapping[str, Any]) -> Dict[str, Any]:

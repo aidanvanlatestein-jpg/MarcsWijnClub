@@ -82,6 +82,19 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
         ),
     ]
     NagSuppressions.add_stack_suppressions(stacks["api"], api)
+    # Alleen voor de route van de melding van Mollie, niet voor de hele stack.
+    NagSuppressions.add_resource_suppressions_by_path(
+        stacks["api"],
+        "/{}/Api/POST--api--webhooks--mollie/Resource".format(stacks["api"].stack_name),
+        [
+            _uitzondering(
+                "AwsSolutions-APIG4",
+                "De melding van Mollie komt zonder token en Mollie ondertekent hem niet (punt C2 in docs/beveiliging.md). "
+                "De functie vertrouwt de inhoud niet: ze controleert het patroon van het nummer, haalt de status zelf op "
+                "bij Mollie en verwerkt dezelfde melding één keer. De route heeft een eigen grens van 5 per seconde.",
+            )
+        ],
+    )
 
     NagSuppressions.add_stack_suppressions(stacks["web"], [
         _uitzondering(

@@ -46,9 +46,9 @@ def prod(web_map):
     return sjablonen("prod", web_map)
 
 
-def test_acht_tabellen_met_betalen_naar_gebruik_en_herstel(test):
+def test_negen_tabellen_met_betalen_naar_gebruik_en_herstel(test):
     tabellen = test["data"].find_resources("AWS::DynamoDB::Table")
-    assert len(tabellen) == 8
+    assert len(tabellen) == 9
     for tabel in tabellen.values():
         eigenschappen = tabel["Properties"]
         assert eigenschappen["BillingMode"] == "PAY_PER_REQUEST"
@@ -88,6 +88,7 @@ SLEUTELS = {
     ("betalingen",): ["mollieBetalingId"],
     ("tellers",): ["tellerId"],
     ("feed",): ["lijstId", "tijdstipId"],
+    ("tijdlijn",): ["bestellingId", "tijdstipId"],
 }
 
 
@@ -97,7 +98,7 @@ def test_sleutels_van_elke_tabel_en_index_veranderen_niet(naam, test, prod):
     for logisch_id, tabel in {"test": test, "prod": prod}[naam]["data"].find_resources("AWS::DynamoDB::Table").items():
         eigenschappen = tabel["Properties"]
         # De logische id begint met de naam van de tabel: Leden..., Wijnen...
-        tabelnaam = next(t for (t, *_) in SLEUTELS if logisch_id.lower().startswith(t))
+        tabelnaam = next(t for (t, *_) in sorted(SLEUTELS, key=lambda s: -len(s[0])) if logisch_id.lower().startswith(t))
         gevonden[(tabelnaam,)] = _sleutels(eigenschappen["KeySchema"])
         for index in eigenschappen.get("GlobalSecondaryIndexes", []):
             gevonden[(tabelnaam, index["IndexName"])] = _sleutels(index["KeySchema"])
@@ -428,13 +429,45 @@ def test_alleen_de_modelfuncties_mogen_bij_bedrock(test):
             assert not _bedrock(document["Properties"]["PolicyDocument"]["Statement"])
 
 
-def test_geen_functie_leest_een_geheim_en_er_is_geen_laag(test, prod):
-    for sjabloon in (test, prod):
-        for document in sjabloon["api"].find_resources("AWS::IAM::Policy").values():
-            for regel in document["Properties"]["PolicyDocument"]["Statement"]:
-                assert not any(actie.startswith("secretsmanager:") for actie in _acties(regel))
-        assert sjabloon["api"].find_resources("AWS::Lambda::LayerVersion") == {}
-        assert "AWS::SecretsManager::Secret" not in json.dumps(sjabloon["api"].to_json())
+BESTELLEN_HANDLER = "wijnclub.handlers.bestellen.handler"
+BETALEN_HANDLER = "wijnclub.handlers.betalen.handler"
+MOLLIEFUNCTIES = (
+    "wijnclub.handlers.bestellen.handler",
+    "wijnclub.handlers.betalen.handler",
+    "wijnclub.handlers.mollie_melding.handler",
+    "wijnclub.handlers.verlopen.handler",
+)
+
+
+def _rol(sjabloon, handler):
+    return _functie(sjabloon, handler)["Properties"]["Role"]["Fn::GetAtt"][0]
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_alleen_de_functies_voor_mollie_lezen_het_geheim_en_er_is_geen_laag(naam, test, prod):
+    sjabloon = {"test": test, "prod": prod}[naam]["api"]
+    mollie_rollen = {_rol(sjabloon, handler) for handler in MOLLIEFUNCTIES}
+    # Het adres van de site lezen Leden (de uitnodiging) en de twee functies die een betaling starten.
+    site_rollen = {_rol(sjabloon, handler) for handler in (LEDEN, BESTELLEN_HANDLER, BETALEN_HANDLER)}
+    geheim, site = set(), set()
+    for document in sjabloon.find_resources("AWS::IAM::Policy").values():
+        rollen = {rol["Ref"] for rol in document["Properties"]["Roles"]}
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]:
+            if any(actie.startswith("secretsmanager:") for actie in _acties(regel)):
+                geheim |= rollen
+                assert set(_acties(regel)) == {"secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"}
+                assert _bronnen(regel) == [
+                    "arn:aws:secretsmanager:eu-west-1:<AWS::AccountId>:secret:wijnclub/{}/mollie-api-sleutel-??????".format(naam)
+                ]
+            elif any(actie.startswith("ssm:") for actie in _acties(regel)):
+                site |= rollen
+                assert _acties(regel) == ["ssm:GetParameter"]
+                assert "parameter/wijnclub/{}/site-adres".format(naam) in json.dumps(regel["Resource"])
+    assert geheim == mollie_rollen
+    assert site == site_rollen
+    assert sjabloon.find_resources("AWS::Lambda::LayerVersion") == {}
+    # Het geheim zelf maakt de stack niet: Aidan zet de sleutel er met de hand in.
+    assert "AWS::SecretsManager::Secret" not in json.dumps(sjabloon.to_json())
 
 
 @pytest.mark.parametrize("route", ["POST /api/beheer/herken", "POST /api/beheer/teksten"])
@@ -706,7 +739,8 @@ def test_leden_en_profiel_vragen_een_token(test, route):
 
 
 def test_de_webstack_schrijft_het_adres_van_de_site_in_ssm(test, prod):
-    """Het adres van CloudFront als SSM-parameter per omgeving; alleen Leden mag hem lezen, en alleen deze."""
+    """Het adres van CloudFront als SSM-parameter per omgeving. Leden leest hem; de functies voor betalen staan in
+    test_alleen_de_functies_voor_mollie_lezen_het_geheim_en_er_is_geen_laag."""
     for sjabloon, naam in ((test, "test"), (prod, "prod")):
         parameters = sjabloon["web"].find_resources("AWS::SSM::Parameter")
         assert len(parameters) == 1
@@ -719,8 +753,7 @@ def test_de_webstack_schrijft_het_adres_van_de_site_in_ssm(test, prod):
     gevonden = []
     for document in test["api"].find_resources("AWS::IAM::Policy").values():
         for regel in document["Properties"]["PolicyDocument"]["Statement"]:
-            if any(a.startswith("ssm:") for a in _acties(regel)):
-                assert {"Ref": rol} in document["Properties"]["Roles"]
+            if any(a.startswith("ssm:") for a in _acties(regel)) and {"Ref": rol} in document["Properties"]["Roles"]:
                 gevonden.append(regel)
     assert len(gevonden) == 1
     assert _acties(gevonden[0]) == ["ssm:GetParameter"]
@@ -753,11 +786,11 @@ def test_de_routes_van_de_avond_vragen_een_token(test, route):
     assert _routes(test["api"])[route]["AuthorizationType"] == "JWT"
 
 
-def test_elke_route_vraagt_een_token(test, prod):
-    # Er is nog geen route zonder token. De melding van Mollie (deel 2) wordt de enige; pas deze test dan aan.
+def test_elke_route_vraagt_een_token_behalve_de_melding_van_mollie(test, prod):
     for sjabloon in (test, prod):
-        for route, eigenschappen in _routes(sjabloon["api"]).items():
-            assert eigenschappen.get("AuthorizationType") == "JWT", route
+        zonder = [route for route, eigenschappen in _routes(sjabloon["api"]).items() if eigenschappen.get("AuthorizationType") != "JWT"]
+        assert zonder == ["POST /api/webhooks/mollie"]
+        assert _routes(sjabloon["api"])["POST /api/webhooks/mollie"]["AuthorizationType"] == "NONE"
 
 
 def _functie(sjabloon, handler):
@@ -779,7 +812,7 @@ def _dynamo(regels):
     return per_tabel
 
 
-TABELNAMEN = ("Lijsten", "Wijnen", "Feed", "Tellers", "Bestellingen", "Leden", "Biedingen", "Betalingen")
+TABELNAMEN = ("Lijsten", "Wijnen", "Feed", "Tellers", "Bestellingen", "Leden", "Biedingen", "Betalingen", "Tijdlijn")
 LEZEN = {
     "dynamodb:BatchGetItem", "dynamodb:ConditionCheckItem", "dynamodb:DescribeTable", "dynamodb:GetItem",
     "dynamodb:GetRecords", "dynamodb:GetShardIterator", "dynamodb:Query", "dynamodb:Scan",
@@ -800,6 +833,7 @@ def test_beheer_lijsten_mag_alleen_wat_hij_doet(test):
         "Lijsten": LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"},
         "Wijnen": LEZEN,
         "Feed": {"dynamodb:PutItem"},
+        "Bestellingen": {"dynamodb:Query"},
     }
     alle = {a for regel in regels for a in _acties(regel)}
     assert not any(a.startswith(("dynamodb:Delete", "dynamodb:BatchWrite", "scheduler:Delete", "lambda:")) for a in alle)
@@ -870,3 +904,134 @@ def test_de_taak_heeft_geen_route(test):
     taak = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": TAAK}})))
     for integratie in test["api"].find_resources("AWS::ApiGatewayV2::Integration").values():
         assert taak not in json.dumps(integratie)
+
+
+# ---- Bestellen en betalen (deel 2 van het bouwplan voor de avond) ----
+
+BESTELLEN = "wijnclub.handlers.bestellen.handler"
+BETALEN = "wijnclub.handlers.betalen.handler"
+MELDING = "wijnclub.handlers.mollie_melding.handler"
+VERLOPEN = "wijnclub.handlers.verlopen.handler"
+BESTELLINGEN = "wijnclub.handlers.bestellingen.handler"
+BESTELROUTES = {
+    "POST /api/bestellingen": BESTELLEN,
+    "GET /api/bestellingen/{id}": BESTELLINGEN,
+    "POST /api/bestellingen/{id}/terug": BESTELLINGEN,
+    "POST /api/mijn/betalingen": BETALEN,
+    "GET /api/mijn/bestellingen": BESTELLINGEN,
+}
+
+
+@pytest.mark.parametrize("route", sorted(BESTELROUTES))
+def test_de_routes_van_bestellen_vragen_een_token(test, route):
+    assert _routes(test["api"])[route]["AuthorizationType"] == "JWT"
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_de_melding_van_mollie_heeft_een_eigen_lage_grens(naam, test, prod):
+    stages = {"test": test, "prod": prod}[naam]["api"].find_resources("AWS::ApiGatewayV2::Stage")
+    (stage,) = stages.values()
+    assert stage["Properties"]["RouteSettings"] == {
+        "POST /api/webhooks/mollie": {"ThrottlingRateLimit": 5, "ThrottlingBurstLimit": 10}
+    }
+    # De gezamenlijke grens blijft staan.
+    assert stage["Properties"]["DefaultRouteSettings"] == {"ThrottlingRateLimit": 50, "ThrottlingBurstLimit": 100}
+
+
+def test_elke_route_gaat_naar_de_juiste_functie(test):
+    integraties = test["api"].find_resources("AWS::ApiGatewayV2::Integration")
+    for route, handler in {**BESTELROUTES, "POST /api/webhooks/mollie": MELDING}.items():
+        doel = _routes(test["api"])[route]["Target"]["Fn::Join"][1][1]["Ref"]
+        functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}})))
+        assert functie in json.dumps(integraties[doel]), route
+
+
+def test_bestellen_mag_alleen_wat_hij_doet(test):
+    assert _dynamo(_beleid_van(test["api"], BESTELLEN)) == {
+        "Leden": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Lijsten": {"dynamodb:Query", "dynamodb:ConditionCheckItem"},
+        "Wijnen": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Bestellingen": {"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"},
+        "Betalingen": {"dynamodb:PutItem"},
+        "Feed": {"dynamodb:PutItem"},
+        "Tijdlijn": {"dynamodb:PutItem"},
+    }
+
+
+def test_betalen_en_de_melding_mogen_alleen_wat_ze_doen(test):
+    assert _dynamo(_beleid_van(test["api"], BETALEN)) == {
+        "Bestellingen": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Betalingen": {"dynamodb:PutItem"},
+        "Tijdlijn": {"dynamodb:PutItem"},
+    }
+    assert _dynamo(_beleid_van(test["api"], MELDING)) == {
+        "Wijnen": {"dynamodb:GetItem"},
+        "Bestellingen": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Betalingen": {"dynamodb:GetItem"},
+        "Feed": {"dynamodb:PutItem"},
+        "Tijdlijn": {"dynamodb:PutItem"},
+    }
+
+
+def test_verlopen_en_je_bestellingen_mogen_alleen_wat_ze_doen(test):
+    assert _dynamo(_beleid_van(test["api"], VERLOPEN)) == {
+        "Lijsten": {"dynamodb:GetItem"},
+        "Wijnen": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Bestellingen": {"dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"},
+        "Feed": {"dynamodb:PutItem"},
+        "Tijdlijn": {"dynamodb:PutItem"},
+    }
+    regels = _beleid_van(test["api"], BESTELLINGEN)
+    assert _dynamo(regels) == {
+        "Lijsten": {"dynamodb:Query"},
+        "Bestellingen": {"dynamodb:GetItem", "dynamodb:Query"},
+        "Tijdlijn": {"dynamodb:Query", "dynamodb:PutItem"},
+    }
+    # Je bestellingen praat niet met Mollie.
+    assert not any(a.startswith(("secretsmanager:", "ssm:")) for regel in regels for a in _acties(regel))
+
+
+@pytest.mark.parametrize("naam", ["test", "prod"])
+def test_de_functies_voor_mollie_kennen_het_geheim_de_parameter_en_het_adres_van_de_api(naam, test, prod):
+    sjabloon = {"test": test, "prod": prod}[naam]["api"]
+    for handler in MOLLIEFUNCTIES:
+        variabelen = _functie(sjabloon, handler)["Properties"]["Environment"]["Variables"]
+        assert variabelen["MOLLIE_GEHEIM"] == "wijnclub/{}/mollie-api-sleutel".format(naam)
+        assert variabelen["OMGEVING"] == naam
+        if handler in (BESTELLEN_HANDLER, BETALEN_HANDLER):
+            assert variabelen["SITE_ADRES_PARAMETER"] == "/wijnclub/{}/site-adres".format(naam)
+            assert "Ref" in json.dumps(variabelen["API_DOMEIN"])
+        else:
+            assert "SITE_ADRES_PARAMETER" not in variabelen and "API_DOMEIN" not in variabelen
+        # Geen sleutel in een omgevingsvariabele.
+        assert not any("test_" in str(waarde) or "live_" in str(waarde) for waarde in variabelen.values())
+
+
+def test_verlopen_draait_elke_minuut_met_een_eigen_rol(test):
+    sjabloon = test["api"]
+    (taak,) = sjabloon.find_resources("AWS::Scheduler::Schedule").values()
+    eigenschappen = taak["Properties"]
+    assert eigenschappen["ScheduleExpression"] == "rate(1 minute)"
+    assert eigenschappen["GroupName"] == "wijnclub-test"
+    assert eigenschappen["FlexibleTimeWindow"] == {"Mode": "OFF"}
+    verlopen = next(iter(sjabloon.find_resources("AWS::Lambda::Function", {"Properties": {"Handler": VERLOPEN}})))
+    assert eigenschappen["Target"]["Arn"] == {"Fn::GetAtt": [verlopen, "Arn"]}
+    rol = eigenschappen["Target"]["RoleArn"]["Fn::GetAtt"][0]
+    regels = [
+        regel
+        for document in sjabloon.find_resources("AWS::IAM::Policy").values()
+        if {"Ref": rol} in document["Properties"]["Roles"]
+        for regel in document["Properties"]["PolicyDocument"]["Statement"]
+    ]
+    assert regels == [{"Action": "lambda:InvokeFunction", "Effect": "Allow", "Resource": {"Fn::GetAtt": [verlopen, "Arn"]}}]
+    assert _functie(sjabloon, VERLOPEN)["Properties"]["Timeout"] == 60
+
+
+def test_de_tijdlijn_vervalt_vanzelf(test):
+    test["data"].has_resource_properties(
+        "AWS::DynamoDB::Table",
+        {
+            "KeySchema": [{"AttributeName": "bestellingId", "KeyType": "HASH"}, {"AttributeName": "tijdstipId", "KeyType": "RANGE"}],
+            "TimeToLiveSpecification": {"AttributeName": "vervaltOp", "Enabled": True},
+        },
+    )
