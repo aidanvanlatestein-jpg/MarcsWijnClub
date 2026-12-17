@@ -66,10 +66,11 @@ cd infra && npx aws-cdk@2.1149.0 synth -c afzender_email=noreply@voorbeeld.nl
 
 - Draai de tests voordat je zegt dat iets werkt. `cdk synth` bouwt de sjablonen lokaal en verandert niets in AWS.
 - Rol niet uit zonder een uitdrukkelijk ja van Aidan, omdat `cdk deploy`, `cdk bootstrap` en `cdk destroy` echte onderdelen maken of verwijderen in een account dat hij deelt met andere projecten, en geld kosten. Noem eerst het actieve AWS-account en de omgeving. Een deny-regel in `.claude/settings.json` blokkeert deze commando's; Aidan draait ze zelf.
-- Commit en push alleen als erom gevraagd wordt, omdat de repository openbaar is en een commit in de geschiedenis blijft.
+- Is een feature klaar (tests groen, documenten bijgewerkt, schermen nagelopen met `/verify`), commit en push hem dan naar zijn eigen branch, open de PR en zet meteen auto-merge aan, zonder eerst te vragen. Push nooit rechtstreeks naar `main` en nooit met `--force`. Buiten een afgeronde feature commit en push je alleen als erom gevraagd wordt, omdat de repository openbaar is en een commit in de geschiedenis blijft. Controleer voor elke commit dat er geen geheimen of gegevens van leden in staan.
+- Een merge naar `main` rolt via `test.yml` uit naar de teststack in AWS. Kijk na elke automatische merge of die uitrol slaagde en meld het als hij faalt. Productie gaat alleen via een tag `v*` met goedkeuring van Aidan; maak die tag nooit zelf.
 - Loop een wijziging aan de schermen na met `/verify` voordat je zegt dat hij werkt.
 - Stel een vraag aan Aidan, of een keuze die hij moet maken, met het vragenvenster (`AskUserQuestion`) en keuzes om aan te klikken, niet in lopende tekst. Zo mist hij geen vraag die tussen de uitleg staat.
-- Zet na elke push naar een branch met een PR, en na het openen van een PR, meteen Auto-fix aan voor die PR, zonder eerst te vragen. Zo worden falende CI, conflicten en reviewcommentaar vanzelf opgepakt.
+- Zet na elke push naar een branch met een PR, en na het openen van een PR, meteen Auto-fix en auto-merge aan voor die PR, zonder eerst te vragen. Zo worden falende CI, conflicten en reviewcommentaar vanzelf opgepakt.
 
 ### AWS via MCP
 
