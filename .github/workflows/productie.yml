@@ -64,7 +64,7 @@ jobs:
           # Alle tags, om bij een fout de vorige release te kunnen vinden.
           fetch-depth: 0
       - uses: ./.github/actions/voorbereiden
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/wijnclub-github-prod
           role-session-name: productie-${{ github.run_id }}
