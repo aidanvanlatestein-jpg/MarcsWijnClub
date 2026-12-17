@@ -4,11 +4,10 @@
 # bekende kwetsbaarheid komt meteen.
 version: 2
 updates:
-  # requirements-dev.txt in de root en infra/requirements.txt.
+  # Alleen de root: requirements-dev.txt volgt de regel -r infra/requirements.txt, dus Dependabot werkt ook
+  # infra/requirements.txt bij. Met /infra er apart bij kwam elke update van infra/ twee keer (#44 en #55).
   - package-ecosystem: pip
-    directories:
-      - "/"
-      - "/infra"
+    directory: "/"
     schedule:
       interval: weekly
     cooldown:
