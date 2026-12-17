@@ -262,10 +262,10 @@ def test_api_is_begrensd(test):
     )
 
 
-def test_functie_draait_op_python_3_14_met_logboek_van_een_maand(test):
+def test_functie_draait_op_python_3_15_met_logboek_van_een_maand(test):
     test["api"].has_resource_properties(
         "AWS::Lambda::Function",
-        {"Runtime": "python3.14", "Handler": "wijnclub.handlers.aanbod.handler", "Architectures": ["arm64"]},
+        {"Runtime": "python3.15", "Handler": "wijnclub.handlers.aanbod.handler", "Architectures": ["arm64"]},
     )
     test["api"].has_resource_properties("AWS::Logs::LogGroup", {"RetentionInDays": 30})
 
@@ -661,7 +661,10 @@ def test_beeindigingsbeveiliging_alleen_in_prod(web_map, naam, beveiligd):
 # uitzondering met reden in wijnclub_infra/nag.py staat.
 @pytest.mark.parametrize("naam", ["test", "prod"])
 def test_cdk_nag_zonder_bevindingen(web_map, naam):
-    for stack in stacks(naam, web_map, met_nag=True).values():
+    alle = stacks(naam, web_map, met_nag=True)
+    # cdk-nag 3 is een validatie: een bevinding zonder uitzondering laat de synthese falen, met het rapport erbij.
+    next(iter(alle.values())).node.root.synth()
+    for stack in alle.values():
         meldingen = Annotations.from_stack(stack)
         fouten = meldingen.find_error("*", Match.string_like_regexp("AwsSolutions-.*"))
         waarschuwingen = meldingen.find_warning("*", Match.string_like_regexp("AwsSolutions-.*"))

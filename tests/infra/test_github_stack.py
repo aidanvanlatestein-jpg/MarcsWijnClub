@@ -139,6 +139,8 @@ def test_cdk_nag_zonder_bevindingen():
     app = cdk.App(context=VLAGGEN)
     nag.controleer(app)
     stack = github_stack.GitHubStack(app, "Wijnclub-GitHub", repo=REPO, env=cdk.Environment(region="eu-west-1"))
+    # cdk-nag 3 is een validatie: een bevinding zonder uitzondering laat de synthese falen, met het rapport erbij.
+    app.synth()
     meldingen = Annotations.from_stack(stack)
     regel = Match.string_like_regexp("AwsSolutions-.*")
     assert meldingen.find_error("*", regel) == [] and meldingen.find_warning("*", regel) == []
