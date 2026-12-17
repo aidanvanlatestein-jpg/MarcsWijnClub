@@ -11,7 +11,7 @@
         "uitverkocht", "niet_op_tafel", "avond_dicht",
         "niet_open", "niet_betaald", "al_afgeleverd",
         "bod_te_laag", "bod_te_hoog", "al_hoogste", "bieding_gesloten", "ongeldig_bedrag",
-        "ongeldig_bericht", "ongeldige_notitie", "model_niet_beschikbaar",
+        "ongeldig_bericht", "ongeldige_notitie", "model_niet_beschikbaar", "zoeken_niet_beschikbaar",
         "geen_levering_aangeboden", "ongeldige_levering", "ongeldig_moment", "geen_ophaalplek",
         "veiling_loopt", "ongeldig_bestand",
         "ongeldige_avond", "niet_aan_te_kondigen", "ongeldige_overgang", "ongeldige_wijn", "al_op_tafel",

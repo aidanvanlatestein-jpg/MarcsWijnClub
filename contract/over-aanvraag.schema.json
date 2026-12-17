@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/over-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/over",
+  "description": "De velden van de wijn waarmee de app op het web zoekt. Alleen de groep beheer. Geen naam, een onbekend veld of een veld dat niet klopt geeft 400 met ongeldige_wijn. Prijs, aantal en Marcs eigen tekst gaan niet mee.",
+  "type": "object",
+  "properties": {
+    "naam": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "producent": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "jaargang": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+    "streek": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "druif": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "kleur": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "land": { "type": "string", "minLength": 1, "maxLength": 120 }
+  },
+  "required": ["naam"],
+  "additionalProperties": false
+}

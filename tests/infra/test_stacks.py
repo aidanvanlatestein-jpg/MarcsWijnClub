@@ -638,7 +638,51 @@ def test_etiket_heeft_30_seconden_512_mb_en_alleen_zijn_eigen_variabelen(test):
     assert uploads["Properties"]["Environment"]["Variables"] == {"BUCKET_UPLOADS": variabelen["BUCKET_UPLOADS"]}
 
 
-@pytest.mark.parametrize("route", ["POST /api/beheer/uploads", "POST /api/beheer/etiket"])
+# ---- Over deze wijn: zoeken op het web en schrijven ----
+
+OVER = "wijnclub.handlers.over.handler"
+
+
+def test_over_mag_alleen_zoeken_het_model_van_teksten_vragen_en_tellen(test, prod):
+    for sjabloon in (test, prod):
+        regels = _beleid_van(sjabloon["api"], OVER)
+        alle = {actie for regel in regels for actie in _acties(regel)}
+        assert alle == {"bedrock-agentcore:InvokeWebSearch", "bedrock:InvokeModel", "dynamodb:UpdateItem"}
+
+        zoeken = [regel for regel in regels if "bedrock-agentcore:InvokeWebSearch" in _acties(regel)]
+        assert len(zoeken) == 1 and zoeken[0]["Effect"] == "Allow"
+        # Alleen het ene beheerde gereedschap, in de eigen regio.
+        assert _bronnen(zoeken[0]) == ["arn:aws:bedrock-agentcore:eu-west-1:aws:tool/web-search.v1"]
+
+        model = [regel for regel in regels if "bedrock:InvokeModel" in _acties(regel)]
+        assert len(model) == 2
+        assert "sonnet" in json.dumps(model) and "haiku" not in json.dumps(model)
+        assert all("*" not in bron for regel in model for bron in _bronnen(regel))
+
+        schrijven = [regel for regel in regels if any(a.startswith("dynamodb:") for a in _acties(regel))]
+        assert [_acties(regel) for regel in schrijven] == [["dynamodb:UpdateItem"]]
+        assert "Tellers" in json.dumps(schrijven[0]["Resource"])
+
+
+def test_over_heeft_30_seconden_en_alleen_zijn_eigen_variabelen(test):
+    functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": OVER}}).values()))
+    eigenschappen = functie["Properties"]
+    assert eigenschappen["Timeout"] == 30
+    assert set(eigenschappen["Environment"]["Variables"]) == {"TABEL_TELLERS", "TAALMODEL"}
+    assert eigenschappen["Environment"]["Variables"]["TAALMODEL"] == PROFIEL_TEKSTEN
+
+
+def test_geen_andere_functie_mag_op_het_web_zoeken(test):
+    functies = test["api"].find_resources("AWS::Lambda::Function")
+    for functie in functies.values():
+        handler = functie["Properties"].get("Handler", "")
+        if not handler.startswith("wijnclub.") or handler == OVER:
+            continue
+        acties = {actie for regel in _beleid_van(test["api"], handler) for actie in _acties(regel)}
+        assert not any(actie.startswith("bedrock-agentcore:") for actie in acties), handler
+
+
+@pytest.mark.parametrize("route", ["POST /api/beheer/uploads", "POST /api/beheer/etiket", "POST /api/beheer/over"])
 def test_uploads_en_etiket_vragen_een_token(test, route):
     test["api"].has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
 

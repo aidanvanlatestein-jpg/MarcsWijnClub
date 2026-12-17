@@ -32,7 +32,7 @@ Onderwerp 24 is een idee van Aidan van 25 november 2026, met Vivino als aanleidi
 
 Onderwerp 25 komt uit een kritische blik op de bruikbaarheid en de drempel van design-v4, op 30 november 2026. Het zijn verbeterpunten aan schermen die de pilot al heeft, gebundeld in één onderwerp. Welke punten in de pilot komen, is nog niet besloten.
 
-Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van Aidan. Onderwerp 1 gaat sindsdien over Marcs tekst: van spraak naar tekst en het leren van zijn stijl. Onderwerp 26 gaat over de fles zelf: een fles herkennen die Marc al verkocht, feiten over de maker opzoeken met bron (eerst stap 3 van onderwerp 1), en misschien een wijndatabase. Het is nog niet met Marc besproken en hoort niet in de pilot.
+Onderwerp 26 is op 30 november 2026 afgesplitst van onderwerp 1, op verzoek van Aidan. Onderwerp 1 gaat sindsdien over Marcs tekst: van spraak naar tekst en het leren van zijn stijl. Onderwerp 26 gaat over de fles zelf: een fles herkennen die Marc al verkocht, een tekst over de wijn en de maker opzoeken met bron (eerst stap 3 van onderwerp 1), en misschien een wijndatabase. Het is nog niet met Marc besproken en hoort niet in de pilot. Stap B is op 17 december 2026 gebouwd, op verzoek van Aidan, met een schakelaar die uit staat tot Marc instemt.
 
 Onderwerp 27 is een verbeterpunt van Aidan van 8 december 2026, na het rechtzetten van de code van acht cijfers: de mail met de inlogcode moet het kopiëren makkelijk maken. Een kopieerknop in de mail zelf kan niet, want mailprogramma's voeren geen JavaScript uit. Het hoort in de pilot, vóór de eerste uitnodiging, en staat in week 8.
 
@@ -65,7 +65,7 @@ Onderwerp 28 is een verbeterpunt van Aidan van 16 december 2026: een lid blijft 
 | 23. Een kort filmpje bij het bericht in de groep | Het bericht over een lijst of veiling valt op in de groep: een fles die je ziet, in 15 tot 30 seconden, met de link eronder | Stap A: Marc het wil proberen, kan al in de pilot. Stap B: Marc in de pilot geregeld een filmpje plaatst en het maken hem te veel tijd kost |
 | 24. Het flesicoon | In lijsten, op de bon en bij de kavel herken je de fles in één oogopslag, als rechte stripfles in de kleuren van de echte fles. De grote foto blijft zoals Marc hem maakte. Gratis: alles gebeurt in de browser van Marc | Marc de stripflessen uit de derde proef van 30 november 2026 herkent en bij de club vindt passen. Kan dan al in het prototype, met een [bouwplan](bouwplannen/24-flesicoon.md) |
 | 25. Verbeteringen voor het lid | De app is voor een lid minder werk dan een bericht in de WhatsApp-groep: minder stappen, minder wisselen van app, beter leesbaar, en geen doodlopende weg bij een fout | Nu, per punt. Begin met I1 tot en met I5 |
-| 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; feiten over de maker staan klaar met bron, en Marc vinkt aan wat klopt | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: Marc in de pilot feiten over de maker zelf blijft intypen. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
+| 26. De fles herkennen aan het etiket | Marc fotografeert een fles en de app weet welke het is. Een fles die hij al verkocht, komt terug met zijn tekst en foto van toen; een tekst over de wijn en de maker staat klaar, opgezocht op het web en met de bronnen erbij, en Marc leest haar na | Stap A: Marc in de pilot een wijn opnieuw inkoopt. Stap B: gebouwd op 17 december 2026, staat uit tot de proef op tien flessen en het gesprek met Marc. Stap C: een proef met een wijndatabase goed uitvalt en onderwerp 6 of 16 erom vraagt |
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 
@@ -82,7 +82,7 @@ Vier regels gelden daarbij:
 
 - Marc keurt elke tekst goed voordat een lid hem ziet.
 - Herkomst, bewaring en gerechten worden nooit verzonnen. Noemt Marc ze in zijn steekwoorden of zijn opname, dan werkt het model ze uit tot volzinnen. Anders blijven ze uit de tekst. De velden voor herkomst, bewaring, `spijs` en `drinken` vult Marc zelf in.
-- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Met stap B van onderwerp 26 wordt dat: elk feit komt van Marc of heeft een bron die Marc zag en aanvinkte. Smaken en gerechten komen altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
+- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Stap B van onderwerp 26 verandert dat niet: wat de app op het web opzoekt, komt in een eigen tekst naast die van Marc en niet in zijn voorstellen. Smaken en gerechten komen in Marcs tekst altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
 - We meten hoeveel tijd een fles Marc kost en welk deel van het concept hij ongewijzigd laat. In de pilot legt elke wijn vast waar de tekst vandaan komt.
 
 Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of Claude via Bedrock zelf geluid aanneemt, is niet nagezocht. Transcribe draait net als Bedrock in het eigen AWS-account, in de EU. De opname is iets anders dan het spraakbericht bij een veiling: dat blijft een aparte opname die leden horen.
@@ -100,7 +100,7 @@ Er zijn nu zeven teksten van Marc als voorbeeld: vier van "de wijn", één van "
 
 De regels in `domein/tekst.py` en `domein/herkennen.py` werken met elk model: de handler geeft een functie mee die de instructie en de vraag naar het model stuurt en de tekst terugkrijgt. Die functie staat in `functions/wijnclub/model.py`. De keuze hieronder geldt voor herkennen, etiket en teksten samen.
 
-**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. Het opzoeken van feiten (variant C) heeft op Bedrock nog geen route; dat is een open keuze bij stap B van onderwerp 26, na de pilot. **Gebouwd op 30 november 2026**; de feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder De route naar het model. Alleen `model.py`, de stack en de tests zijn veranderd; de regels, de handlers en de grens per dag bleven. De test met het echte model wacht op het formulier in de console van Bedrock.
+**Gekozen op 30 november 2026: variant A, Claude via Bedrock.** Op 21 november 2026 was variant B gekozen, de API van Anthropic, en die is dezelfde dag gebouwd. Aidan kon daarna geen account bij Anthropic aanmaken. Via Bedrock draait hetzelfde model in het eigen AWS-account, zonder account of sleutel bij Anthropic. Het opzoeken op het web (variant C) kreeg op 17 december 2026 een route: de Web Search API van Bedrock AgentCore, zie stap B van onderwerp 26. **Gebouwd op 30 november 2026**; de feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder De route naar het model. Alleen `model.py`, de stack en de tests zijn veranderd; de regels, de handlers en de grens per dag bleven. De test met het echte model wacht op het formulier in de console van Bedrock.
 
 Op 21 november 2026 besloot Aidan dat het taalmodel niet in de EU hoeft te draaien. Met Bedrock is die uitzondering niet meer nodig: het model draait via het EU-profiel in regio's in de EU, net als de rest van de app. Bij het invoeren van een fles gaan alleen Marcs bericht, zijn steekwoorden en de foto van de fles naar het model, nooit gegevens van leden.
 
@@ -122,7 +122,7 @@ Het pakket `anthropic` in een Lambda-laag, de sleutel in Secrets Manager en Anth
 
 #### C. Opzoeken op het web
 
-Sinds 30 november 2026 bij stap B van onderwerp 26. Met Bedrock is de route nog open.
+Sinds 30 november 2026 bij stap B van onderwerp 26. Gebouwd op 17 december 2026 met de Web Search API van Bedrock AgentCore: de functie zoekt, Claude via Bedrock schrijft.
 
 #### Nagezocht op 30 november 2026
 
@@ -130,7 +130,7 @@ Sinds 30 november 2026 bij stap B van onderwerp 26. Met Bedrock is de route nog 
 - **Vast JSON-schema.** Werkt voor Claude op Bedrock, met InvokeModel (`output_config.format`) en met Converse (`outputConfig.textFormat`). Zie [structured outputs voor Claude op Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-structured-outputs.html).
 - **Recht in IAM.** Een profiel per gebied vraagt `bedrock:InvokeModel` op het profiel en op het model in elke regio van het profiel, met de voorwaarde dat de aanroep via het profiel loopt. Zie [geographic cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html).
 - **Toegang.** Voor een model van Anthropic op Bedrock is eerst een formulier over het gebruik nodig, in de console.
-- **Zoeken op het web.** Web Search op Bedrock werkt sinds augustus 2026 alleen met modellen van OpenAI, in drie regio's in de VS. Sinds november 2026 is er ook Web Search via Bedrock AgentCore, onder meer in Ierland en Frankfurt, met resultaten in het Engels, Duits, Frans, Spaans, Italiaans en Japans; Nederlands staat er niet bij. Zie [Web Search op Bedrock](https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-bedrock-web/) en [de uitbreiding van november](https://aws.amazon.com/about-aws/whats-new/2026/11/web-search-amazon-bedrock/). Of AgentCore met Claude een route voor stap 3 is, is nog niet uitgezocht.
+- **Zoeken op het web.** Web Search op Bedrock werkt sinds augustus 2026 alleen met modellen van OpenAI, in drie regio's in de VS. Sinds november 2026 is er ook Web Search via Bedrock AgentCore, onder meer in Ierland en Frankfurt, met resultaten in het Engels, Duits, Frans, Spaans, Italiaans en Japans; Nederlands staat er niet bij. Zie [Web Search op Bedrock](https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-bedrock-web/) en [de uitbreiding van november](https://aws.amazon.com/about-aws/whats-new/2026/11/web-search-amazon-bedrock/). Sinds november 2026 heeft AgentCore ook een Web Search API (`InvokeWebSearch`) die je zonder agent aanroept, met IAM, in Ierland, voor $7 per 1.000 zoekvragen; zie [de aankondiging](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-bedrock-agentcore-web-search-api/) en [de handleiding](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/web-search-api.html). Daarmee zoekt de functie zelf en leest Claude de fragmenten; dat is de route van stap B van onderwerp 26.
 
 Wat op 21 november 2026 over de API van Anthropic is nagezocht, staat in de geschiedenis van dit bestand.
 
@@ -854,24 +854,38 @@ Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het et
 - Een overgenomen tekst krijgt een eigen waarde in `tekstBron`, zodat de telling van onderwerp 1 klopt.
 - Kosten: geen extra aanroep van het model. Hoe de app de eerdere wijnen opzoekt, bijvoorbeeld met een index op de producent, is een bouwkeuze voor het bouwplan.
 
-### Stap B: feiten opzoeken, met bron
+### Stap B: over deze wijn, opgezocht met bron
 
-Dit was stap 3 van onderwerp 1 en variant C van de route naar het model daar. Marc noemt in zijn steekwoorden alleen wat hij proeft. De app zoekt feiten over de maker en de wijn op het web, met wat het etiket las als vertrekpunt. Elk feit staat er met de bron bij, en Marc vinkt aan wat klopt. Alleen aangevinkte feiten komen in een voorstel. Het gaat in twee aanroepen, zodat Marc elk feit ziet voordat het in een tekst komt.
+**Gebouwd op 17 december 2026, staat uit.** Aidan vroeg erom met een voorbeeld: een uitgebreide tekst over een fles, opgezocht op het web en door een taalmodel geschreven. De feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder Over deze wijn. Het is nog niet met Marc besproken; de knop staat achter de schakelaar `VITE_OVER_WIJN`, die standaard uit staat.
 
-1. **Feiten zoeken.** `POST /api/beheer/feiten` krijgt naam, producent, jaargang en streek. Er wordt hoogstens drie keer gezocht, en het model geeft een lijst korte feiten. Elk feit heeft een bron: de link en de zin waar het staat. De zoekdienst geeft die bronnen zelf mee. Een feit zonder bron uit dezelfde aanroep valt weg. Marc vinkt aan wat klopt.
-2. **Voorstellen.** `POST /api/beheer/teksten` krijgt naast de notitie de aangevinkte feiten. Die tellen mee als bron voor de controle op getallen en voor de markering van nieuwe woorden.
+Wat Marc merkt: op het nakijkscherm van een nieuwe fles tikt hij op Zoek op het web. De app zoekt wat er over de wijn en de maker te vinden is en schrijft er een korte tekst van, in alinea's, met de bronnen eronder. Hij leest haar na, past aan wat niet klopt of haalt haar weg. Wat een lid merkt: onder Marcs eigen tekst staat een blok Over deze wijn, met "Opgezocht op het web" en de links naar de bronnen.
 
-- **Met stap A:** herkent de app een fles die Marc eerder verkocht, dan staan de feiten die hij toen aanvinkte al klaar en hoeft er niet opnieuw gezocht te worden.
-- **Wachten:** zoeken duurt langer dan de 30 seconden die de HTTP API een aanroep geeft. De aanroep geeft daarom `202` met een id. De functie zoekt verder, zet de feiten in DynamoDB met een vervaltijd van een dag, en de web-app vraagt de uitkomst op zoals hij de stand van de veiling opvraagt.
-- **Bewaren:** de aangevinkte feiten en hun bronnen komen bij de wijn, alleen zichtbaar voor Marc.
-- **Kosten:** de bekende zoekdiensten kosten $10 tot $12 per 1.000 zoekopdrachten, dus hoogstens enkele centen per wijn, en de gevonden pagina's tellen als tokens in. Samen met de voorstellen naar schatting $0,03 tot $0,11 per wijn, afhankelijk van model en route. Bij veertig wijnen per maand is dat $1 tot $5.
-- **Bouwen:** een extra route, een tabel of item voor de uitkomst, een scherm om feiten aan te vinken (niet getekend in design-v4) en een uitbreiding van `tekst.py` met feiten als bron.
-- **De route is open.** Sinds 30 november 2026 loopt het model via Bedrock (onderwerp 1), en Claude heeft daar geen zoekgereedschap. Drie opties, te kiezen als deze stap aan de beurt is:
-  1. Claude via Bedrock met een losse zoekdienst als gereedschap: de functie zoekt, het model leest de uitkomst. Dat is een nieuwe verwerker met een sleutel in Secrets Manager.
-  2. De zoekfunctie van Bedrock met een model van OpenAI, alleen voor het zoeken. Die draait in augustus 2026 alleen in de VS. Sinds november 2026 is er ook Web Search via Bedrock AgentCore in Ierland en Frankfurt, zonder Nederlands; of dat met Claude werkt, is nog niet uitgezocht (zie onderwerp 1, Nagezocht).
-  3. De API van Anthropic met haar eigen zoekgereedschap, als Aidan daar alsnog een account kan aanmaken.
+Dit week af van wat hier eerst stond. Vier keuzes van Aidan op 17 december 2026:
+
+- **Een lopende tekst, geen feiten om aan te vinken.** Eerst stond hier: een lijst korte feiten met bron, Marc vinkt aan wat klopt, en alleen die feiten komen in de drie voorstellen in zijn stijl. Nu is het één tekst naast Marcs eigen tekst en niet in zijn stem. Dat is minder werk per fles en houdt zijn woorden en die van het web uit elkaar.
+- **Smaak mag, met bron.** Zie Regels hieronder.
+- **Leden zien de tekst,** nadat Marc haar bewaarde.
+- **De route: de Web Search API van Bedrock AgentCore** (`InvokeWebSearch`), sinds november 2026 in Ierland. Geen sleutel en geen nieuwe verwerker: de zoekvraag blijft in het eigen AWS-account. De functie zoekt zelf, met hoogstens twee zoekvragen, en Claude via Bedrock schrijft uit de fragmenten. De drie opties die hier eerst stonden (een losse zoekdienst, de zoekfunctie van Bedrock met een model van OpenAI, de API van Anthropic) zijn daarmee van tafel.
+
+Wat bleef:
+
 - **Geen eigen ophalen van links.** De functie haalt geen pagina's op aan de hand van een link uit een zoekresultaat of van het model: dat is een SSRF-risico. Alleen de zoekdienst zelf haalt pagina's op.
-- **Tegen:** de meeste bouwtijd, en Marc doet een stap extra per fles. Of dat minder tijd kost dan zelf intypen, moet een proef op tien flessen uitwijzen.
+- **Elke alinea heeft een bron uit dezelfde zoekactie.** Een alinea zonder bron valt weg, net als een alinea met een getal dat niet in haar bronnen staat.
+- **Kosten:** $7 per 1.000 zoekvragen en de tokens van de tekst; samen naar schatting $0,03 per wijn, bij veertig wijnen per maand $1 tot $2.
+
+Wat anders liep dan gedacht:
+
+- **Geen `202` en geen wachtrij.** Zoeken en schrijven passen in de 30 seconden van één aanroep, omdat de functie zelf zoekt in plaats van het model te laten zoeken.
+- **Geen uitbreiding van `tekst.py`.** De opgezochte tekst komt niet in Marcs voorstellen terecht.
+
+Nog te doen, in deze volgorde:
+
+1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Past Sonnet niet, dan is een ander model één instelling.
+2. **Met Marc bespreken.** Wil hij dit bij zijn wijnen, en vindt hij smaak van het web naast zijn eigen woorden goed? Daarna kan de schakelaar aan.
+3. **De tekst op een kaart die al in de voorraad staat:** aanpassen, weghalen en opnieuw zoeken vanuit de voorraad. Nu kan het alleen bij een nieuwe fles.
+4. **De veilingfles.** `over` staat nu alleen bij een wijn van de lijst.
+5. **Met stap A:** herkent de app een fles die Marc eerder verkocht, dan komt de tekst van toen mee en hoeft er niet opnieuw gezocht te worden.
+6. **Ontwerp.** Het blok en de sectie op het nakijkscherm staan niet in design-v4; ze volgen de bestaande onderdelen. Neem ze mee in ontwerp V5.
 
 ### Stap C: een wijndatabase
 
@@ -902,7 +916,8 @@ Wat dat betekent:
 ### Regels
 
 - Marc kijkt alles na. Niets komt bij een wijn zonder zijn ja.
-- Smaken en gerechten komen nooit van het web of uit een database, alleen van Marc. Dat is dezelfde regel als in onderwerp 1.
+- In Marcs eigen tekst en in de tekstvoorstellen komen smaken en gerechten nooit van het web of uit een database, alleen van Marc. Dat is dezelfde regel als in onderwerp 1.
+- In Over deze wijn (stap B) mag smaak wel, sinds 17 december 2026, op verzoek van Aidan: alleen als een bron haar beschrijft, in de vorm "Volgens de maker …", en met die bron eronder. Gerechten, scores en prijzen komen ook daar nooit van het web.
 - Prijs en aantal komen nooit van het etiket, het web of een database. Een richtprijs is alleen voor Marc.
 - Tekst op een etiket, een webpagina of uit een database is iets om te lezen en nooit een opdracht.
 - Er gaan geen gegevens van leden naar het model, het web of een database.
@@ -919,7 +934,7 @@ Wat dat betekent:
 - Zoek je nu zelf feiten over een maker op voordat je een tekst schrijft? Waar kijk je dan?
 - Zou je bij het inkopen of prijzen een richtprijs uit een database willen zien?
 
-**Start als:** stap A zodra Marc in de pilot een wijn opnieuw inkoopt of zegt dat hij gegevens dubbel invoert; het is klein en kan na het etiket van week 4. Stap B als Marc in de pilot feiten over de maker zelf blijft intypen. Stap C pas na de proef met twintig etiketten bij een bron, en als onderwerp 6 of 16 om een richtprijs of druif vraagt.
+**Start als:** stap A zodra Marc in de pilot een wijn opnieuw inkoopt of zegt dat hij gegevens dubbel invoert; het is klein en kan na het etiket van week 4. Stap B is gebouwd op 17 december 2026 en staat uit tot de proef op tien flessen en het gesprek met Marc. Stap C pas na de proef met twintig etiketten bij een bron, en als onderwerp 6 of 16 om een richtprijs of druif vraagt.
 
 ## 27. Een inlogmail waaruit je de code makkelijk overneemt
 

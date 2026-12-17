@@ -70,7 +70,7 @@ _KENMERK_TEKENS = string.ascii_lowercase + string.digits
 # Wat een lid van een wijn op de lijst ziet. Geen letter, volgorde, kenmerkenBron of tekstBron.
 AANBOD_WIJN_VELDEN = (
     "wijnId", "naam", "korteNaam", "producent", "jaargang", "streek", "kleur", "land", "druif", "volheid", "tekst",
-    "spijs", "drinken", "foto", "prijs", "voorraad", "partij", "opTafelSinds", "opSinds",
+    "over", "spijs", "drinken", "foto", "prijs", "voorraad", "partij", "opTafelSinds", "opSinds",
 )
 AANBOD_AVOND_VELDEN = ("lijstId", "titel", "inleiding", "status", "openVan", "openTot")
 

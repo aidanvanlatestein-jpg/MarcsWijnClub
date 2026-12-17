@@ -16,6 +16,23 @@ export type Volheid = 'licht' | 'midden' | 'vol'
 /** De kleuren die Marc op het nakijkscherm kiest. */
 export type Kleur = 'rood' | 'wit' | 'rosé' | 'bubbels' | 'zoet'
 
+/** Een webpagina waar de tekst over een wijn op steunt (contract/gedeeld.schema.json#/$defs/bron). */
+export interface Bron {
+  titel: string
+  /** Altijd https. Alleen om te tonen: de app haalt de pagina zelf nooit op. */
+  url: string
+}
+
+/**
+ * Over deze wijn: een tekst uit wat het web over de wijn en de maker zegt, met de bronnen erbij. Niet Marcs eigen
+ * tekst: hij leest haar na en keurt haar goed. Alinea's zijn gescheiden door een regeleinde; een alinea mag
+ * beginnen met een kop en een dubbele punt, zoals "Smaak: …".
+ */
+export interface Over {
+  tekst: string
+  bronnen: Bron[]
+}
+
 /**
  * Een wijn in Marcs voorraad: wat de fles is, los van een avond. Marc maakt de kaart één keer en zet hem
  * daarna op een avond, met een prijs en een aantal. Een kaart heeft daarom geen prijs, aantal of avond.
@@ -32,6 +49,7 @@ export interface Wijnkaart {
   land?: string
   volheid?: Volheid
   tekst: string
+  over?: Over
   spijs?: string
   drinken?: string
   foto?: string
@@ -60,6 +78,8 @@ export interface Wijn {
   /** Licht tot vol. Optioneel: zonder waarde toont de app alleen kleur en land. */
   volheid?: Volheid
   tekst: string
+  /** Over deze wijn: opgezocht op het web en door Marc goedgekeurd. */
+  over?: Over
   spijs?: string
   drinken?: string
   foto?: string

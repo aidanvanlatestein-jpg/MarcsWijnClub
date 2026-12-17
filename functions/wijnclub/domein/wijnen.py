@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Mapping, Sequence
 
 from . import dynamo, geld, kenmerken, tijd
+from . import over as over_regels
 from .avond import AANGEKONDIGD, CONCEPT, OPEN, AvondFout
 from .modelantwoord import heeft_link, jaargang
 
@@ -36,14 +37,15 @@ TEKSTEN: Mapping[str, Any] = {
     "drinken": (200, True),
 }
 VELDEN = (
-    *TEKSTEN, "jaargang", "kleur", "land", "volheid", "kenmerkenBron", "tekstBron", "prijs", "voorraad", "letter",
+    *TEKSTEN, "jaargang", "kleur", "land", "volheid", "kenmerkenBron", "tekstBron", "over", "prijs", "voorraad",
+    "letter",
 )
 
 # Wat Marc in beheer van een wijn ziet. Geen hoogsteBieder.
 BEHEER_VELDEN = (
     "wijnId", "lijstId", "kaartId", "volgorde", "soort", "letter", "naam", "korteNaam", "producent", "jaargang",
-    "streek", "kleur", "land", "volheid", "kenmerkenBron", "druif", "tekst", "tekstBron", "spijs", "drinken", "foto",
-    "prijs", "voorraad", "partij", "opTafelSinds", "opSinds",
+    "streek", "kleur", "land", "volheid", "kenmerkenBron", "druif", "tekst", "tekstBron", "over", "spijs", "drinken",
+    "foto", "prijs", "voorraad", "partij", "opTafelSinds", "opSinds",
     "biedingStatus", "startbod", "minimaleVerhoging", "minimaalVolgendBod", "veilingBegin", "geopend", "eindtijd",
     "herkomst", "bewaring", "spraakbericht", "hoogsteBod", "aantalBiedingen",
 )
@@ -90,6 +92,15 @@ def controleer(inhoud: Mapping[str, Any], *, nieuw: bool) -> Dict[str, Any]:
             if inhoud[veld] not in keuzes:
                 raise AvondFout("ongeldige_wijn")
             schoon[veld] = inhoud[veld]
+    if "over" in inhoud:
+        # Over deze wijn (domein/over.py): de opgezochte tekst met haar bronnen. Bij wijzigen haalt null haar weg.
+        if inhoud["over"] is None and not nieuw:
+            schoon["over"] = None
+        else:
+            try:
+                schoon["over"] = over_regels.controleer(inhoud["over"])
+            except ValueError:
+                raise AvondFout("ongeldige_wijn") from None
     for veld, van, tot in (("prijs", 1, MAX_PRIJS), ("voorraad", 1, MAX_VOORRAAD), ("volgorde", 1, MAX_VOLGORDE)):
         if veld in inhoud:
             if not _is_getal(inhoud[veld], van, tot):
@@ -194,16 +205,24 @@ def wijzig_stappen(
         raise AvondFout("al_op_tafel")
     if not velden:
         return []
+    # Een veld met None gaat weg (alleen `over` kan dat), de rest wordt gezet.
     namen = {"#v{}".format(i): naam for i, naam in enumerate(velden)}
-    waarden = {":v{}".format(i): dynamo.waarde(waarde) for i, waarde in enumerate(velden.values())}
+    waarden = {
+        ":v{}".format(i): dynamo.waarde(waarde) for i, waarde in enumerate(velden.values()) if waarde is not None
+    }
     waarden[":vast"] = dynamo.waarde(VAST)
+    zetten = ["#v{0} = :v{0}".format(i) for i, waarde in enumerate(velden.values()) if waarde is not None]
+    weg = ["#v{}".format(i) for i, waarde in enumerate(velden.values()) if waarde is None]
+    opdracht = " ".join(
+        deel for deel in ("SET " + ", ".join(zetten) if zetten else "", "REMOVE " + ", ".join(weg) if weg else "") if deel
+    )
     return [
         _avond_staat_klaar(tabellen, wijn["lijstId"]),
         {
             "Update": {
                 "TableName": tabellen["wijnen"],
                 "Key": {"wijnId": dynamo.waarde(wijn["wijnId"])},
-                "UpdateExpression": "SET " + ", ".join("#v{0} = :v{0}".format(i) for i in range(len(velden))),
+                "UpdateExpression": opdracht,
                 "ConditionExpression": "attribute_exists(wijnId) AND attribute_not_exists(opTafelSinds) AND soort = :vast",
                 "ExpressionAttributeNames": namen,
                 "ExpressionAttributeValues": waarden,

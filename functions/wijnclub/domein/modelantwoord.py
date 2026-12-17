@@ -71,3 +71,11 @@ def jaargang(waarde: Any) -> Optional[int]:
     if not isinstance(waarde, int) or not JAARGANG_VAN <= waarde <= JAARGANG_TOT:
         return None
     return waarde
+
+
+def getal_in(getal: str, bron: str) -> bool:
+    """Het getal staat los in de bron: 18 telt niet als het alleen in 2018 staat."""
+    vormen = {getal, getal.replace(".", ","), getal.replace(",", ".")}
+    return any(
+        re.search(r"(?<![\d.,]){}(?![\d]|[.,]\d)".format(re.escape(v)), bron) for v in vormen
+    )

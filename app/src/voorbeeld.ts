@@ -4,10 +4,10 @@
 // Uit de praktijk: de teksten, prijzen en aantallen van de Janasse en de Cándido, en
 // "En de laatste van vandaag". Verzonnen: de Verdejo en de Chianti, de Barolo en alles wat erbij staat,
 // de brengen- en haalmomenten, de inleiding, Marcs berichten in de feed en de biedlog, de snelle zinnen,
-// het aantal leden, de leden, hun adressen en hun bestellingen, en licht tot vol bij de wijnen. Dit zijn geen
-// woorden van Marc.
+// het aantal leden, de leden, hun adressen en hun bestellingen, licht tot vol bij de wijnen, en de tekst en de
+// bronnen van Over deze wijn. Dit zijn geen woorden van Marc.
 import { KENMERKEN } from './schakelaars'
-import type { Bieding, Kleur, Levering, LeverSoort, Lid, Lijst, Volheid } from './types'
+import type { Bieding, Kleur, Levering, LeverSoort, Lid, Lijst, Over, Volheid } from './types'
 
 /**
  * Verzonnen leden en adressen. Echte namen en adressen van leden komen nooit in de code. In het prototype staan ze in de
@@ -131,4 +131,19 @@ export const voorbeeldEtiket: {
 } = {
   naam: 'Soave Classico', producent: 'Cantina Voorbeeld', jaargang: 2023, druif: 'Garganega', streek: 'Veneto', foto: '/voorbeeld/verdejo.jpg',
   kleur: 'wit', land: 'Italië', volheid: 'licht',
+}
+
+/**
+ * Wat de app in het voorbeeld "op het web vindt" over een fles. In de echte app zoekt de zoekdienst en schrijft een
+ * taalmodel de tekst. Verzonnen en als voorbeeld gemarkeerd: er staat geen feit over een echte maker in.
+ */
+export const voorbeeldOver: Over = {
+  tekst:
+    'Voorbeeld: hier staat straks wat de app op het web vond over deze wijn: wie hem maakt, uit welke streek hij komt en van welke druiven.\n' +
+    'Stijl van het domein: Voorbeeld: een alinea over de maker en hoe het domein werkt, in eigen woorden naverteld uit de bronnen.\n' +
+    'Smaak: Voorbeeld: zo beschrijven de bronnen de smaak. Marc leest alles na voordat een lid het ziet.',
+  bronnen: [
+    { titel: 'Voorbeeldbron: de site van de maker', url: 'https://example.com/maker' },
+    { titel: 'Voorbeeldbron: een proefnotitie', url: 'https://example.org/proefnotitie' },
+  ],
 }

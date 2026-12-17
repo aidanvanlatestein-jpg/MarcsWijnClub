@@ -118,3 +118,39 @@ def test_niets_te_wijzigen():
 def test_marc_ziet_nooit_wie_bood():
     uit = wijnen.beheer({"wijnId": "w-9", "lijstId": "l-1", "soort": "bieding", "naam": "Barolo", "hoogsteBieder": "lid-7"})
     assert "hoogsteBieder" not in uit
+
+
+# ---- Over deze wijn: de opgezochte tekst met haar bronnen (domein/over.py) ----
+
+OVER = {"tekst": "Een blend uit de Rhône.\nSmaak: Donker fruit.", "bronnen": [{"titel": "Domaine Voorbeeld", "url": "https://domaine-voorbeeld.example/"}]}
+
+
+def test_een_wijn_met_een_tekst_over_de_wijn():
+    assert wijnen.controleer({**NIEUW, "over": OVER}, nieuw=True)["over"] == OVER
+    assert wijnen.controleer({"over": OVER}, nieuw=False) == {"over": OVER}
+
+
+@pytest.mark.parametrize("over", [
+    None, "tekst", {"tekst": "Zonder bronnen.", "bronnen": []}, {"tekst": "Alleen tekst."},
+    {**OVER, "bronnen": [{"titel": "t", "url": "http://voorbeeld.example/"}]}, {**OVER, "tekst": "Zie www.voorbeeld.nl"},
+])
+def test_een_tekst_over_de_wijn_die_niet_klopt(over):
+    assert fout_van(wijnen.controleer, {**NIEUW, "over": over}, nieuw=True).code == "ongeldige_wijn"
+
+
+def test_wijzigen_met_null_haalt_de_tekst_over_de_wijn_weg():
+    wijn = {"wijnId": "w-1", "lijstId": "l-1", "soort": "vast"}
+    velden = wijnen.controleer({"prijs": 1050, "over": None}, nieuw=False)
+    update = wijnen.wijzig_stappen(tabellen=TABELLEN, wijn=wijn, velden=velden)[1]["Update"]
+    assert update["UpdateExpression"] == "SET #v1 = :v1 REMOVE #v0"
+    assert update["ExpressionAttributeNames"] == {"#v0": "over", "#v1": "prijs"}
+    assert set(update["ExpressionAttributeValues"]) == {":v1", ":vast"}
+
+    alleen_weg = wijnen.wijzig_stappen(tabellen=TABELLEN, wijn=wijn, velden={"over": None})[1]["Update"]
+    assert alleen_weg["UpdateExpression"] == "REMOVE #v0"
+    assert set(alleen_weg["ExpressionAttributeValues"]) == {":vast"}
+
+
+def test_marc_en_het_lid_zien_de_tekst_over_de_wijn():
+    assert wijnen.beheer({"wijnId": "w-1", "naam": "Rouge", "over": OVER})["over"] == OVER
+    assert "over" in avond.AANBOD_WIJN_VELDEN

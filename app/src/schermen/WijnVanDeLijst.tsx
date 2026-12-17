@@ -1,12 +1,15 @@
+import { geldigOver } from '../bron'
 import { Flessenrij } from '../onderdelen/Flessenrij'
 import { GrootBedrag, Onderkant, Stippellijn } from '../onderdelen/Knoppen'
+import { OverWijn } from '../onderdelen/OverWijn'
 import { TerugLink, ZwevendeNav } from '../onderdelen/Kop'
 import { naamMetJaar, tijd } from '../opmaak'
 import { terug, type Ga } from '../route'
 import { useStaat, zoekWijn } from '../staat'
 
 /**
- * Wijn (design-v4): foto, naam, Marcs tekst, erbij en drinken, prijs en de flessenrij. Vanuit de
+ * Wijn (design-v4): foto, naam, Marcs tekst, erbij en drinken, prijs en de flessenrij. Heeft Marc een tekst over
+ * de wijn goedgekeurd die de app op het web opzocht, dan staat die er apart onder, met de bronnen. Vanuit de
  * aankondiging is de wijn alvast te bekijken; bestellen kan pas als Marc hem op tafel zet.
  */
 export function WijnVanDeLijst({ wijnId, ga }: { wijnId: string; ga: Ga }) {
@@ -69,6 +72,12 @@ export function WijnVanDeLijst({ wijnId, ga }: { wijnId: string; ga: Ga }) {
                   </div>
                 )}
               </div>
+            </>
+          )}
+          {geldigOver(wijn.over) && (
+            <>
+              <Stippellijn />
+              <OverWijn over={wijn.over} />
             </>
           )}
           <Stippellijn />

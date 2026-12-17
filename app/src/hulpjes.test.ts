@@ -1,6 +1,6 @@
 // De kleine hulpjes: adressen, bedragen en tijden, en wat Marc in het beheer intypt.
 import { describe, expect, it } from 'vitest'
-import { bedrag, euro, flessen, heelBedrag, klok, naamMetJaar, tijd, weekNummer } from './opmaak'
+import { bedrag, euro, flessen, heelBedrag, klok, naamMetJaar, overAlineas, tijd, weekNummer } from './opmaak'
 import { CODELENGTE, herkenBericht, leesCode, leesLetters } from './regels'
 import { adres, leesRoute, type Route } from './route'
 
@@ -132,5 +132,22 @@ describe('de inlogcode', () => {
     ['abc', ''],
   ])('haalt de code uit %j', (invoer, code) => {
     expect(leesCode(invoer)).toBe(code)
+  })
+})
+
+describe('de alinea\'s van een tekst over een wijn', () => {
+  it('splitst op regeleinden en zet een korte kop apart', () => {
+    expect(overAlineas('Een blend uit de Rhône.\n\nSmaak: Donker fruit: bramen en bessen.\n  Stijl van het domein: Licht en fris. ')).toEqual([
+      { tekst: 'Een blend uit de Rhône.' },
+      { kop: 'Smaak', tekst: 'Donker fruit: bramen en bessen.' },
+      { kop: 'Stijl van het domein', tekst: 'Licht en fris.' },
+    ])
+  })
+
+  it('ziet een zin met een dubbele punt niet als kop', () => {
+    const zin = 'De maker zegt het zo. Kort gezegd: licht en fris.'
+    expect(overAlineas(zin)).toEqual([{ tekst: zin }])
+    expect(overAlineas(`${'k'.repeat(41)}: tekst`)).toEqual([{ tekst: `${'k'.repeat(41)}: tekst` }])
+    expect(overAlineas('')).toEqual([])
   })
 })

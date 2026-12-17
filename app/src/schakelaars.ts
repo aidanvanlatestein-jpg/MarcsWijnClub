@@ -7,3 +7,10 @@
  * Leden hebben geen schakelaar nodig: een wijn zonder volheid toont alleen kleur en land.
  */
 export const KENMERKEN = import.meta.env.VITE_KENMERKEN === 'aan'
+
+/**
+ * Over deze wijn (onderwerp 26 op de roadmap, stap B): de knop Zoek op het web op het nakijkscherm van een nieuwe
+ * fles. Staat uit tot Marc ermee instemt; alleen aan in een build met VITE_OVER_WIJN=aan. Leden hebben geen
+ * schakelaar nodig: een wijn zonder zo'n tekst toont het blok niet.
+ */
+export const OVER_WIJN = import.meta.env.VITE_OVER_WIJN === 'aan'

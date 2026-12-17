@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import avond, bestelling, bieding, geld, leden, tijd
+from wijnclub.domein import avond, bestelling, bieding, geld, leden, over, tijd
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
 REGELS = {
     "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
-    "voorwaardenVersie", "postcode", "controleerAdres",
+    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres",
 }
 
 
@@ -65,3 +65,9 @@ def test_controleer_adres(geval):
             leden.controleer_adres(geval["invoer"])
     else:
         assert leden.controleer_adres(geval["invoer"]) == geval["adres"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["bronAdres"], ids=lambda g: repr(g["url"])[:40])
+def test_bron_adres(geval):
+    """Het adres van een bron bij Over deze wijn: alleen een gewoon https-adres mag op het scherm komen."""
+    assert (over.veilige_url(geval["url"]) is not None) is geval["veilig"]

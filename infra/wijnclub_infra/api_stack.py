@@ -26,6 +26,9 @@ MELDING_PAD = "/api/webhooks/mollie"
 MELDING_GRENS = 5
 MELDING_PIEK = 10
 
+# Het beheerde zoekgereedschap van Bedrock AgentCore (InvokeWebSearch); zie functions/wijnclub/zoeken.py.
+ZOEKGEREEDSCHAP = "web-search.v1"
+
 
 class ApiStack(Stack):
     def __init__(
@@ -105,6 +108,32 @@ class ApiStack(Stack):
                 methods=[apigwv2.HttpMethod.POST],
                 integration=HttpLambdaIntegration("{}Integratie".format(naam), functie),
             )
+
+        # Over deze wijn: zoeken op het web en er een tekst van laten schrijven (Sonnet, zoals de tekstvoorstellen).
+        # Zoeken gaat via de Web Search API van Bedrock AgentCore: geen sleutel, alleen het ene beheerde
+        # gereedschap in de eigen regio. De functie haalt zelf geen pagina's op.
+        over = self._functie(
+            "Over",
+            "wijnclub.handlers.over.handler",
+            {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": omgeving.taalmodel_teksten},
+            tijdslimiet=Duration.seconds(30),
+        )
+        for recht in self._modelrechten(omgeving, omgeving.taalmodel_teksten):
+            over.add_to_role_policy(recht)
+        over.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["bedrock-agentcore:InvokeWebSearch"],
+                resources=[
+                    "arn:{}:bedrock-agentcore:{}:aws:tool/{}".format(self.partition, self.region, ZOEKGEREEDSCHAP)
+                ],
+            )
+        )
+        tabellen["tellers"].grant(over, "dynamodb:UpdateItem")
+        self.api.add_routes(
+            path="/api/beheer/over",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=HttpLambdaIntegration("OverIntegratie", over),
+        )
 
         # Het etiket: een uploadlink voor één foto, en het lezen ervan. De bucket staat in de webstack, met een
         # vaste naam (config.uploads_bucket). Elke functie mag alleen bij uploads/*: Uploads alleen schrijven (dat
