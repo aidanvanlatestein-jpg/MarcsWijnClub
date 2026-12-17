@@ -13,7 +13,7 @@ import re
 
 from playwright.sync_api import expect
 from telefoon_metingen import geen_overtredingen, scherm_klopt
-from test_telefoon import inloggen, naar_de_avond
+from test_telefoon import inloggen, naar_de_avond, plak_het_bericht
 
 VOLHEID = re.compile(r" · (LICHT|MIDDEN|VOL)\b")
 
@@ -22,8 +22,10 @@ def schakelaar_aan(pagina):
     return pagina.locator(".app").get_attribute("data-kenmerken") == "aan"
 
 
-def naar_het_nakijkscherm(pagina):
+def naar_het_nakijkscherm(pagina, met_bericht=False):
     pagina.goto(pagina.adres + "/#/beheer/nieuw")
+    if met_bericht:
+        plak_het_bericht(pagina)
     pagina.get_by_role("button", name="Gebruik de voorbeeldfoto").click()
     expect(pagina.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
 
@@ -76,7 +78,8 @@ def test_een_keuze_komt_terug_in_de_regel_bij_de_wijn(gewone_telefoon):
     pagina = gewone_telefoon
     inloggen(pagina)
     naar_de_avond(pagina)
-    naar_het_nakijkscherm(pagina)
+    # Met het bericht erbij staan prijs en aantal klaar voor de avond.
+    naar_het_nakijkscherm(pagina, met_bericht=True)
     aan = schakelaar_aan(pagina)
     if aan:
         pagina.get_by_role("radiogroup", name="Licht tot vol").get_by_role("radio", name="vol").click()

@@ -348,6 +348,13 @@ def test_terugknop_sluit_paneel(telefoon):
     expect(telefoon).not_to_have_url(re.compile(r"#/marc$"))
 
 
+def plak_het_bericht(pagina):
+    """Laat het bericht dat bij Plak tekst klaarstaat lezen en ga terug naar de camera. Met de foto gaat het mee."""
+    pagina.get_by_role("button", name="Plak tekst").click()
+    pagina.get_by_role("button", name="Lees het bericht").click()
+    pagina.get_by_role("button", name="Maak de foto opnieuw").click()
+
+
 def test_nieuwe_fles(telefoon):
     """Marc maakt een fles: foto, nakijken, in de voorraad, dan op een avond. Elke stap voldoet aan M1, M2 en M5."""
     telefoon.goto(telefoon.adres + "/#/beheer/nieuw")
@@ -355,6 +362,8 @@ def test_nieuwe_fles(telefoon):
     sluiter = telefoon.get_by_label("Maak de foto")
     expect(sluiter).to_have_attribute("capture", "environment")
     expect(sluiter).to_have_attribute("accept", "image/*")
+    # Eerst het WhatsApp-bericht, dan de foto: zo staan prijs en aantal straks klaar voor de avond.
+    plak_het_bericht(telefoon)
     # Iets anders dan een foto gaat niet door.
     sluiter.set_input_files({"name": "etiket.svg", "mimeType": "image/svg+xml", "buffer": b"<svg xmlns='http://www.w3.org/2000/svg'/>"})
     expect(telefoon.get_by_role("alert")).to_contain_text("JPEG")

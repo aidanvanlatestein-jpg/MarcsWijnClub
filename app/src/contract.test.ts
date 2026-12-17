@@ -477,7 +477,7 @@ describe('het etiket via de voorbeeldbron', () => {
     expect(uit.ok).toBe(true)
     if (!uit.ok) return
     past('etiket.schema.json', uit.waarde)
-    expect(uit.waarde.ontbreekt).toEqual(['naam', 'jaargang'])
+    expect(uit.waarde).toMatchObject({ naam: 'Soave Classico', jaargang: 2023, ontbreekt: [] })
   })
 
   it.each([
