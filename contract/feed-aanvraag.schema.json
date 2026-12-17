@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/feed-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/lijsten/{lijstId}/feed: iets tegen de tafel zeggen",
+  "description": "Eén regel van hoogstens 280 tekens, zonder link. Het antwoord 201 is één rij in de vorm van aanbod.schema.json#/$defs/feedItem.",
+  "type": "object",
+  "properties": {
+    "tekst": { "type": "string", "minLength": 1, "maxLength": 280, "pattern": "^[^\\n\\r]*$" }
+  },
+  "required": ["tekst"],
+  "additionalProperties": false
+}

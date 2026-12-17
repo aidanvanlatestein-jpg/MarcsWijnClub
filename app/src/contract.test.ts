@@ -387,7 +387,7 @@ describe('herkennen via de API-bron', () => {
     ['een 200 zonder JSON', async () => new Response('', { status: 200 })],
   ])('geeft bij %s een algemene fout zonder details', async (_, doeFetch) => {
     const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as typeof fetch }).herken('Wijn J Soave')
-    expect(uit).toEqual({ ok: false, fout: { fout: 'interne_fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
+    expect(uit).toEqual({ ok: false, fout: { fout: 'fout', bericht: 'Er ging iets mis. Probeer het opnieuw.' } })
   })
 
   it('geeft voor de andere methoden een fout uit het contract tot hun route er is', async () => {
@@ -536,7 +536,7 @@ describe('het etiket via de API-bron', () => {
   ])('geeft bij %s een fout uit het contract en leest niet', async (_, anders) => {
     const doeFetch = nagebootst(anders)
     const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(JPEG)
-    expect(uit).toEqual({ ok: false, fout: { fout: 'interne_fout', bericht: 'De foto kwam niet aan. Vul zelf in.' } })
+    expect(uit).toEqual({ ok: false, fout: { fout: 'fout', bericht: 'De foto kwam niet aan. Vul zelf in.' } })
     if (!uit.ok) past('fout.schema.json', uit.fout)
     expect(doeFetch.mock.calls.map(([pad]) => pad)).not.toContain('/api/beheer/etiket')
   })

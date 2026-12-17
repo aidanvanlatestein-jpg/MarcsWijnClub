@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/beheer-lijsten.schema.json",
+  "title": "Antwoord van GET /api/beheer/lijsten",
+  "description": "Alle avonden, de nieuwste voorop.",
+  "type": "object",
+  "properties": {
+    "lijsten": { "type": "array", "items": { "$ref": "beheer-lijst.schema.json" } }
+  },
+  "required": ["lijsten"],
+  "additionalProperties": false
+}

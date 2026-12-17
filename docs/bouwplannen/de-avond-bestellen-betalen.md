@@ -2,34 +2,33 @@
 
 Gemaakt op 30 november 2026. Dit plan bouwt week 5 van de [planning](../../pilotplan-marcs-wijnclub.md#planning): de avond van aankondigen tot sluiten, bestellen met de houdtijd van 15 minuten, meteen betalen via Mollie in testmodus, de bon laten vervallen, en de web-app die dit echt doet in plaats van het na te spelen. De regels staan al in de [bouwspecificatie](../bouwspecificatie.md): hoofdstuk 2 (tabellen), 3 (levensloop) en 5 (aanroepen). Het meeste van `domein/bestelling.py` is gebouwd en getest. Dit plan voert die regels uit.
 
-Het plan heeft drie delen. Elk deel is een eigen sessie in een eigen worktree en een eigen PR, en ze komen na elkaar. Is een deel gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dat deel uit dit bestand. Na deel 3 verdwijnt het hele bestand.
+Het plan had drie delen. Elk deel is een eigen sessie in een eigen worktree en een eigen PR, en ze komen na elkaar. Is een deel gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dat deel uit dit bestand. Na deel 3 verdwijnt het hele bestand.
+
+Deel 1, de avond, is gebouwd op 17 december 2026. De feiten staan in de bouwspecificatie: Zo staat de avond in de code in hoofdstuk 3, de aanroepen in hoofdstuk 5, Wat er nu draait, en hoofdstuk 8.
 
 | Deel | Wat | Na |
 | --- | --- | --- |
-| 1 | De avond: plannen, aankondigen, beginnen, op tafel, de feed, sluiten, `GET /api/aanbod` in de nieuwe vorm, taken in EventBridge Scheduler | De naden en 1A (beide gebouwd) |
-| 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 |
+| 2 | Bestellen en betalen: `POST /api/bestellingen`, Mollie, de melding, de taak voor verlopen, je bestellingen, de tijdlijn | Deel 1 (gebouwd) |
 | 3 | De web-app aan de API: pollen, bestellen, betalen, de bon, je bestellingen, Marcs knoppen op de avond | Deel 2, inloggen (gebouwd), [leden en profiel](leden-en-profiel.md) |
 
 De veiling (week 6) valt erbuiten, net als meldingen, namens een lid, afleveren en de signalen (week 7). Elk krijgt een eigen plan.
 
 ## Gekozen op 30 november 2026
 
-Aidan bevestigde er vier op 30 november 2026: Mollie zonder pakket, het adres van de site in SSM, eerder beginnen en de foutcodes van hoofdstuk 5. De melding rechtstreeks naar API Gateway en de begrenzing zijn bouwkeuzes.
+Aidan bevestigde er vier op 30 november 2026: Mollie zonder pakket, het adres van de site in SSM, eerder beginnen en de foutcodes van hoofdstuk 5. De melding rechtstreeks naar API Gateway en de begrenzing zijn bouwkeuzes. Eerder beginnen en de gezamenlijke begrenzing van 50 per seconde zijn gebouwd in deel 1 en staan nu in de bouwspecificatie; hieronder staat alleen wat deel 2 nog moet doen.
 
 - **Mollie zonder pakket.** De functies praten met de API van Mollie (v2) via `urllib` uit de standaardbibliotheek, in één klein bestand `functions/wijnclub/mollie.py`. Het gaat om twee aanroepen: een betaling aanmaken en een betaling ophalen. Zo komt er geen Lambda-laag terug na 1A, en geen pakket met afhankelijkheden om bij te houden. Het officiële pakket `mollie-api-python` is daarom niet gekozen.
 - **De melding van Mollie gaat rechtstreeks naar API Gateway,** niet via CloudFront. De `webhookUrl` is `https://<api-domein>/api/webhooks/mollie`. Dat domein kent de API-stack al (`ApiStack.domein`).
 - **Het adres van de site** voor de `redirectUrl` (`https://<cloudfront>/#/bon/{bestellingId}`) staat in een SSM-parameter `/wijnclub/<omgeving>/site-adres`. De webstack schrijft hem; de functie leest hem één keer per opstart. Een omgevingsvariabele kan niet: de webstack hangt al af van de API-stack, dus andersom geeft een kring. Het recht op de parameter gaat op naam, niet via een verwijzing tussen de stacks.
-- **Marc kan de avond eerder beginnen.** Het prototype heeft de knop "Begin de avond", maar hoofdstuk 3 kent alleen de taak op `openVan`. Daarom staat `PUT /api/beheer/lijsten/{lijstId}` met `status` `open` toe vanuit `aangekondigd`, en zet hij `openVan` op nu. De taak op `openVan` doet daarna niets meer, door zijn voorwaarde. Pas hoofdstuk 3 en 5 hierop aan in deel 1.
-- **De foutcodes van hoofdstuk 5 gaan naar de web-app.** Dit lost het open punt "Foutcodes: document en code verschillen" in hoofdstuk 9 op. De web-app krijgt `ongeldige_regels`, `uitverkocht`, `niet_op_tafel`, `avond_dicht` en `fout`. De preciezere codes uit `domein/bestelling.py` (`geen_regels`, `dubbele_wijn` en zo verder) blijven bestaan, maar gaan alleen naar het logboek. `interne_fout` wordt `fout`. Pas hoofdstuk 5 en `contract/fout.schema.json` aan in deel 1, en `handlers/aanbod.py` ook.
-- **De begrenzing van de API gaat in deel 1 naar 50 per seconde, met een piek van 100.** Met 30 leden die pollen is 20 te krap (hoofdstuk 9, Live bijwerken). De melding van Mollie krijgt een eigen, lage grens op de route: 5 per seconde, piek 10 (punt C2). Een grens per lid voor bestellen (punt B4) zit niet in dit plan.
+- **De foutcodes van hoofdstuk 5 gaan naar de web-app.** In deel 1 gebouwd: `fout` in plaats van `interne_fout`, de codes in `contract/fout.schema.json`, en `bestelling.code_voor_web`, die de preciezere codes van de regels tot `ongeldige_regels` maakt. Deel 2 gebruikt `code_voor_web` in `POST /api/bestellingen` en splitst een mislukte transactie in `uitverkocht`, `niet_op_tafel` en `avond_dicht` (zie het open punt in hoofdstuk 9).
+- **De melding van Mollie krijgt een eigen, lage grens op de route:** 5 per seconde, piek 10 (punt C2). De gezamenlijke grens staat sinds deel 1 op 50 per seconde met een piek van 100. Een grens per lid voor bestellen (punt B4) zit niet in dit plan.
 
 ## Voorwaarde en vooraf
 
-- **Naden en 1A zijn samengevoegd.** Deel 1 bouwt op `contract/` en de xfail-test op het aanbod uit de naden. Na 1A is de laag met `anthropic` weg uit `api_stack.py`. Begin pas daarna: beide plannen raken `api_stack.py`.
 - **Aidan doet dit zelf, niet de bouwsessie:**
   - Vóór deel 2: de testsleutel van Mollie (`test_…`) als platte tekst in Secrets Manager zetten, onder `wijnclub/test/mollie-api-sleutel` (`Omgeving.mollie_geheim` bestaat al). In `prod` komt nooit een testsleutel, en in `test` nooit een live-sleutel. De sleutel komt nergens in de repository, het logboek of de chat.
   - Bij welk Mollie-account de testsleutel hoort: volgens het plan is dat Marcs account (de poort "Marc akkoord, Mollie-account" vóór week 5). Zonder sleutel werkt deel 2 ook, behalve het starten van een betaling: de tests gebruiken een nagebootste Mollie.
-  - De uitrol naar `test` en de proef met de testbetaalpagina van Mollie, na elk deel. Geen `cdk deploy` vanuit de bouwsessie.
+  - De uitrol naar `test` en de proef met de testbetaalpagina van Mollie, na elk deel. Voor deel 1: plan een avond die over twee minuten begint, en kijk of hij vanzelf opengaat; sluit hem eerder en kijk of de taak op `openTot` niets meer doet. Geen `cdk deploy` vanuit de bouwsessie.
 
 ### Nazoeken vóór deel 2
 
@@ -39,62 +38,6 @@ Deze feiten over Mollie zijn niet letterlijk nagelezen. Zoek ze op in de documen
 - of Mollie een kop `Idempotency-Key` ondersteunt bij het aanmaken. Zo ja, gebruik `<bestellingId>#<poging>`, dan maakt een herhaalde aanroep geen tweede betaling. Dit lost het open punt "Dubbele betaling voorkomen" op;
 - hoe een terugbetaling in het antwoord van een betaling staat, bijvoorbeeld `amountRefunded`. De status blijft dan `paid`, en `besluit_na_melding` krijgt `terugbetaald` mee;
 - of de testmodus de melding naar een openbaar adres stuurt zoals de live-modus, en hoe je op de testbetaalpagina kiest tussen `paid`, `failed`, `canceled` en `expired`.
-
-## Deel 1: de avond
-
-### 1.1 Regels: `domein/avond.py`
-
-Zonder AWS, met tests in `tests/functions/test_avond.py`.
-
-- **Overgangen** zoals het diagram in hoofdstuk 3: `concept` → `aangekondigd` → `open` → `gesloten`, plus eerder beginnen (zie de keuzes hierboven) en eerder sluiten. Elke overgang wordt een voorwaardelijke `UpdateItem` op de huidige status, zodat een taak die later of dubbel afgaat niets doet.
-- **Momenten:** `openVan` vóór `openTot`, en bij aankondigen ligt `openVan` minstens een minuut in de toekomst. Anders volgt `ongeldig_moment`. De controle op `veilingBegin` en `eindtijd` komt met de veiling.
-- **De levering van een lijst** gebruikt `bestelling.valideer_lijst_levering`, die al bestaat.
-- **Op tafel:** alleen bij een open avond, en alleen een wijn van die avond met soort `vast` zonder `opTafelSinds`. Zet `opTafelSinds` en `partij` (de voorraad op dat moment), en schrijft een `wijn`-rij in `feed`, in één transactie.
-- **Een rij in de feed:** `tijdstipId` is `<tijdstip>#<6 willekeurige tekens>`. Nooit een `lidId` of naam. Een `bericht` is hoogstens 280 tekens, op één regel, zonder link.
-- **Het aanbod opbouwen** is één pure functie: lijst, wijnen, feedrijen, veiling, het lid en `sinds` erin, en de vorm uit hoofdstuk 5 en `contract/aanbod.schema.json` eruit.
-  - Bij `aangekondigd` alle wijnen die klaarstaan; daarna alleen wat op tafel staat of stond.
-  - De veiling via het bestaande `bieding.openbaar()`. `biedlog` blijft een lege lijst tot het plan voor de veiling.
-  - `herinnerMij` is `false` tot de meldingen in week 7.
-  - Met `sinds` alleen de nieuwe feedrijen, maar wel de actuele voorraad en stand.
-
-### 1.2 Tabellen: `feed`
-
-Een nieuwe tabel in `data_stack.py`: `feed`, met sleutel `lijstId` + `tijdstipId`, zoals hoofdstuk 2. Daar komt niets bij en er verandert geen sleutel. `tests/infra/test_stacks.py` legt de sleutel vast. De integratietests maken de tabel uit het sjabloon.
-
-### 1.3 Aanroepen
-
-| Aanroep | Handler | Let op |
-| --- | --- | --- |
-| `GET /api/aanbod` en `?sinds=` | `handlers/aanbod.py` | Nieuwe vorm. De avond: één query op `status-index` voor `open`, dan `aangekondigd`, en anders de laatste `gesloten` (aflopend, `Limit` 1). De feed: één query met `tijdstipId >= sinds` |
-| `GET /api/beheer/lijsten`, `GET /api/beheer/lijsten/{lijstId}` | `handlers/beheer_lijsten.py` | Ook `concept`. De tellers komen in deel 2 |
-| `POST /api/beheer/lijsten`, `PUT /api/beheer/lijsten/{lijstId}` | `handlers/beheer_lijsten.py` | Aankondigen zet de taken (1.4). `409` als er al een avond aangekondigd of open is |
-| `POST /api/beheer/lijsten/{lijstId}/feed` | `handlers/beheer_lijsten.py` | |
-| `POST /api/beheer/wijnen`, `PUT /api/beheer/wijnen/{wijnId}` | `handlers/beheer_wijnen.py` | Alleen soort `vast` in dit deel. `letter` en `volgorde` geeft de app. Nog geen `foto`: die verwijst naar een `uploadId` uit het etiket (gebouwd, zie Uploads zijn een risico in hoofdstuk 5 van de [bouwspecificatie](../bouwspecificatie.md)). Neemt de wijn een foto over, controleer dan de foto zoals daar staat: `is_upload_id` en `herken_type` uit `domein/uploads.py` |
-| `POST /api/beheer/wijnen/{wijnId}/op-tafel` | `handlers/beheer_wijnen.py` | |
-
-- **Eén controle voor beheer** (punt C3): `antwoord.vereis_beheer(event)`, die elke beheerhandler als eerste aanroept. Elke route onder `/api/beheer` krijgt een test waarin een gewoon lid `403` met `geen_toegang` krijgt.
-- Elke aanvraag en elk antwoord krijgt een schema in `contract/`, getoetst in `tests/contract/`. Haal de xfail-markering van het aanbod weg: de test moet nu slagen.
-- Sluiten met `status` `gesloten` schrijft "Marc sloot de avond" in de feed. De controle `veiling_loopt` komt met de veiling.
-
-### 1.4 Taken: EventBridge Scheduler
-
-- **Eén schemagroep per omgeving,** `wijnclub-<omgeving>`, en één rol die alleen `lambda:InvokeFunction` mag op de functie `Taak`.
-- **Bij aankondigen** maakt de handler twee eenmalige taken: `<lijstId>-open` op `openVan` en `<lijstId>-sluit` op `openTot`, met `at(...)` in UTC en `ActionAfterCompletion` `DELETE`. Wijzigt Marc daarna de tijden, dan zet dezelfde code de taken opnieuw (bijwerken, of aanmaken als ze er niet zijn). Dit is de enige plek die taken voor een avond maakt, zoals hoofdstuk 3 zegt.
-- **De functie die taken zet,** krijgt `scheduler:CreateSchedule`, `UpdateSchedule` en `DeleteSchedule` alleen op die groep, en `iam:PassRole` alleen op die ene rol.
-- **`handlers/taak.py`** krijgt `{ "soort": "open" | "sluit", "lijstId": … }` en voert de overgang uit met de voorwaarde op de status. Zo doet een taak die te laat of twee keer afgaat niets. Het melden aan leden (`begin`) komt met de meldingen.
-- `boto3` in de runtime kent de client `scheduler`. Er komt geen pakket bij.
-
-### 1.5 De stack
-
-- Nieuwe functies in `api_stack.py`, elk met alleen de rechten die hij nodig heeft. `aanbod` krijgt leesrecht op `feed` erbij.
-- De begrenzing gaat naar 50 per seconde, met een piek van 100.
-- Stacktests voor de nieuwe routes, de autorisatie op elke route, de rechten van de rol en de schemagroep.
-
-### 1.6 Tests van deel 1
-
-- **Domein:** elke overgang, ook de verboden; momenten; op tafel; feedrijen zonder persoonsgegevens; het aanbod per status en met `sinds`.
-- **Integratie (moto):** aankondigen terwijl er al een avond open is (`409`); dezelfde taak twee keer; op tafel zetten bij een gesloten avond; het aanbod met feed en `sinds`. Moto kent EventBridge Scheduler; lukt dat niet, boots de client dan na met de `Stubber` van botocore.
-- **Contract:** het aanbod past bij het schema, ook in elke status.
 
 ## Deel 2: bestellen en betalen
 
@@ -163,10 +106,10 @@ Na deel 2, na inloggen (gebouwd: `api.ts`, `apiBron`) en na [leden en profiel](l
 
 - [bouwspecificatie.md](../bouwspecificatie.md):
   - **Hoofdstuk 1:** de feiten over Mollie onder "Nagezocht" (deel 2).
-  - **Hoofdstuk 3 en 5:** eerder beginnen; de `webhookUrl` rechtstreeks naar API Gateway; de SSM-parameter; de foutcodes (deel 1).
-  - **Hoofdstuk 7:** de nieuwe handlers, `mollie.py`, `domein/avond.py`, de schemagroep en de begrenzing.
-  - **Hoofdstuk 8:** zet de rijen op Gebouwd: de avond, het aanbod in de nieuwe vorm, taken, lijst sluiten, de koppeling met Mollie, de tijdlijn (zonder signalen), en de web-app.
-  - **Hoofdstuk 9:** haal "Foutcodes: document en code verschillen" weg (deel 1). Werk "Dubbele betaling voorkomen" en "Live bijwerken" bij.
+  - **Hoofdstuk 3 en 5:** de `webhookUrl` rechtstreeks naar API Gateway; de SSM-parameter; `uitverkocht`, `niet_op_tafel` en `avond_dicht` bij bestellen.
+  - **Hoofdstuk 7:** de nieuwe handlers, `mollie.py`, de grens op de route van de melding.
+  - **Hoofdstuk 8:** zet de rijen op Gebouwd: de taak voor verlopen, lijst sluiten met verlopen, de koppeling met Mollie, de tijdlijn (zonder signalen), en de web-app.
+  - **Hoofdstuk 9:** haal "Foutcodes: een mislukte bestel-transactie" weg. Werk "Dubbele betaling voorkomen" bij.
 - [Pilotplan](../../pilotplan-marcs-wijnclub.md), onder Testen: de integratietests van deel 2 als gebouwd.
 - Haal het gebouwde deel uit dit bestand; na deel 3 verdwijnt het hele bestand.
 
@@ -206,24 +149,21 @@ Bewijs dat de vangnetten werken. Elke wijziging hieronder moet een test laten fa
 | Tijdelijke wijziging | Moet laten falen |
 | --- | --- |
 | De prijs uit de aanvraag overnemen in plaats van uit de opslag | Domein- en handlertest bestellen |
-| `attribute_exists(opTafelSinds)` weghalen | Integratietest op tafel |
+| De voorwaarde op `opTafelSinds` weghalen uit de bestel-transactie | Integratietest bestellen |
 | De laatste fles zonder `opSinds` | Integratietest laatste fles |
-| `vereis_beheer` weglaten in één beheerhandler | De `403`-test van die route |
 | Autorisatie weghalen van een andere route dan de melding | Stacktest |
-| Een `lidId` in een feed- of tijdlijnrij | Domeintest |
+| Een `lidId` in een tijdlijnrij | Domeintest |
 | Een `id` zonder patroon doorgeven aan Mollie | Test van `mollie.py` |
 
-**Na de uitrol door Aidan, in `test`:** plan een avond die over twee minuten begint, en kijk of hij vanzelf opengaat. Zet een wijn op tafel, bestel hem en betaal op de testbetaalpagina:
+**Na de uitrol door Aidan, in `test`:** zet een wijn op tafel, bestel hem en betaal op de testbetaalpagina:
 
 1. met `paid`: de bon wordt betaald, en "een lid nam" staat in de feed;
 2. met `failed`: de bon blijft open en je kunt opnieuw betalen;
 3. zonder betalen: na 15 minuten vervalt de bon en komt de voorraad terug.
 
-Sluit daarna de avond en kijk of de taak op `openTot` niets meer doet.
-
 ## Parallel met andere worktrees
 
-De drie delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
+De delen komen na elkaar. Elk deel raakt `api_stack.py`, `tests/infra/test_stacks.py`, `contract/` en de bouwspecificatie. Deel 2 raakt ook `web_stack.py`. Deel 3 raakt `bron.ts`, `staat.tsx`, de schermen voor leden, `Beheer.tsx` en `tests/web`.
 
 - **Niet tegelijk met:**
   - [leden en profiel](leden-en-profiel.md), want dat raakt ook `api_stack.py`;

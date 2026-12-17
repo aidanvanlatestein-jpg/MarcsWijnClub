@@ -11,6 +11,7 @@ from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_scheduler as scheduler
 from aws_cdk.aws_apigatewayv2_authorizers import HttpUserPoolAuthorizer
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
@@ -46,14 +47,15 @@ class ApiStack(Stack):
             create_default_stage=False,
             default_authorizer=leden,
         )
-        # De begrenzing voorkomt dat een fout of misbruik kosten opdrijft.
+        # De begrenzing voorkomt dat een fout of misbruik kosten opdrijft. 30 leden die elke 3 seconden pollen, zijn
+        # ongeveer 10 aanroepen per seconde; 50 per seconde met een piek van 100 laat daar ruimte boven.
         apigwv2.HttpStage(
             self,
             "Stage",
             http_api=self.api,
             stage_name="$default",
             auto_deploy=True,
-            throttle=apigwv2.ThrottleSettings(rate_limit=20, burst_limit=40),
+            throttle=apigwv2.ThrottleSettings(rate_limit=50, burst_limit=100),
         )
         # CloudFront stuurt /api/* door naar dit adres.
         self.domein = "{}.execute-api.{}.{}".format(self.api.api_id, self.region, self.url_suffix)
@@ -64,10 +66,12 @@ class ApiStack(Stack):
             {
                 "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
                 "TABEL_WIJNEN": tabellen["wijnen"].table_name,
+                "TABEL_FEED": tabellen["feed"].table_name,
             },
         )
         tabellen["lijsten"].grant_read_data(aanbod)
         tabellen["wijnen"].grant_read_data(aanbod)
+        tabellen["feed"].grant_read_data(aanbod)
         self.api.add_routes(
             path="/api/aanbod",
             methods=[apigwv2.HttpMethod.GET],
@@ -130,6 +134,89 @@ class ApiStack(Stack):
             methods=[apigwv2.HttpMethod.POST],
             integration=HttpLambdaIntegration("EtiketIntegratie", etiket),
         )
+
+        self._avond(omgeving, tabellen)
+
+    def _avond(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table]) -> None:
+        """De avond in beheer, en de taken die hem openen en sluiten. Zie het bouwplan voor de avond, deel 1.
+
+        Elke functie krijgt alleen de acties die hij uitvoert, op alleen zijn eigen tabellen. Een transactie vraagt
+        per stap het recht van die stap: PutItem, UpdateItem of ConditionCheckItem.
+        """
+        # De taak: opent de avond op openVan en sluit hem op openTot. Alleen UpdateItem op lijsten.
+        taak = self._functie("Taak", "wijnclub.handlers.taak.handler", {"TABEL_LIJSTEN": tabellen["lijsten"].table_name})
+        tabellen["lijsten"].grant(taak, "dynamodb:UpdateItem")
+
+        # Eén schemagroep per omgeving, en één rol die alleen deze ene functie mag aanroepen.
+        groepnaam = "wijnclub-{}".format(omgeving.naam)
+        scheduler.CfnScheduleGroup(self, "Taken", name=groepnaam)
+        rol = iam.Role(
+            self,
+            "TakenRol",
+            assumed_by=iam.ServicePrincipal(
+                "scheduler.amazonaws.com", conditions={"StringEquals": {"aws:SourceAccount": self.account}}
+            ),
+            description="EventBridge Scheduler roept de functie Taak aan",
+        )
+        rol.add_to_policy(iam.PolicyStatement(actions=["lambda:InvokeFunction"], resources=[taak.function_arn]))
+        schemas = "arn:{}:scheduler:{}:{}:schedule/{}/l-*".format(self.partition, self.region, self.account, groepnaam)
+
+        lijsten = self._functie(
+            "BeheerLijsten",
+            "wijnclub.handlers.beheer_lijsten.handler",
+            {
+                "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
+                "TABEL_WIJNEN": tabellen["wijnen"].table_name,
+                "TABEL_FEED": tabellen["feed"].table_name,
+                "TAKEN_GROEP": groepnaam,
+                "TAKEN_DOEL": taak.function_arn,
+                "TAKEN_ROL": rol.role_arn,
+            },
+        )
+        tabellen["lijsten"].grant_read_data(lijsten)
+        tabellen["lijsten"].grant(lijsten, "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem")
+        tabellen["wijnen"].grant_read_data(lijsten)
+        tabellen["feed"].grant(lijsten, "dynamodb:PutItem")
+        # Taken aanmaken en bijwerken, alleen in de eigen groep, en alleen de eigen rol doorgeven aan Scheduler.
+        lijsten.add_to_role_policy(
+            iam.PolicyStatement(actions=["scheduler:CreateSchedule", "scheduler:UpdateSchedule"], resources=[schemas])
+        )
+        lijsten.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["iam:PassRole"],
+                resources=[rol.role_arn],
+                conditions={"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}},
+            )
+        )
+
+        wijnen = self._functie(
+            "BeheerWijnen",
+            "wijnclub.handlers.beheer_wijnen.handler",
+            {
+                "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
+                "TABEL_WIJNEN": tabellen["wijnen"].table_name,
+                "TABEL_FEED": tabellen["feed"].table_name,
+            },
+        )
+        tabellen["lijsten"].grant(wijnen, "dynamodb:GetItem", "dynamodb:ConditionCheckItem")
+        tabellen["wijnen"].grant_read_data(wijnen)
+        tabellen["wijnen"].grant(wijnen, "dynamodb:PutItem", "dynamodb:UpdateItem")
+        tabellen["feed"].grant(wijnen, "dynamodb:PutItem")
+
+        # Eén integratie per functie; elke route vraagt een token, zoals de standaard van de API.
+        integratie_lijsten = HttpLambdaIntegration("BeheerLijstenIntegratie", lijsten)
+        integratie_wijnen = HttpLambdaIntegration("BeheerWijnenIntegratie", wijnen)
+        for pad, methode, integratie in (
+            ("/api/beheer/lijsten", apigwv2.HttpMethod.GET, integratie_lijsten),
+            ("/api/beheer/lijsten", apigwv2.HttpMethod.POST, integratie_lijsten),
+            ("/api/beheer/lijsten/{lijstId}", apigwv2.HttpMethod.GET, integratie_lijsten),
+            ("/api/beheer/lijsten/{lijstId}", apigwv2.HttpMethod.PUT, integratie_lijsten),
+            ("/api/beheer/lijsten/{lijstId}/feed", apigwv2.HttpMethod.POST, integratie_lijsten),
+            ("/api/beheer/wijnen", apigwv2.HttpMethod.POST, integratie_wijnen),
+            ("/api/beheer/wijnen/{wijnId}", apigwv2.HttpMethod.PUT, integratie_wijnen),
+            ("/api/beheer/wijnen/{wijnId}/op-tafel", apigwv2.HttpMethod.POST, integratie_wijnen),
+        ):
+            self.api.add_routes(path=pad, methods=[methode], integration=integratie)
 
     def _modelrechten(self, omgeving: Omgeving, taalmodel: str) -> List[iam.PolicyStatement]:
         """Alleen bedrock:InvokeModel, in twee delen zoals Bedrock dat voor een profiel per gebied vraagt:

@@ -10,6 +10,10 @@ class NietIngelogd(Exception):
     pass
 
 
+class GeenToegang(Exception):
+    """Een gewoon lid vraagt iets onder /api/beheer."""
+
+
 def _getal(waarde: Any) -> Union[int, float]:
     # DynamoDB geeft getallen terug als Decimal.
     if isinstance(waarde, Decimal):
@@ -25,9 +29,9 @@ def json_antwoord(status: int, inhoud: Any) -> Dict[str, Any]:
     }
 
 
-def fout(status: int, code: str, bericht: str) -> Dict[str, Any]:
-    """Een fout heeft altijd dezelfde vorm, zonder interne details."""
-    return json_antwoord(status, {"fout": code, "bericht": bericht})
+def fout(status: int, code: str, bericht: str, **extra: Any) -> Dict[str, Any]:
+    """Een fout heeft altijd dezelfde vorm, zonder interne details. `extra` alleen waar het contract dat noemt."""
+    return json_antwoord(status, {"fout": code, "bericht": bericht, **extra})
 
 
 def _claims(event: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -62,3 +66,9 @@ def groepen(event: Mapping[str, Any]) -> List[str]:
 
 def is_beheer(event: Mapping[str, Any]) -> bool:
     return "beheer" in groepen(event)
+
+
+def vereis_beheer(event: Mapping[str, Any]) -> None:
+    """Eén controle voor beheer (punt C3): elke beheerhandler roept dit als eerste aan. Geeft GeenToegang."""
+    if not is_beheer(event):
+        raise GeenToegang()

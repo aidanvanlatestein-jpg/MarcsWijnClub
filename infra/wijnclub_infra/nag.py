@@ -67,6 +67,13 @@ def uitzonderingen_omgeving(stacks: Mapping[str, cdk.Stack]) -> None:
             "sleutel, kiest de server per upload (punt C4 in docs/beveiliging.md).",
             [_regex(r"^Resource::arn:aws:s3:::wijnclub-[a-z]+-uploads-<AWS::AccountId>-[a-z0-9-]+/uploads/\*$")],
         ),
+        _uitzondering(
+            "AwsSolutions-IAM5",
+            "BeheerLijsten zet per avond twee taken (<lijstId>-open en <lijstId>-sluit) in EventBridge Scheduler. De "
+            "namen ontstaan pas bij het aankondigen; het recht geldt alleen voor CreateSchedule en UpdateSchedule in de "
+            "eigen schemagroep van de omgeving.",
+            [_regex(r"^Resource::arn:aws:scheduler:[a-z0-9-]+:<AWS::AccountId>:schedule/wijnclub-[a-z]+/l-\*$")],
+        ),
     ]
     NagSuppressions.add_stack_suppressions(stacks["api"], api)
 
