@@ -140,8 +140,29 @@ def _met_cognito(cognito):
         context.route(COGNITO + "**", cognito)
         context.route(COGNITO, cognito)
         context.route("**/api/mijn/profiel", cognito.profiel)
+        # Met de vlag aan vraagt de app het aanbod en je bestellingen aan de API. Hier een aangekondigde avond
+        # zonder bestellingen; test_avond_api.py toetst de avond zelf.
+        context.route(re.compile(r".*/api/(aanbod|mijn/bestellingen)(\?.*)?$"), nep_aanbod)
 
     return voor_laden
+
+
+AANGEKONDIGD = {
+    "avond": {
+        "lijstId": "lijst-1", "titel": "Voorbeeldavond", "status": "aangekondigd",
+        "openVan": "2036-12-18T18:30:00Z", "openTot": "2036-12-18T21:30:00Z",
+        "levering": {"halen": {"van": "2036-12-20T10:00:00Z", "tot": "2036-12-20T12:00:00Z", "waar": "Voorbeeldstraat 1"}},
+        "herinnerMij": False,
+    },
+    "wijnen": [{"wijnId": "wijn-1", "naam": "Voorbeeldwijn", "prijs": 1450, "voorraad": 6, "opTafelSinds": None, "opSinds": None}],
+}
+
+
+def nep_aanbod(route):
+    """GET /api/aanbod en GET /api/mijn/bestellingen, met het token, in de vorm van contract/."""
+    assert route.request.headers.get("authorization", "").startswith("Bearer "), "de API zonder token"
+    inhoud = {"bestellingen": []} if "/mijn/bestellingen" in route.request.url else AANGEKONDIGD
+    route.fulfill(status=200, content_type="application/json", body=json.dumps(inhoud))
 
 
 @pytest.fixture
