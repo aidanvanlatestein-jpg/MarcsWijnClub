@@ -108,7 +108,7 @@ def test_nieuwe_fles(laptop):
     sluiter.set_input_files(FOTO)
     expect(laptop.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
     # De foto links, het papier rechts.
-    foto = vak(laptop.get_by_role("button", name="Maak de foto opnieuw"))
+    foto = vak(laptop.locator(".na-foto"))
     papier = vak(laptop.locator(".herkend"))
     assert foto["x"] + foto["width"] <= papier["x"], (foto, papier)
     assert geen_overtredingen(scherm_klopt(laptop)) == {}
@@ -131,7 +131,7 @@ def test_foto_slepen(laptop):
     laptop.goto(laptop.adres + "/#/beheer/nieuw")
     sleep_bestand(laptop, "etiket.jpg", "image/jpeg", FOTO.read_bytes())
     expect(laptop.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
-    expect(laptop.get_by_role("button", name="Maak de foto opnieuw").locator("img")).to_have_attribute("src", re.compile("^blob:"))
+    expect(laptop.locator(".na-foto").locator("img")).to_have_attribute("src", re.compile("^blob:"))
 
 
 def test_gesleept_bestand_dat_geen_foto_is(laptop):

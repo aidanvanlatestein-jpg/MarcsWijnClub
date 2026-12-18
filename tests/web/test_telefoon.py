@@ -352,7 +352,7 @@ def plak_het_bericht(pagina):
     """Laat het bericht dat bij Plak tekst klaarstaat lezen en ga terug naar de camera. Met de foto gaat het mee."""
     pagina.get_by_role("button", name="Plak tekst").click()
     pagina.get_by_role("button", name="Lees het bericht").click()
-    pagina.get_by_role("button", name="Maak de foto opnieuw").click()
+    pagina.get_by_role("button", name="Opnieuw", exact=True).click()
 
 
 def test_nieuwe_fles(telefoon):
@@ -370,7 +370,7 @@ def test_nieuwe_fles(telefoon):
     sluiter.set_input_files(FOTO)
     expect(telefoon.get_by_role("textbox", name="Naam")).to_have_value(re.compile("Soave", re.I))
     # De gemaakte foto staat op het nakijkscherm, niet de voorbeeldfoto.
-    expect(telefoon.get_by_role("button", name="Maak de foto opnieuw").locator("img")).to_have_attribute("src", re.compile("^blob:"))
+    expect(telefoon.locator(".na-foto").locator("img")).to_have_attribute("src", re.compile("^blob:"))
     # Prijs en aantal horen bij een avond, niet bij de fles.
     expect(telefoon.get_by_role("textbox", name="Prijs per fles")).to_have_count(0)
     assert geen_overtredingen(scherm_klopt(telefoon)) == {}
