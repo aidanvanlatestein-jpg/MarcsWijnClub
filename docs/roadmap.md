@@ -1024,7 +1024,7 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 ### Daarna: sneller plannen
 
-- [ ] **O1. Meerdere wijnen in één keer kiezen.** De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
+- [x] **O1. Meerdere wijnen in één keer kiezen.** Gebouwd op 18 december 2026, voor de lijst van een concept en van de avond van nu; de veiling blijft één fles. De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
 - [ ] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Titel, begintijd, duur, brengen, halen en "Waar" komen van de laatste avond, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. Een stap verder: "Kopieer deze avond", met de wijnen erbij.
 - [ ] **O5. Van vier stappen naar twee.** De pijlen voor de volgorde en de veiling komen in de lijst van Wijnen. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging.
 - [ ] **O2. De laatste prijs en het laatste aantal als voorstel.** Toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij. **Eerst een ja van Aidan en Marc:** onderwerp 26 zegt dat de app prijs en aantal nooit overneemt. Een voorstel dat Marc ziet en overschrijft is iets anders, maar het raakt die regel. Komt er een ja, dan verandert de regel in onderwerp 26 in dezelfde PR.
@@ -1036,10 +1036,10 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 ### Klein, elke keer merkbaar
 
-- [ ] **O6a.** Enter in het veld Aantal bewaart.
-- [ ] **O6b.** Het prijsveld krijgt de focus als het klaarzetpaneel opent; het zoekveld als de kiezer opent en er meer dan een scherm aan kaarten is.
+- [x] **O6a.** Enter in het veld Aantal bewaart. Gebouwd op 18 december 2026, in het paneel voor één wijn. In de kiezer voor meerdere wijnen gaat Enter van de prijs naar het aantal en sluit daarna het toetsenbord.
+- [ ] **O6b.** Deels gebouwd op 18 december 2026: het prijsveld krijgt de focus als het leeg is en de avond vaststaat, en bij elke kaart die Marc in de kiezer kiest. Het zoekveld nog niet. Was: het prijsveld krijgt de focus als het klaarzetpaneel opent; het zoekveld als de kiezer opent en er meer dan een scherm aan kaarten is.
 - [ ] **O6c.** "Nieuwe fles" staat vast onderin de kiezer, niet onder alle kaarten.
-- [ ] **O6d.** Terug van prijs en aantal naar de kiezer, zonder het paneel te sluiten. Vervalt als O1 gebouwd is.
+- [x] **O6d.** Vervallen met O1, voor de lijst: de kiezer blijft open. Was: terug van prijs en aantal naar de kiezer, zonder het paneel te sluiten. Vervalt als O1 gebouwd is.
 - [ ] **O6e.** De kiezer toont "Niet gepland" eerst; de voorraad en de kiezer krijgen een filter op kleur.
 - [ ] **O6f.** "Zet op een avond" kiest niet stil de avond die nu loopt als er ook een concept is: Marc kiest dan zelf.
 

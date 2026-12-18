@@ -53,7 +53,7 @@ def test_een_avond_plannen_en_aankondigen(gewone_telefoon):
     paneel.get_by_role("button", name=re.compile("Montepulciano", re.I)).click()
     paneel.get_by_label("Prijs per fles").fill("9,50")
     paneel.get_by_label("Aantal flessen").fill("12")
-    paneel.get_by_role("button", name=re.compile("^Zet klaar$", re.I)).click()
+    paneel.get_by_role("button", name=re.compile("^Zet 1 wijn klaar$", re.I)).click()
     expect(pagina.get_by_role("dialog")).to_have_count(0)
     expect(pagina.locator("main")).to_contain_text(re.compile("Montepulciano", re.I))
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
@@ -87,3 +87,109 @@ def test_een_avond_plannen_en_aankondigen(gewone_telefoon):
     pagina.goto(pagina.adres + "/#/")
     expect(pagina.locator("main")).to_contain_text(re.compile("Montepulciano", re.I))
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
+
+
+def nieuw_concept(pagina, titel):
+    """Een leeg concept, op de stap Wijnen."""
+    pagina.goto(pagina.adres + "/#/beheer/plannen")
+    pagina.get_by_role("button", name=re.compile("Nieuwe avond", re.I)).click()
+    pagina.get_by_label("Titel", exact=True).fill(titel)
+    pagina.get_by_role("tab", name="Wijnen").click()
+
+
+def prijs_en_aantal(paneel, wijn):
+    velden = paneel.get_by_role("group", name=re.compile(f"Prijs en aantal van .*{wijn}", re.I))
+    return velden.get_by_label("Prijs per fles"), velden.get_by_label("Aantal flessen")
+
+
+def test_meerdere_wijnen_in_een_keer_klaarzetten(telefoon):
+    """Roadmap 29, O1: de kiezer blijft open, elke gekozen kaart krijgt prijs en aantal, en één knop zet alles klaar."""
+    nieuw_concept(telefoon, "Drie in een keer")
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    knop = paneel.locator(".kies-voet").get_by_role("button")
+    expect(knop).to_be_disabled()
+    expect(knop).to_contain_text(re.compile("Kies een of meer wijnen", re.I))
+
+    # Een tik kiest de kaart en zet de cursor in de prijs; de kiezer blijft open.
+    verdejo = paneel.get_by_role("button", name=re.compile("Verdejo", re.I))
+    verdejo.click()
+    expect(verdejo).to_have_attribute("aria-pressed", "true")
+    prijs, aantal = prijs_en_aantal(paneel, "Verdejo")
+    expect(prijs).to_be_focused()
+    prijs.fill("9,50")
+    # Enter in de prijs gaat naar het aantal.
+    prijs.press("Enter")
+    expect(aantal).to_be_focused()
+    aantal.fill("12")
+    expect(knop).to_contain_text(re.compile("Zet 1 wijn klaar", re.I))
+
+    paneel.get_by_role("button", name=re.compile("Montepulciano", re.I)).click()
+    prijs, aantal = prijs_en_aantal(paneel, "Montepulciano")
+    prijs.fill("11")
+    aantal.fill("6")
+    paneel.get_by_role("button", name=re.compile("Janasse", re.I)).click()
+    expect(knop).to_contain_text(re.compile("Zet 3 wijnen klaar", re.I))
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+
+    # De Janasse heeft nog geen prijs: de melding noemt de wijn, en er staat nog niets klaar.
+    knop.click()
+    expect(paneel.get_by_role("alert")).to_contain_text(re.compile("prijs van de .*Janasse", re.I))
+    expect(telefoon.get_by_text("Nog geen wijnen. Kies ze uit de voorraad.")).to_be_visible()
+    # Toch niet: nog een tik haalt hem weg.
+    paneel.get_by_role("button", name=re.compile("Janasse", re.I)).click()
+    expect(paneel.get_by_role("alert")).to_have_count(0)
+    expect(knop).to_contain_text(re.compile("Zet 2 wijnen klaar", re.I))
+    knop.click()
+
+    # Het paneel is dicht en beide wijnen staan op de lijst, in de volgorde van het kiezen.
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    rijen = telefoon.locator("main .beheer-wijn")
+    expect(rijen).to_have_count(2)
+    expect(rijen.nth(0)).to_contain_text(re.compile(r"Verdejo.*€\s?9,50 · 12 flessen", re.I | re.S))
+    expect(rijen.nth(1)).to_contain_text(re.compile(r"Montepulciano.*€\s?11,00 · 6 flessen", re.I | re.S))
+    # Wat er al op staat, kan niet nog een keer.
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    expect(telefoon.get_by_role("dialog").get_by_role("button", name=re.compile("Verdejo", re.I))).to_be_disabled()
+
+
+def test_meerdere_wijnen_op_de_avond_van_nu(telefoon):
+    """Op de aangekondigde avond gaan de wijnen één voor één via de bron: allebei staan ze daarna klaar."""
+    # Een nieuwe fles, zodat er twee kaarten zijn die nog niet op deze avond staan.
+    telefoon.goto(telefoon.adres + "/#/beheer/nieuw")
+    telefoon.get_by_role("button", name="Gebruik de voorbeeldfoto").click()
+    telefoon.get_by_role("button", name=re.compile("Bewaar in de voorraad", re.I)).click()
+    expect(telefoon.locator("h1")).to_contain_text(re.compile("Klaar", re.I))
+
+    telefoon.goto(telefoon.adres + "/#/beheer")
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    for wijn, prijs, aantal in (("Montepulciano", "12,50", "6"), ("Soave", "10,50", "18")):
+        paneel.get_by_role("button", name=re.compile(wijn, re.I)).click()
+        p, a = prijs_en_aantal(paneel, wijn)
+        p.fill(prijs)
+        a.fill(aantal)
+    paneel.locator(".kies-voet").get_by_role("button", name=re.compile("Zet 2 wijnen klaar", re.I)).click()
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    klaar = telefoon.locator(".beheer-blok", has_text=re.compile("Klaar om neer te zetten", re.I))
+    expect(klaar).to_contain_text(re.compile("Montepulciano", re.I))
+    expect(klaar).to_contain_text(re.compile("Soave", re.I))
+
+
+def test_enter_bewaart_prijs_en_aantal_van_een_wijn(telefoon):
+    """Roadmap 29, O6a en O6b: bij één wijn staat de cursor in de prijs, en Enter in het aantal bewaart."""
+    nieuw_concept(telefoon, "Enter bewaart")
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    paneel.get_by_role("button", name=re.compile("Verdejo", re.I)).click()
+    p, a = prijs_en_aantal(paneel, "Verdejo")
+    p.fill("9")
+    a.fill("12")
+    paneel.locator(".kies-voet").get_by_role("button").click()
+    # Wijzigen is het paneel voor één wijn: Enter bewaart.
+    telefoon.locator("main .beheer-wijn").get_by_role("button", name="Wijzig").click()
+    aantal = telefoon.get_by_role("dialog").get_by_label("Aantal flessen")
+    aantal.fill("24")
+    aantal.press("Enter")
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    expect(telefoon.locator("main .beheer-wijn")).to_contain_text("24 flessen")
