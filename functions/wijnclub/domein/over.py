@@ -112,7 +112,7 @@ class Over:
         return {"tekst": self.tekst, "bronnen": [dict(bron) for bron in self.bronnen]}
 
 
-NIETS = {"tekst": None, "bronnen": []}
+NIETS: Dict[str, Any] = {"tekst": None, "bronnen": []}
 
 
 def _zonder_tags(tekst: str) -> str:
@@ -261,7 +261,8 @@ def _alinea(waarde: object, velden: str, fragmenten: Sequence[Fragment]) -> Opti
     if not tekst or heeft_link(tekst):
         return None
     nummers: List[int] = []
-    for nummer in waarde.get("bronnen") if isinstance(waarde.get("bronnen"), list) else []:
+    genoemd = waarde.get("bronnen")
+    for nummer in genoemd if isinstance(genoemd, list) else []:
         if isinstance(nummer, int) and not isinstance(nummer, bool) and 1 <= nummer <= len(fragmenten):
             if nummer - 1 not in nummers:
                 nummers.append(nummer - 1)
