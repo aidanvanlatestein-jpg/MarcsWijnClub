@@ -421,7 +421,7 @@ def test_modelfunctie_mag_alleen_het_eu_profiel_en_schrijft_alleen_in_tellers(na
 
 def test_alleen_de_modelfuncties_mogen_bij_bedrock(test):
     rollen = set()
-    for handler in (*MODELFUNCTIES, ETIKET):
+    for handler in (*MODELFUNCTIES, ETIKET, OVER):
         functie = next(iter(test["api"].find_resources("AWS::Lambda::Function", {"Properties": {"Handler": handler}}).values()))
         rollen.add(functie["Properties"]["Role"]["Fn::GetAtt"][0])
     for document in test["api"].find_resources("AWS::IAM::Policy").values():
