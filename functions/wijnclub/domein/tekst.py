@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, List, Mapping, Optional
 
+from .modelantwoord import getal_in as _getal_in
 from .modelantwoord import lees_json as _lees_json
 from .modelantwoord import woorden as _woorden
 
@@ -290,14 +291,6 @@ def _voorstel(waarde: object, bron: str) -> Optional[Voorstel]:
         if not _getal_in(getal, bron):
             return None
     return Voorstel(tekst=tekst, nieuw=_nieuwe_woorden(tekst, bron))
-
-
-def _getal_in(getal: str, bron: str) -> bool:
-    """Het getal staat los in de bron: 18 telt niet als het alleen in 2018 staat."""
-    vormen = {getal, getal.replace(".", ","), getal.replace(",", ".")}
-    return any(
-        re.search(r"(?<![\d.,]){}(?![\d]|[.,]\d)".format(re.escape(v)), bron) for v in vormen
-    )
 
 
 def _nieuwe_woorden(tekst: str, bron: str) -> List[str]:

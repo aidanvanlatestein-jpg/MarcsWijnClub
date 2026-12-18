@@ -299,3 +299,131 @@ def test_het_schema_kent_geen_grenzen(schema):
     """Grenzen in een schema worden niet afgedwongen; ze horen in lees_antwoord."""
     verboden = {"maxLength", "minLength", "maxItems", "minItems", "maximum", "minimum", "pattern"}
     assert not verboden & set(_sleutels_in(schema))
+
+
+# ---- Over deze wijn: zoeken en schrijven ----
+
+@pytest.fixture
+def met_zoeken(monkeypatch):
+    """Zet een nagebootste zoekdienst in plaats van zoeken.zoek en onthoudt de zoekvragen."""
+    from wijnclub import zoeken
+
+    stand = SimpleNamespace(gevraagd=[])
+
+    def zet(resultaten):
+        def zoek(vragen, aantal):
+            stand.gevraagd.append((list(vragen), aantal))
+            if isinstance(resultaten, Exception):
+                raise resultaten
+            return resultaten
+
+        monkeypatch.setattr(zoeken, "zoek", zoek)
+        return stand
+
+    return zet
+
+
+def test_over_zoekt_en_geeft_de_tekst_met_bronnen(teller_, met_model, met_zoeken):
+    from test_over import GOED, RESULTATEN
+    from test_over import WIJN as OVER_WIJN
+    from test_over import model_dat_antwoordt as over_model
+
+    from wijnclub.domein import over as over_regels
+    from wijnclub.handlers import over
+
+    gezocht = met_zoeken(RESULTATEN)
+    stand = met_model(over_model(GOED))
+    resultaat = over.handler(aanvraag(OVER_WIJN), None)
+
+    assert resultaat["statusCode"] == 200
+    uit = inhoud(resultaat)
+    assert uit["tekst"].startswith("Een blend van grenache") and "Smaak: " in uit["tekst"]
+    assert [bron["url"] for bron in uit["bronnen"]] == [r["url"] for r in RESULTATEN]
+    assert gezocht.gevraagd == [(over_regels.zoekvragen(OVER_WIJN), over_regels.RESULTATEN_PER_VRAAG)]
+    assert stand.schemas == [over_regels.SCHEMA]
+    # Zoeken en schrijven tellen samen als één aanroep.
+    assert len(teller_.gevraagd) == 1
+
+
+def test_over_zonder_resultaten_vraagt_het_model_niet_en_geeft_niets(teller_, met_model, met_zoeken):
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
+    from test_over import model_dat_antwoordt as over_model
+
+    from wijnclub.handlers import over
+
+    met_zoeken([{"url": "http://onveilig.example/", "text": "x"}])
+    stand = met_model(over_model(GOED))
+    resultaat = over.handler(aanvraag(OVER_WIJN), None)
+    assert resultaat["statusCode"] == 200
+    assert inhoud(resultaat) == {"tekst": None, "bronnen": []}
+    assert stand.model.gevraagd == []
+
+
+def test_over_zonder_bruikbare_alinea_geeft_niets(teller_, met_model, met_zoeken):
+    from test_over import RESULTATEN
+    from test_over import WIJN as OVER_WIJN
+    from test_over import model_dat_antwoordt as over_model
+
+    from wijnclub.handlers import over
+
+    met_zoeken(RESULTATEN)
+    met_model(over_model({"alineas": [{"kop": None, "tekst": "Goed voor 99 punten.", "bronnen": [1]}]}))
+    assert inhoud(over.handler(aanvraag(OVER_WIJN), None)) == {"tekst": None, "bronnen": []}
+
+
+def test_over_zonder_beheer_of_met_foute_velden_zoekt_niet(teller_, met_model, met_zoeken):
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
+    from test_over import model_dat_antwoordt as over_model
+
+    from wijnclub.handlers import over
+
+    gezocht = met_zoeken([])
+    met_model(over_model(GOED))
+    for groepen in (None, "[leden]"):
+        resultaat = over.handler(aanvraag(OVER_WIJN, groepen=groepen), None)
+        assert resultaat["statusCode"] == 403 and inhoud(resultaat)["fout"] == "geen_toegang"
+    for fout in ({"producent": "Domaine Voorbeeld"}, {"naam": "Rouge", "prijs": 1250}, "geen json"):
+        resultaat = over.handler(aanvraag(fout), None)
+        assert resultaat["statusCode"] == 400 and inhoud(resultaat)["fout"] == "ongeldige_wijn"
+    assert gezocht.gevraagd == [] and teller_.gevraagd == []
+
+
+def test_over_boven_de_grens_van_de_dag_zoekt_niet(teller_, met_model, met_zoeken):
+    from test_over import GOED
+    from test_over import WIJN as OVER_WIJN
+    from test_over import model_dat_antwoordt as over_model
+
+    from wijnclub.handlers import over
+
+    gezocht = met_zoeken([])
+    met_model(over_model(GOED))
+    teller_.vol = True
+    resultaat = over.handler(aanvraag(OVER_WIJN), None)
+    assert resultaat["statusCode"] == 429 and inhoud(resultaat)["fout"] == "te_veel"
+    assert gezocht.gevraagd == []
+
+
+def test_over_als_zoeken_of_het_model_niet_antwoordt(teller_, met_model, met_zoeken, caplog):
+    from test_over import RESULTATEN
+    from test_over import WIJN as OVER_WIJN
+
+    from wijnclub import zoeken
+    from wijnclub.handlers import over
+
+    met_zoeken(zoeken.ZoekenNietBeschikbaar("status_AccessDeniedException"))
+    met_model(lambda *_: "{}")
+    resultaat = over.handler(aanvraag(OVER_WIJN), None)
+    assert resultaat["statusCode"] == 503
+    assert inhoud(resultaat) == {"fout": "zoeken_niet_beschikbaar", "bericht": "Opzoeken lukt nu niet. Schrijf zelf."}
+
+    def weigert(*_):
+        raise model.ModelNietBeschikbaar("weigering")
+
+    met_zoeken(RESULTATEN)
+    met_model(weigert)
+    resultaat = over.handler(aanvraag(OVER_WIJN), None)
+    assert resultaat["statusCode"] == 503 and inhoud(resultaat)["fout"] == "model_niet_beschikbaar"
+    # In het logboek staat de soort fout, nooit de wijn, een zoekvraag of een fragment.
+    assert "Domaine Voorbeeld" not in caplog.text and "Tasters" not in caplog.text

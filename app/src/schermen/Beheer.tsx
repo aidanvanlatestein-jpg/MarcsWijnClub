@@ -10,15 +10,16 @@ import { Duim } from '../onderdelen/Foto'
 import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
+import { Bronnen } from '../onderdelen/OverWijn'
 import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
-import { meldingVoor, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht } from '../bron'
+import { geldigOver, meldingVoor, MAX_OVER, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht } from '../bron'
 import type { Uitkomst } from '../api'
 import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
 import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
-import { KENMERKEN } from '../schakelaars'
-import type { Bestelling, Kleur, LeverSoort, Volheid, Wijn, Wijnkaart } from '../types'
+import { KENMERKEN, OVER_WIJN } from '../schakelaars'
+import type { Bestelling, Kleur, LeverSoort, Over, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
 import { Leden } from './Leden'
@@ -90,6 +91,10 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
   const [twijfel, setTwijfel] = useState<Set<keyof Formulier>>(new Set())
   const [voorstel, setVoorstel] = useState<{ prijs?: number; aantal?: number }>({})
   const [fout, setFout] = useState<string | null>(null)
+  /** Over deze wijn: wat de app op het web vond, tot Marc het bewaart of weghaalt. */
+  const [over, setOver] = useState<Over | null>(null)
+  const [zoekt, setZoekt] = useState(false)
+  const [overMelding, setOverMelding] = useState<string | null>(null)
   const [kaart, setKaart] = useState<Wijnkaart | null>(null)
   const [zetten, setZetten] = useState(false)
   const [gezet, setGezet] = useState<string | null>(null)
@@ -219,8 +224,29 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       return n
     })
   }
+  /**
+   * POST /api/beheer/over: zoek de fles op het web op en laat er een tekst van schrijven. Het is een voorstel: Marc
+   * leest het na, past het aan of haalt het weg. Vindt de app niets of lukt het niet, dan gaat hij zonder verder.
+   */
+  const zoekOp = async () => {
+    if (!form || zoekt || !form.naam.trim()) return
+    setZoekt(true)
+    setOverMelding(null)
+    const jaargang = Number(form.jaar)
+    const uit = await bron.zoekOver({
+      naam: [form.producent.trim(), form.naam.trim()].filter(Boolean).join(' '),
+      producent: form.producent.trim() || undefined, jaargang: Number.isInteger(jaargang) && jaargang > 0 ? jaargang : undefined,
+      streek: form.streek.trim() || undefined, druif: form.druif.trim() || undefined, kleur: form.kleur || undefined, land: form.land.trim() || undefined,
+    })
+    setZoekt(false)
+    if (!uit.ok) return setOverMelding(uit.fout.bericht)
+    if (uit.waarde.tekst === null) return setOverMelding('Niets bruikbaars gevonden over deze wijn. Je kunt zonder verder.')
+    setOver(uit.waarde)
+  }
   const opnieuw = () => {
     setStap('foto')
+    setOver(null)
+    setOverMelding(null)
     setForm(null)
     setFoto(undefined)
     setKaart(null)
@@ -233,6 +259,7 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
     if (!form) return
     const jaargang = form.jaar ? Number(form.jaar) : undefined
     if (!form.naam.trim()) return setFout('Vul de naam van de wijn in.')
+    if (OVER_WIJN && over && over.tekst.trim() && !geldigOver(over)) return setFout('De tekst over de wijn klopt niet: hij is te lang of mist zijn bronnen. Pas hem aan of haal hem weg.')
     if (jaargang !== undefined && !(Number.isInteger(jaargang) && jaargang > 1900 && jaargang < 2100)) return setFout('Het jaar klopt niet.')
     const nieuw: Wijnkaart = {
       kaartId: `kaart-${Date.now()}`,
@@ -240,7 +267,8 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       korteNaam: form.naam.trim() || undefined, producent: form.producent.trim() || undefined, jaargang,
       druif: form.druif.trim() || undefined, streek: form.streek.trim() || undefined,
       kleur: form.kleur || undefined, land: form.land.trim() || undefined, volheid: (KENMERKEN && form.volheid) || undefined,
-      tekst: form.tekst.trim(), spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined, foto,
+      tekst: form.tekst.trim(), over: OVER_WIJN ? geldigOver(over) : undefined,
+      spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined, foto,
       aangemaakt: nuUtc(),
     }
     if (foto) bewaard.current.add(foto)
@@ -399,6 +427,35 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
           </div>
           <p className="tekst klein gedempt">Prijs en aantal kies je als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.</p>
         </section>
+        {OVER_WIJN && (
+          <section className="sectie over-beheer" aria-labelledby="over-beheer-kop">
+            <div className="beheer-blok-kop">
+              <h2 id="over-beheer-kop">Over deze wijn</h2>
+              <span>{over ? 'Van het web' : 'Als je wilt'}</span>
+            </div>
+            {over ? (
+              <>
+                <label className="sr" htmlFor="over">Over deze wijn</label>
+                <textarea id="over" className="invoer-groot wit hoog" value={over.tekst} maxLength={MAX_OVER} onChange={(e) => setOver({ ...over, tekst: e.target.value })} />
+                <p className="label">Bronnen</p>
+                <Bronnen bronnen={over.bronnen} />
+                <p className="tekst klein gedempt">Dit vond de app op het web; het is niet jouw tekst. Lees het na en pas aan wat niet klopt. Leden zien het apart, met de bronnen erbij.</p>
+                <div className="beheer-links links">
+                  <button type="button" className="tekstlink" disabled={zoekt} onClick={() => void zoekOp()}>{zoekt ? 'Ik zoek op het web…' : 'Zoek opnieuw'}</button>
+                  <button type="button" className="tekstlink gedempt" onClick={() => { setOver(null); setOverMelding(null) }}>Haal weg</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="tekst klein gedempt">De app zoekt op het web wat er over deze wijn en de maker te vinden is en schrijft er een korte tekst van, met de bronnen erbij. Jij leest hem na voordat een lid hem ziet.</p>
+                <button type="button" className="knop-grijs" disabled={zoekt || !form.naam.trim()} onClick={() => void zoekOp()}>{zoekt ? 'Ik zoek op het web…' : 'Zoek op het web'}</button>
+                <p className="uitleg-voorbeeld">Voorbeeld: de app zoekt niet echt en toont een voorbeeldtekst.</p>
+              </>
+            )}
+            {zoekt && <p className="sr" role="status">Ik zoek op het web…</p>}
+            {overMelding && <p className="tekst klein" role="status">{overMelding}</p>}
+          </section>
+        )}
         <div style={{ height: 16 }} />
       </main>
       <div className="onderkant">

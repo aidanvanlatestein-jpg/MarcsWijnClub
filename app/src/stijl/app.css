@@ -1146,3 +1146,19 @@ main { flex: 1; display: block; }
   .app.beheer > main.afleveren { grid-row: 2; grid-column: 2; }
   .app.beheer > .aflever-onderkant { grid-row: 2; grid-column: 2; align-self: start; justify-self: end; position: relative; z-index: 1; margin-top: 0; }
 }
+
+/* Over deze wijn: de tekst die de app op het web opzocht en Marc goedkeurde, met de bronnen eronder */
+.over-wijn { display: flex; flex-direction: column; gap: 10px; }
+.over-wijn .blok-tekst strong { font-weight: 700; }
+.over-bron-kop { margin-top: 6px; font-size: 13px; }
+.bronnen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bronnen a {
+  display: flex; align-items: center; min-height: 44px; padding: 6px 0; overflow-wrap: anywhere;
+  font-size: 16px; line-height: 20px; color: var(--muted);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
+.bronnen a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bronnen li + li { border-top: 1px solid var(--line-soft); }
+.over-beheer .knop-grijs:disabled { color: #c8c8c8; }
+.invoer-groot.wit.hoog { min-height: 260px; }
+.beheer-links.links { justify-content: flex-start; }

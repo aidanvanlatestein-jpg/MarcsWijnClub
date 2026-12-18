@@ -7,10 +7,10 @@
 // leesEtiket, het profiel en de leden. Bieden en brengen of halen na een gewonnen veiling staan nog alleen op de
 // voorbeeldbron: de API heeft de veiling nog niet (week 6). Elke aanroep gaat via vraag() in api.ts, met het
 // access-token uit inloggen.ts. Wat de API-bron ontvangt, zet hij met de spiegel (spiegel.ts) in de staat van de app.
-import type { Bestelling as AppBestelling, LeverSoort, Levering, Wijn, Wijnkaart } from './types'
+import type { Bestelling as AppBestelling, LeverSoort, Levering, Over, Wijn, Wijnkaart } from './types'
 import { herkenBericht, hoogsteToegestaneBod, VOORWAARDEN_VERSIE, type Adres } from './regels'
 import { ALGEMEEN, maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
-import { voorbeeldEtiket } from './voorbeeld'
+import { voorbeeldEtiket, voorbeeldOver } from './voorbeeld'
 import * as server from './voorbeeldserver'
 import {
   iso, LID, magBestellen, redenenVoorConcept, zoekConcept, zoekWijn,
@@ -74,6 +74,7 @@ export interface Aanbod {
     druif?: string
     volheid?: string
     tekst?: string
+    over?: Over
     spijs?: string
     drinken?: string
     foto?: string
@@ -126,6 +127,7 @@ export interface BeheerWijn {
   volheid?: 'licht' | 'midden' | 'vol'
   druif?: string
   tekst?: string
+  over?: Over
   spijs?: string
   drinken?: string
   foto?: string
@@ -179,6 +181,56 @@ export interface Etiket {
   /** Onderwerp 16, stap A: alleen de voorbeeldbron, achter de schakelaar KENMERKEN. */
   volheid?: 'licht' | 'midden' | 'vol'
   ontbreekt: ('naam' | 'producent' | 'jaargang' | 'streek' | 'kleur' | 'land')[]
+}
+
+/** contract/over-aanvraag.schema.json: de velden waarmee de app op het web zoekt. Prijs, aantal en Marcs tekst gaan niet mee. */
+export interface OverAanvraag {
+  naam: string
+  producent?: string
+  jaargang?: number
+  streek?: string
+  druif?: string
+  kleur?: string
+  land?: string
+}
+
+/** contract/over.schema.json: de tekst met haar bronnen, of niets gevonden. */
+export type OverUitkomst = Over | { tekst: null; bronnen: [] }
+
+/** De velden van een fles in de vorm van contract/over-aanvraag.schema.json: zonder lege velden, hoogstens 120 tekens. */
+export function overAanvraag(w: { naam: string; producent?: string; jaargang?: number; streek?: string; druif?: string; kleur?: string; land?: string }): OverAanvraag {
+  return zonderLeeg({
+    naam: w.naam.trim().slice(0, 120),
+    producent: tekstOf(w.producent, 120),
+    jaargang: w.jaargang && Number.isInteger(w.jaargang) && w.jaargang >= 1900 && w.jaargang <= 2100 ? w.jaargang : undefined,
+    streek: tekstOf(w.streek, 120),
+    druif: tekstOf(w.druif, 120),
+    kleur: tekstOf(w.kleur, 120),
+    land: tekstOf(w.land, 120),
+  })
+}
+
+/** Zo lang mag de tekst over een wijn zijn, en zoveel bronnen horen er hoogstens bij (domein/over.py). */
+export const MAX_OVER = 1500
+export const MAX_BRONNEN = 5
+
+/** Alleen een gewoon https-adres, zoals contract/gedeeld.schema.json#/$defs/bron het vraagt. */
+const BRON_ADRES = /^https:\/\/[a-z0-9.-]+\.[a-z0-9-]+([/?#][^\s<>"'`\\]*)?$/
+
+/**
+ * `over` zoals het bij een wijn mag staan: een tekst met minstens één bron met een veilig adres. Anders niets. De
+ * tekst en de bronnen horen bij elkaar: zonder bronnen toont de app de tekst niet.
+ */
+export function geldigOver(over: { tekst?: unknown; bronnen?: unknown } | undefined | null): Over | undefined {
+  if (!over || typeof over.tekst !== 'string' || !Array.isArray(over.bronnen)) return undefined
+  const tekst = over.tekst.split('\n').map((r) => r.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n')
+  const bronnen = over.bronnen
+    .filter((b): b is { titel: string; url: string } => !!b && typeof b.titel === 'string' && typeof b.url === 'string')
+    .map((b) => ({ titel: b.titel.trim().slice(0, 120), url: b.url }))
+    .filter((b, i, alle) => b.titel && b.url.length <= 300 && BRON_ADRES.test(b.url) && alle.findIndex((x) => x.url === b.url) === i)
+    .slice(0, MAX_BRONNEN)
+  if (!tekst || tekst.length > MAX_OVER || bronnen.length === 0) return undefined
+  return { tekst, bronnen }
 }
 
 /** contract/upload.schema.json: een ondertekende POST naar S3 voor één bestand. */
@@ -261,6 +313,11 @@ export interface Bron {
    * (POST /api/beheer/uploads), de foto rechtstreeks naar S3 sturen en lezen (POST /api/beheer/etiket).
    */
   leesEtiket(foto: Blob): Promise<Uitkomst<Etiket>>
+  /**
+   * POST /api/beheer/over: een tekst over de wijn uit wat het web erover zegt, met de bronnen. Alleen voor de groep
+   * beheer. Vond de app niets bruikbaars, dan is `tekst` null. Het is een voorstel: Marc leest het na.
+   */
+  zoekOver(wijn: OverAanvraag): Promise<Uitkomst<OverUitkomst>>
   /** GET /api/mijn/profiel: het eigen profiel. Zonder rij in leden: geen_lid. */
   profiel(): Promise<Uitkomst<Profiel>>
   /** PUT /api/mijn/profiel met volwassen en de huidige voorwaardenVersie. Nee verandert niets. */
@@ -372,6 +429,7 @@ export function naarAanbod(s: ServerStaat): Aanbod {
         druif: w.druif,
         volheid: w.volheid,
         tekst: w.tekst,
+        over: geldigOver(w.over),
         spijs: w.spijs,
         drinken: w.drinken,
         foto: w.foto,
@@ -409,7 +467,7 @@ export function naarBeheerWijn(w: Wijn, lijstId: string): BeheerWijn {
     wijnId: w.wijnId, lijstId, kaartId: w.kaartId, volgorde: w.volgorde, soort: 'vast' as const, letter: w.letter, naam: w.naam,
     korteNaam: w.korteNaam, producent: w.producent, jaargang: w.jaargang, streek: w.streek,
     kleur: w.kleur && KLEUREN.includes(w.kleur) ? w.kleur : undefined, land: w.land, volheid: w.volheid, druif: w.druif,
-    tekst: w.tekst || undefined, spijs: w.spijs, drinken: w.drinken, foto: w.foto, prijs: w.prijs, voorraad: w.voorraad,
+    tekst: w.tekst || undefined, over: geldigOver(w.over), spijs: w.spijs, drinken: w.drinken, foto: w.foto, prijs: w.prijs, voorraad: w.voorraad,
     partij: w.partij, opTafelSinds: w.opTafelSinds, opSinds: w.opSinds,
   })
 }
@@ -451,6 +509,7 @@ export function wijnAanvraag(lijstId: string, w: Omit<Wijn, 'wijnId' | 'letter' 
     volheid: w.volheid,
     druif: tekstOf(w.druif, 120),
     tekst: tekstOf(w.tekst, 1000),
+    over: geldigOver(w.over),
     spijs: tekstOf(w.spijs, 200),
     drinken: tekstOf(w.drinken, 200),
     prijs,
@@ -553,6 +612,12 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
       if (!(FOTO_TYPES as readonly string[]).includes(foto.type) || foto.size === 0 || foto.size > MAX_FOTO) return { ok: false, fout: ONGELDIGE_FOTO }
       await wacht(VOORBEELD_LEESTIJD)
       return { ok: true, waarde: voorbeeldEtiketUitkomst() }
+    },
+    async zoekOver(wijn) {
+      // Zelfde grens als de handler: zonder naam geen zoekvraag. De app zoekt niet echt; de tekst is een voorbeeld.
+      if (!wijn.naam?.trim()) return { ok: false, fout: { fout: 'ongeldige_wijn', bericht: 'De invoer klopt niet.' } }
+      await wacht(VOORBEELD_LEESTIJD)
+      return { ok: true, waarde: { tekst: voorbeeldOver.tekst, bronnen: voorbeeldOver.bronnen.map((b) => ({ ...b })) } }
     },
     async profiel() {
       return uitkomst(server.profiel(winkel.lees(), { lidId: LID, nu: klok() }), naarProfiel)
@@ -715,6 +780,7 @@ export function nietGekoppeldeBron(): Bron {
     mijnBestellingen: () => Promise.reject(new Error(fout.bericht)),
     herken: nee,
     leesEtiket: nee,
+    zoekOver: nee,
     profiel: nee,
     bevestigVolwassen: nee,
     leden: nee,
@@ -900,6 +966,12 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
       // 3. Lezen.
       return vraag<Etiket>('/beheer/etiket', { method: 'POST', inhoud: { uploadId } })
     },
+    async zoekOver(wijn) {
+      const uit = await vraag<OverUitkomst>('/beheer/over', { method: 'POST', inhoud: overAanvraag(wijn) })
+      if (!uit.ok) return uit
+      // Het antwoord is een voorstel van buiten: alleen een tekst met bronnen met een veilig adres komt op het scherm.
+      return { ok: true, waarde: geldigOver(uit.waarde) ?? { tekst: null, bronnen: [] } }
+    },
     profiel: () => vraag<Profiel>('/mijn/profiel'),
     bevestigVolwassen: (ja) =>
       vraag<Profiel>('/mijn/profiel', { method: 'PUT', inhoud: ja ? { volwassen: true, voorwaardenVersie: VOORWAARDEN_VERSIE } : { volwassen: false } }),
@@ -948,6 +1020,7 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     mijnBestellingen: async () => (await gekozen).mijnBestellingen(),
     herken: async (bericht) => (await gekozen).herken(bericht),
     leesEtiket: async (foto) => (await gekozen).leesEtiket(foto),
+    zoekOver: async (wijn) => (await gekozen).zoekOver(wijn),
     profiel: async () => (await gekozen).profiel(),
     bevestigVolwassen: async (ja) => (await gekozen).bevestigVolwassen(ja),
     leden: async () => (await gekozen).leden(),
@@ -1049,6 +1122,7 @@ export const FOUTTEKSTEN: Record<FoutCode, { kop: string; tekst: string; bericht
   ongeldig_bericht: { kop: 'Bericht klopt niet', tekst: 'Leeg, te lang of met een link. Pas het aan en probeer het opnieuw.' },
   ongeldige_notitie: { kop: 'Notitie klopt niet', tekst: 'Schrijf een paar woorden, hoogstens 500 tekens.' },
   model_niet_beschikbaar: { kop: 'Geen antwoord', tekst: 'Het lezen lukt nu niet. Vul zelf in.', bericht: true },
+  zoeken_niet_beschikbaar: { kop: 'Geen antwoord', tekst: 'Opzoeken lukt nu niet. Schrijf zelf.', bericht: true },
   geen_levering_aangeboden: { kop: 'Brengen of halen?', tekst: 'Bied minstens brengen of halen aan.' },
   ongeldige_levering: { kop: 'Levering klopt niet', tekst: 'Kijk de tijden van brengen en halen na: het begin vóór het einde, en halen met een plek.' },
   ongeldig_moment: { kop: 'Tijden kloppen niet', tekst: 'Het begin moet vóór het einde liggen. Pas de tijden aan.' },

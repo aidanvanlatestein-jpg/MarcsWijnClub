@@ -14,6 +14,26 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
     },
     "tekst": { "type": "string", "minLength": 1 },
+    "bron": {
+      "description": "Een webpagina waar de tekst over de wijn op steunt: de titel en het adres. Alleen https, om te tonen; de app haalt de pagina zelf nooit op.",
+      "type": "object",
+      "properties": {
+        "titel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "pattern": "^https://[a-z0-9.-]+\\.[a-z0-9-]+([/?#][^\\s<>\"'`\\\\]*)?$", "maxLength": 300 }
+      },
+      "required": ["titel", "url"],
+      "additionalProperties": false
+    },
+    "over": {
+      "description": "Over deze wijn: een tekst uit wat het web over de wijn en de maker zegt, nagelezen door Marc, met de bronnen erbij. Niet Marcs eigen tekst. Alinea's zijn gescheiden door een regeleinde; een alinea mag beginnen met een kop en een dubbele punt.",
+      "type": "object",
+      "properties": {
+        "tekst": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "bronnen": { "type": "array", "items": { "$ref": "#/$defs/bron" }, "minItems": 1, "maxItems": 5 }
+      },
+      "required": ["tekst", "bronnen"],
+      "additionalProperties": false
+    },
     "leverSoort": { "enum": ["brengen", "halen"] },
     "levering": {
       "description": "Wat Marc voor de avond aanbiedt. Wat hij niet aanbiedt, ontbreekt.",

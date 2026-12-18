@@ -42,6 +42,7 @@
         "druif": { "type": "string" },
         "volheid": { "enum": ["licht", "midden", "vol"] },
         "tekst": { "type": "string" },
+        "over": { "$ref": "gedeeld.schema.json#/$defs/over" },
         "spijs": { "type": "string" },
         "drinken": { "type": "string" },
         "foto": { "type": "string" },

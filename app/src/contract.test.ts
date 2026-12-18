@@ -4,10 +4,11 @@
 import Ajv2020 from 'ajv/dist/2020'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  betaalpagina, bronNaConfig, FOUTTEKSTEN, huidigeAvond, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, meldingVoor, naarAanbod, naarBeheerLijst,
-  naarBestelling, nieuweSleutel, nietGekoppeldeBron, VOORBEELD_LEESTIJD, wijnAanvraag, type BeheerLijst, type Bron, type Spiegel,
+  betaalpagina, bronNaConfig, FOUTTEKSTEN, geldigOver, huidigeAvond, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, meldingVoor, naarAanbod, naarBeheerLijst,
+  naarBeheerWijn, naarBestelling, nieuweSleutel, nietGekoppeldeBron, overAanvraag, VOORBEELD_LEESTIJD, wijnAanvraag, type BeheerLijst, type Bron, type Spiegel,
 } from './bron'
 import { plus } from './regels'
+import { voorbeeldOver } from './voorbeeld'
 import * as server from './voorbeeldserver'
 import { API_FOUTCODES, beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
 
@@ -585,6 +586,149 @@ describe('het etiket via de API-bron', () => {
     const uit = await maakApiBron({ api: '/api', doeFetch: doeFetch as unknown as typeof fetch }).leesEtiket(new Blob(['<svg/>'], { type: 'image/svg+xml' }))
     expect(uit.ok).toBe(false)
     expect(doeFetch).not.toHaveBeenCalled()
+  })
+})
+
+// ---- Over deze wijn ----
+
+/** Verzonnen: een wijn, een antwoord zoals de handler het geeft, en dezelfde tekst bij een wijn. */
+const OVER_WIJN = { naam: 'Domaine Voorbeeld Rouge Tradition', producent: 'Domaine Voorbeeld', jaargang: 2023, streek: 'Rhône', land: 'Frankrijk' }
+const OVER = {
+  tekst: 'Een blend van grenache en syrah uit de Rhône.\nSmaak: Proevers noemen donker fruit en kruiden.',
+  bronnen: [
+    { titel: 'Domaine Voorbeeld', url: 'https://domaine-voorbeeld.example/wijnen?x=1' },
+    { titel: 'Proefnotitie', url: 'https://wijnblad.example/proef' },
+  ],
+}
+const OVER_DEF = 'gedeeld.schema.json#/$defs/over'
+
+describe('over deze wijn via de voorbeeldbron', () => {
+  it('wacht even en geeft de voorbeeldtekst met bronnen in de vorm van het contract', async () => {
+    const { bron } = opzet(avond())
+    const belofte = bron.zoekOver(OVER_WIJN)
+    await vi.advanceTimersByTimeAsync(VOORBEELD_LEESTIJD)
+    const uit = await belofte
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('over.schema.json', uit.waarde)
+    // Elke alinea is als voorbeeld gemarkeerd, en de bronnen zijn voorbeeldadressen.
+    expect(uit.waarde.tekst?.split('\n').every((alinea) => alinea.includes('Voorbeeld:'))).toBe(true)
+    expect(uit.waarde.bronnen.every((b) => /^https:\/\/example\.(com|org)\//.test(b.url))).toBe(true)
+    // De uitkomst is een kopie: wat Marc aanpast, verandert het voorbeeld niet.
+    expect(uit.waarde.bronnen[0]).not.toBe(voorbeeldOver.bronnen[0])
+  })
+
+  it('weigert een wijn zonder naam zoals de handler', async () => {
+    const uit = await opzet(avond()).bron.zoekOver({ naam: '  ' })
+    expect(uit).toEqual({ ok: false, fout: { fout: 'ongeldige_wijn', bericht: 'De invoer klopt niet.' } })
+    if (!uit.ok) past('fout.schema.json', uit.fout)
+  })
+
+  it('kent de aanvraag en de antwoorden uit het contract', () => {
+    past('over-aanvraag.schema.json', OVER_WIJN)
+    past('over-aanvraag.schema.json', { naam: 'Rouge' })
+    past('over.schema.json', OVER)
+    past('over.schema.json', { tekst: null, bronnen: [] })
+    past(OVER_DEF, OVER)
+    past('fout.schema.json', { fout: 'zoeken_niet_beschikbaar', bericht: 'Opzoeken lukt nu niet. Schrijf zelf.' })
+    expect(fouten('over-aanvraag.schema.json', { producent: 'Domaine Voorbeeld' })).not.toEqual([])
+    expect(fouten('over-aanvraag.schema.json', { ...OVER_WIJN, prijs: 1250 })).not.toEqual([])
+    expect(fouten('over-aanvraag.schema.json', { ...OVER_WIJN, tekst: 'Marcs tekst' })).not.toEqual([])
+    expect(fouten('over.schema.json', { tekst: null, bronnen: OVER.bronnen })).not.toEqual([])
+    expect(fouten('over.schema.json', { tekst: 'Zonder bronnen.', bronnen: [] })).not.toEqual([])
+    expect(fouten('over.schema.json', { ...OVER, score: 94 })).not.toEqual([])
+  })
+
+  it.each([
+    'http://voorbeeld.example/', 'javascript:alert(1)', 'https://gebruiker:geheim@voorbeeld.example/', 'https://voorbeeld.example:8443/',
+    'https://voorbeeld.example/a b', 'https://localhost/', 'https://Voorbeeld.example/', 'https://voorbeeld.example/"onclick="x', '//voorbeeld.example/',
+  ])('weigert het bronadres %s, in het contract en in de app', (url) => {
+    const over = { tekst: 'Tekst.', bronnen: [{ titel: 'Bron', url }] }
+    expect(fouten(OVER_DEF, over)).not.toEqual([])
+    expect(geldigOver(over)).toBeUndefined()
+  })
+
+  it('houdt alleen een tekst met bronnen over, opgeschoond en binnen de grenzen van het contract', () => {
+    expect(geldigOver(OVER)).toEqual(OVER)
+    expect(geldigOver({ tekst: '  Een  blend. \n\n Smaak:  fruit. ', bronnen: OVER.bronnen })?.tekst).toBe('Een blend.\nSmaak: fruit.')
+    // Een onveilige of dubbele bron valt weg; blijft er geen over, dan is er niets te tonen.
+    const gemengd = geldigOver({ tekst: 'Tekst.', bronnen: [{ titel: 'Slecht', url: 'http://voorbeeld.example/' }, OVER.bronnen[0], OVER.bronnen[0], { titel: ' ', url: 'https://leeg.example/' }, 'geen object'] })
+    expect(gemengd?.bronnen).toEqual([OVER.bronnen[0]])
+    const veel = geldigOver({ tekst: 'Tekst.', bronnen: Array.from({ length: 8 }, (_, i) => ({ titel: 't'.repeat(200), url: `https://voorbeeld.example/${i}` })) })
+    expect(veel?.bronnen).toHaveLength(5)
+    past(OVER_DEF, veel)
+    for (const niets of [undefined, null, {}, { tekst: 'Alleen tekst.' }, { tekst: '', bronnen: OVER.bronnen }, { tekst: 'x'.repeat(1501), bronnen: OVER.bronnen }, { tekst: 'Tekst.', bronnen: [] }, { tekst: 3, bronnen: OVER.bronnen }]) {
+      expect(geldigOver(niets as never)).toBeUndefined()
+    }
+  })
+
+  it('zet de velden van een fles om naar de aanvraag, zonder lege velden', () => {
+    const aanvraag = overAanvraag({ naam: ` ${'n'.repeat(200)} `, producent: '  ', jaargang: 1800, streek: 'Rhône', druif: '', kleur: 'rood', land: 'Frankrijk' })
+    expect(aanvraag).toEqual({ naam: 'n'.repeat(120), streek: 'Rhône', kleur: 'rood', land: 'Frankrijk' })
+    past('over-aanvraag.schema.json', aanvraag)
+    past('over-aanvraag.schema.json', overAanvraag(OVER_WIJN))
+  })
+
+  it('gaat van de kaart mee naar de wijn op de avond, naar Marc en naar het lid', () => {
+    const begin = server.nieuweKaart(server.beginAvond(beginServer(), BEGIN).staat, { kaartId: 'kaart-over', naam: 'Domaine Voorbeeld Rouge', tekst: 'Voorbeeld.', over: OVER, aangemaakt: BEGIN })
+    const kaart = server.zoekKaart(begin, 'kaart-over')!
+    past('wijn-aanvraag.schema.json', wijnAanvraag('lijst-1', kaart, 1250, 6))
+    expect(wijnAanvraag('lijst-1', kaart, 1250, 6).over).toEqual(OVER)
+    // Zonder geldige bronnen gaat de tekst niet mee.
+    expect(wijnAanvraag('lijst-1', { ...kaart, over: { tekst: 'Tekst.', bronnen: [] } }, 1250, 6)).not.toHaveProperty('over')
+
+    const klaar = server.zetKlaar(begin, { lijstId: begin.lijst.lijstId, kaartId: 'kaart-over', wijnId: 'wijn-over', prijs: 1250, aantal: 6 })
+    const wijn = klaar.lijst.wijnen.find((w) => w.wijnId === 'wijn-over')!
+    expect(wijn.over).toEqual(OVER)
+    const beheer = naarBeheerWijn(wijn, klaar.lijst.lijstId)
+    expect(beheer.over).toEqual(OVER)
+    past('beheer-wijn.schema.json', beheer)
+
+    const aanbod = naarAanbod(server.zetOpTafel(klaar, 'wijn-over', op(1)))
+    past('aanbod.schema.json', aanbod)
+    expect(aanbod.wijnen.find((w) => w.wijnId === 'wijn-over')?.over).toEqual(OVER)
+    // Een wijn zonder zo'n tekst heeft het veld niet.
+    expect(aanbod.wijnen.filter((w) => 'over' in w)).toHaveLength(1)
+  })
+})
+
+describe('over deze wijn via de API-bron', () => {
+  const json = (status: number, inhoud: unknown) => new Response(JSON.stringify(inhoud), { status })
+  const nagebootst = (antwoord: Response) => vi.fn(async (_pad: string, _opties?: RequestInit) => antwoord)
+
+  it('stuurt de velden van de fles met het token en geeft de tekst met bronnen', async () => {
+    const doeFetch = nagebootst(json(200, OVER))
+    const bron = maakApiBron({ api: '/api', token: async () => 'token-1', doeFetch: doeFetch as unknown as typeof fetch })
+    expect(await bron.zoekOver({ ...OVER_WIJN, druif: ' ' })).toEqual({ ok: true, waarde: OVER })
+
+    const [[pad, opties]] = doeFetch.mock.calls as unknown as [string, RequestInit][]
+    expect(pad).toBe('/api/beheer/over')
+    expect(opties.method).toBe('POST')
+    expect(opties.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer token-1' })
+    const aanvraag: unknown = JSON.parse(String(opties.body))
+    expect(aanvraag).toEqual(OVER_WIJN)
+    past('over-aanvraag.schema.json', aanvraag)
+  })
+
+  it.each([
+    ['niets gevonden', { tekst: null, bronnen: [] }],
+    ['een tekst zonder bronnen', { tekst: 'Tekst.', bronnen: [] }],
+    ['alleen een onveilige bron', { tekst: 'Tekst.', bronnen: [{ titel: 'Slecht', url: 'javascript:alert(1)' }] }],
+    ['een vreemd antwoord', { voorstellen: [] }],
+  ])('toont niets bij %s', async (_, antwoord) => {
+    const bron = maakApiBron({ api: '/api', doeFetch: nagebootst(json(200, antwoord)) as unknown as typeof fetch })
+    expect(await bron.zoekOver(OVER_WIJN)).toEqual({ ok: true, waarde: { tekst: null, bronnen: [] } })
+  })
+
+  it.each([
+    [400, { fout: 'ongeldige_wijn', bericht: 'De invoer klopt niet.' }],
+    [429, { fout: 'te_veel', bericht: 'Het model is vandaag genoeg gevraagd. Vul zelf in.' }],
+    [503, { fout: 'zoeken_niet_beschikbaar', bericht: 'Opzoeken lukt nu niet. Schrijf zelf.' }],
+    [503, { fout: 'model_niet_beschikbaar', bericht: 'Het model geeft nu geen antwoord. Vul zelf in.' }],
+  ])('geeft de fout %i door', async (status, fout) => {
+    past('fout.schema.json', fout)
+    const bron = maakApiBron({ api: '/api', doeFetch: nagebootst(json(status, fout)) as unknown as typeof fetch })
+    expect(await bron.zoekOver(OVER_WIJN)).toEqual({ ok: false, fout })
   })
 })
 

@@ -23,6 +23,7 @@
     "druif": { "type": "string" },
     "tekst": { "type": "string" },
     "tekstBron": { "enum": ["bericht", "voorstel", "voorstel-aangepast", "zelf"] },
+    "over": { "$ref": "gedeeld.schema.json#/$defs/over" },
     "spijs": { "type": "string" },
     "drinken": { "type": "string" },
     "foto": { "type": "string" },

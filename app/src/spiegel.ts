@@ -40,6 +40,7 @@ function naarWijn(w: AanbodWijn | BeheerWijn, plek: number, eerder?: Wijn): Wijn
     land: w.land,
     volheid: w.volheid,
     tekst: w.tekst ?? '',
+    over: w.over,
     spijs: w.spijs,
     drinken: w.drinken,
     foto: w.foto,

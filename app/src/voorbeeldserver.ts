@@ -136,7 +136,7 @@ export const FOUTCODES = [
  * houdt dat vast, en bron.ts geeft elke code een tekst voor het lid.
  */
 export const API_FOUTCODES = [
-  'niet_ingelogd', 'niet_bevestigd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar', 'ongeldig_bestand',
+  'niet_ingelogd', 'niet_bevestigd', 'geen_toegang', 'te_veel', 'model_niet_beschikbaar', 'zoeken_niet_beschikbaar', 'ongeldig_bestand',
   'geen_levering', 'geen_adres', 'ongeldig_bedrag', 'ongeldige_notitie',
   'geen_levering_aangeboden', 'ongeldige_levering', 'ongeldig_moment', 'geen_ophaalplek', 'veiling_loopt',
   'ongeldige_avond', 'niet_aan_te_kondigen', 'ongeldige_overgang', 'ongeldige_wijn', 'al_op_tafel',
@@ -216,7 +216,7 @@ export function kaartVan(w: Omit<Wijn, 'wijnId' | 'letter' | 'prijs' | 'voorraad
 }
 
 /** De velden die klaarzetten van de kaart naar de wijn op de avond kopieert, naast naam en tekst. */
-const KAART_VELDEN = ['korteNaam', 'producent', 'jaargang', 'kleur', 'druif', 'streek', 'land', 'volheid', 'spijs', 'drinken', 'foto'] as const
+const KAART_VELDEN = ['korteNaam', 'producent', 'jaargang', 'kleur', 'druif', 'streek', 'land', 'volheid', 'over', 'spijs', 'drinken', 'foto'] as const
 
 /** Het voorbeeld: de wijnen van de avond en de veilingfles staan ook in de voorraad, met één kaart die nog nergens op staat. */
 function voorbeeldVoorraad(aangemaakt: string): Wijnkaart[] {

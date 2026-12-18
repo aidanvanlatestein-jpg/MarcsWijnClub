@@ -141,3 +141,18 @@ export function klok(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/**
+ * De alinea's van een tekst over een wijn. Een alinea mag beginnen met een korte kop en een dubbele punt, zoals
+ * "Smaak: …"; die kop komt apart, zodat het scherm hem vet zet.
+ */
+export function overAlineas(tekst: string): { kop?: string; tekst: string }[] {
+  return tekst
+    .split('\n')
+    .map((regel) => regel.trim())
+    .filter(Boolean)
+    .map((regel) => {
+      const gevonden = /^([^:.!?]{2,40}): (.+)$/.exec(regel)
+      return gevonden ? { kop: gevonden[1].trim(), tekst: gevonden[2].trim() } : { tekst: regel }
+    })
+}

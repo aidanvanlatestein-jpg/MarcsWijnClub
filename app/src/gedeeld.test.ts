@@ -1,13 +1,14 @@
 // De regels die ook in functions/wijnclub/domein staan, tegen dezelfde gevallen als tests/functions/test_gedeeld.py.
 import { describe, expect, it } from 'vitest'
 import gevallen from '../../tests/gedeeld/regels.json'
+import { geldigOver } from './bron'
 import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -41,6 +42,10 @@ describe('gedeelde regels', () => {
 
   it.each(gevallen.postcode)('postcode $invoer', ({ invoer, postcode }) => {
     expect(leesPostcode(invoer)).toBe(postcode)
+  })
+
+  it.each(gevallen.bronAdres)('bronadres %#', ({ url, veilig }) => {
+    expect(geldigOver({ tekst: 'Tekst.', bronnen: [{ titel: 'Bron', url }] }) !== undefined).toBe(veilig)
   })
 
   it.each(gevallen.controleerAdres)('adres %#', (geval) => {

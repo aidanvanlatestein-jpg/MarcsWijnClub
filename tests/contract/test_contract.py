@@ -276,6 +276,88 @@ def test_etiket_met_een_vreemd_bestand_past_bij_het_contract(past, monkeypatch):
     past("fout.schema.json", body(uit))
 
 
+# ---- Over deze wijn ----
+
+OVER_WIJN = {"naam": "Rouge Tradition", "producent": "Domaine Voorbeeld", "jaargang": 2023, "streek": "Rhône"}
+OVER_RESULTATEN = [
+    {"title": "Domaine Voorbeeld", "url": "https://domaine-voorbeeld.example/wijnen?x=1", "text": "A family estate of 14 hectares."},
+    {"title": "t" * 300, "url": "https://wijnblad.example/", "text": "Dark fruit and spice."},
+]
+OVER = {"tekst": "Een blend uit de Rhône.", "bronnen": [{"titel": "Domaine Voorbeeld", "url": "https://domaine-voorbeeld.example/"}]}
+
+
+@pytest.mark.parametrize("resultaten, alineas", [
+    (OVER_RESULTATEN, [{"kop": None, "tekst": "Een familiedomein van 14 hectare.", "bronnen": [1]},
+                       {"kop": "Smaak", "tekst": "Donker fruit en kruiden.", "bronnen": [2]}]),
+    (OVER_RESULTATEN, [{"kop": None, "tekst": "Goed voor 99 punten.", "bronnen": [1]}]),
+    (OVER_RESULTATEN, []),
+    ([], []),
+])
+def test_over_past_bij_het_contract(past, monkeypatch, resultaten, alineas):
+    from wijnclub import model, zoeken
+    from wijnclub.handlers import over
+
+    past("over-aanvraag.schema.json", OVER_WIJN)
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(zoeken, "zoek", lambda vragen, aantal: resultaten)
+    monkeypatch.setattr(model, "vraag_model", lambda schema: lambda *_: json.dumps({"alineas": alineas}))
+    uit = over.handler(_beheer(OVER_WIJN), None)
+    assert uit["statusCode"] == 200
+    past("over.schema.json", body(uit))
+
+
+def test_over_zonder_zoekdienst_past_bij_het_contract(past, monkeypatch):
+    from wijnclub import zoeken
+    from wijnclub.handlers import over
+
+    def geen(vragen, aantal):
+        raise zoeken.ZoekenNietBeschikbaar("status_ThrottlingException")
+
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(zoeken, "zoek", geen)
+    uit = over.handler(_beheer(OVER_WIJN), None)
+    assert uit["statusCode"] == 503
+    past("fout.schema.json", body(uit))
+
+
+@pytest.mark.parametrize("anders", [
+    {"prijs": 1250}, {"tekst": "Lekker."}, {"jaargang": "2023"}, {"naam": ""},
+])
+def test_een_aanvraag_voor_over_buiten_het_contract_faalt_ook_in_de_regels(fouten, anders):
+    from wijnclub.domein import over
+
+    inhoud = {**OVER_WIJN, **anders}
+    assert fouten("over-aanvraag.schema.json", inhoud)
+    with pytest.raises(ValueError):
+        over.controleer_wijn(inhoud)
+
+
+def test_over_bij_een_wijn_past_bij_het_contract(past, fouten):
+    from wijnclub.domein import over, wijnen
+
+    nieuw = {"lijstId": "l-1", "naam": "Rouge Tradition", "prijs": 1250, "voorraad": 12, "over": OVER}
+    past("wijn-aanvraag.schema.json", nieuw)
+    assert wijnen.controleer(nieuw, nieuw=True)["over"] == OVER
+    # Bij wijzigen haalt null de tekst weg; bij een nieuwe wijn mag dat niet.
+    past("wijn-aanvraag.schema.json#/$defs/wijziging", {"over": None})
+    past("wijn-aanvraag.schema.json#/$defs/wijziging", {"over": OVER})
+    assert fouten("wijn-aanvraag.schema.json", {**nieuw, "over": None})
+    # Wat het contract weigert, weigeren de regels ook.
+    for fout in (
+        {"tekst": "Zonder bronnen.", "bronnen": []},
+        {"tekst": "x" * 1501, "bronnen": OVER["bronnen"]},
+        {"tekst": "Tekst.", "bronnen": [{"titel": "t", "url": "http://voorbeeld.example/"}]},
+        {"tekst": "Tekst.", "bronnen": [{"titel": "t", "url": "https://gebruiker@voorbeeld.example/"}]},
+        {"tekst": "Tekst.", "bronnen": [{"titel": "t", "url": "https://voorbeeld.example:8443/"}]},
+        {"tekst": "Tekst.", "bronnen": [{"titel": "t", "url": "https://voorbeeld.example/a b"}]},
+        {"tekst": "Tekst.", "bronnen": [{"titel": "t", "url": "https://voorbeeld.example/"}] * 6},
+    ):
+        assert fouten("gedeeld.schema.json#/$defs/over", fout), fout
+        with pytest.raises(ValueError):
+            over.controleer(fout)
+    past("gedeeld.schema.json#/$defs/over", OVER)
+
+
 # ---- Leden en het profiel ----
 
 ADRES = {"straat": "Voorbeeldstraat 1", "postcode": "1234 AB", "plaats": "Roermond"}

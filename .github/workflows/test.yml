@@ -30,6 +30,9 @@ jobs:
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AFZENDER_EMAIL: ${{ secrets.AFZENDER_EMAIL }}
       AWS_REGIO: ${{ vars.AWS_REGIO || 'eu-west-1' }}
+      # Over deze wijn (app/src/schakelaars.ts) staat in test aan, zodat het echte zoeken te proberen is. De stap
+      # die de web-app bouwt, leest dit. Productie bouwt zonder en heeft de knop dus niet.
+      VITE_OVER_WIJN: aan
     steps:
       - name: Instellingen aanwezig?
         run: |
