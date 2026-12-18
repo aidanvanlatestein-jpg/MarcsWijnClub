@@ -604,6 +604,12 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Foutmelding | De minimale verhoging klopt niet. | Veiling gekozen, de verhoging is niet te lezen of nul |
 | Foutmelding | De hamer moet in de toekomst vallen. | Veiling gekozen, de eindtijd is leeg of al voorbij |
 | Hoofdknop | Zet klaar voor `<weekdag>` | Stap lijst of veiling |
+| Kiezer, regel onder een gekozen kaart | Gekozen. Tik om weg te halen | Meerdere wijnen kiezen, "+ Uit de voorraad" |
+| Kiezer, veldlabels | Prijs per fles, Aantal flessen | Onder elke gekozen kaart. De groep heet "Prijs en aantal van `<wijn>`" |
+| Kiezer, hoofdknop | Kies een of meer wijnen | Nog niets gekozen, uitgeschakeld |
+| Kiezer, hoofdknop | Zet 1 wijn klaar, Zet `<n>` wijnen klaar | Vast onderin het paneel |
+| Kiezer, melding | De prijs van de `<wijn>` klopt niet. Schrijf hem als 10,50. | |
+| Kiezer, melding | Het aantal van de `<wijn>` moet minstens 1 fles zijn. | |
 | Kop | Klaar. | Stap klaar |
 | Tekst | De `<eerste woord>` staat klaar voor `<weekdag>`. Zo zien leden hem als jij hem op tafel zet: | Stap klaar |
 | Kaart, laatste regel | `<bedrag>` / fles · `<aantal>` flessen | Stap klaar, een wijn voor de lijst |

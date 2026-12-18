@@ -1,5 +1,5 @@
-import { Camera, Search } from 'lucide-react'
-import { useState } from 'react'
+import { Camera, Check, Search } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { bedrag, dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, vanInvoer } from '../opmaak'
 import { leesEuro } from '../regels'
 import { avondLoopt, heeftVeiling, korteNaam, plus, useBron, useStaat, waarStaatKaart, zoekConcept, type Staat } from '../staat'
@@ -84,9 +84,14 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
   const [fout, setFout] = useState<string | null>(null)
 
   if (!kaart) {
+    // Voor de lijst van een vaste avond kiest Marc meerdere wijnen in één keer. De veiling is één fles.
     return (
       <Blad titel={metVeiling ? 'Welke fles gaat onder de hamer?' : 'Uit de voorraad'} onSluit={onSluit}>
-        <KaartKiezer staat={staat} lijstId={vasteAvond} onKies={setKaart} onNieuweFles={onNieuweFles} />
+        {vasteAvond && !metVeiling ? (
+          <MeerdereKiezer staat={staat} lijstId={vasteAvond} onNieuweFles={onNieuweFles} onKlaar={() => { onKlaar?.(vasteAvond); onSluit() }} />
+        ) : (
+          <KaartKiezer staat={staat} lijstId={vasteAvond} onKies={setKaart} onNieuweFles={onNieuweFles} />
+        )}
       </Blad>
     )
   }
@@ -98,6 +103,7 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
   const hamerWaarde = hamer || (avond?.begin ? naarInvoer(plus(avond.begin, 90 * 60_000)) : '')
 
   const bewaar = async () => {
+    if (bezig || staatErAl) return
     if (!lijstId) return setFout('Kies een avond.')
     if (soort === 'lijst') {
       const p = leesEuro(prijs)
@@ -173,8 +179,9 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
       {!veilingKan && !alleenLijst && !wijn && avond?.lopend && <p className="tekst klein gedempt">Deze avond heeft al een veiling. Een avond heeft er hoogstens één.</p>}
       {soort === 'lijst' ? (
         <div className="rij-velden zonder-marge">
-          <RijVeld label="Prijs per fles" waarde={prijs} onWijzig={setPrijs} invoer="decimal" voor="€" groot />
-          <RijVeld label="Aantal flessen" waarde={aantal} onWijzig={setAantal} invoer="numeric" groot />
+          {/* De cursor staat meteen in de prijs als er verder niets te kiezen is en de prijs nog leeg is. */}
+          <RijVeld label="Prijs per fles" waarde={prijs} onWijzig={setPrijs} invoer="decimal" voor="€" groot focus={!prijs && (Boolean(vasteAvond) || keuzes.length === 1)} onEnter={() => void bewaar()} />
+          <RijVeld label="Aantal flessen" waarde={aantal} onWijzig={setAantal} invoer="numeric" groot onEnter={() => void bewaar()} />
         </div>
       ) : (
         <div className="rij-velden zonder-marge">
@@ -200,6 +207,153 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
         </button>
       )}
     </Blad>
+  )
+}
+
+/**
+ * Meerdere wijnen in één keer op de lijst van een avond (roadmap 29, O1). Een tik op een kaart kiest hem en
+ * klapt prijs en aantal eronder open; nog een tik haalt hem weer weg. De kiezer blijft open tot Marc onderaan
+ * alles in één keer klaarzet, in de volgorde waarin hij koos.
+ */
+function MeerdereKiezer({ staat, lijstId, onNieuweFles, onKlaar }: { staat: Staat; lijstId: string; onNieuweFles?: () => void; onKlaar: () => void }) {
+  const [, dispatch] = useStaat()
+  const bron = useBron()
+  const [zoek, setZoek] = useState('')
+  const [gekozen, setGekozen] = useState<{ kaartId: string; prijs: string; aantal: string }[]>([])
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState<string | null>(null)
+  /** De kaart waarvan het prijsveld de cursor krijgt zodra het verschijnt. */
+  const focusOp = useRef<string | null>(null)
+  const al = opAvond(staat, lijstId)
+  const kaarten = zoekKaarten(staat.voorraad, zoek)
+  const wissel = (kaartId: string) => {
+    setFout(null)
+    const stondErin = gekozen.some((g) => g.kaartId === kaartId)
+    focusOp.current = stondErin ? null : kaartId
+    setGekozen((g) => (stondErin ? g.filter((x) => x.kaartId !== kaartId) : [...g, { kaartId, prijs: '', aantal: '' }]))
+  }
+  const zet = (kaartId: string, w: { prijs?: string; aantal?: string }) => {
+    setFout(null)
+    setGekozen((g) => g.map((x) => (x.kaartId === kaartId ? { ...x, ...w } : x)))
+  }
+
+  const zetKlaar = async () => {
+    if (bezig || gekozen.length === 0) return
+    const rijen: { kaart: Wijnkaart; prijs: number; aantal: number }[] = []
+    for (const g of gekozen) {
+      const kaart = staat.voorraad.find((k) => k.kaartId === g.kaartId)
+      if (!kaart) continue
+      const prijs = leesEuro(g.prijs)
+      const aantal = Number(g.aantal)
+      if (!prijs) return setFout(`De prijs van de ${korteNaam(kaart)} klopt niet. Schrijf hem als 10,50.`)
+      if (!Number.isInteger(aantal) || aantal < 1) return setFout(`Het aantal van de ${korteNaam(kaart)} moet minstens 1 fles zijn.`)
+      rijen.push({ kaart, prijs, aantal })
+    }
+    if (lijstId === staat.lijst.lijstId) {
+      // De avond die aangekondigd is of loopt: via de bron, één voor één, zodat de volgorde die van het kiezen is.
+      setBezig(true)
+      const gelukt: string[] = []
+      for (const r of rijen) {
+        const uit = await bron.zetKlaar(lijstId, r.kaart, r.prijs, r.aantal)
+        if (!uit.ok) {
+          // Wat al klaarstaat, gaat uit de keuze: nog een keer tikken zet het niet dubbel.
+          setGekozen((g) => g.filter((x) => !gelukt.includes(x.kaartId)))
+          setBezig(false)
+          return setFout(`${korteNaam(r.kaart)}: ${meldingVoor(uit.fout).tekst}`)
+        }
+        gelukt.push(r.kaart.kaartId)
+      }
+      setBezig(false)
+    } else {
+      const nu = Date.now()
+      rijen.forEach((r, i) => dispatch({ type: 'zetKlaar', lijstId, kaartId: r.kaart.kaartId, wijnId: `wijn-${nu}-${i}`, prijs: r.prijs, aantal: r.aantal }))
+    }
+    onKlaar()
+  }
+
+  return (
+    <>
+      <label className="zoek-veld">
+        <Search size={18} aria-hidden />
+        <span className="sr">Zoek in de voorraad</span>
+        <input type="search" value={zoek} placeholder="Zoek op naam, druif of streek" onChange={(e) => setZoek(e.target.value)} />
+      </label>
+      <div className="kaart-lijst">
+        {kaarten.length === 0 && <p className="tekst klein gedempt">Niets gevonden.</p>}
+        {kaarten.map((k) => {
+          const erop = al.wijnen.some((w) => w.kaartId === k.kaartId) || al.veilingKaart === k.kaartId
+          const keuze = gekozen.find((g) => g.kaartId === k.kaartId)
+          const naam = korteNaam(k)
+          return (
+            <div key={k.kaartId} className={keuze ? 'kies-rij gekozen' : 'kies-rij'}>
+              <button type="button" className="beheer-wijn kaart-knop" disabled={erop || bezig} aria-pressed={Boolean(keuze)} onClick={() => wissel(k.kaartId)}>
+                <Duim foto={k.foto} breedte={36} hoogte={48} />
+                <div>
+                  <strong>{naamMetJaar({ naam, jaargang: k.jaargang }, { kort: true })}</strong>
+                  <span>{erop ? 'Staat al op deze avond' : keuze ? 'Gekozen. Tik om weg te halen' : kaartRegel(staat, k)}</span>
+                </div>
+                {keuze && <Check size={22} aria-hidden />}
+              </button>
+              {keuze && (
+                <div className="kies-velden" role="group" aria-label={`Prijs en aantal van ${naam}`}>
+                  <label className="vak-veld">
+                    <span>Prijs per fles</span>
+                    <span className="kies-euro">
+                      <b>€</b>
+                      <input
+                        ref={(el) => {
+                          if (el && focusOp.current === k.kaartId) {
+                            focusOp.current = null
+                            el.focus()
+                          }
+                        }}
+                        value={keuze.prijs}
+                        inputMode="decimal"
+                        enterKeyHint="next"
+                        placeholder="10,50"
+                        onChange={(e) => zet(k.kaartId, { prijs: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return
+                          e.preventDefault()
+                          e.currentTarget.closest('.kies-velden')?.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.focus()
+                        }}
+                      />
+                    </span>
+                  </label>
+                  <label className="vak-veld">
+                    <span>Aantal flessen</span>
+                    <input
+                      value={keuze.aantal}
+                      inputMode="numeric"
+                      enterKeyHint="done"
+                      placeholder="12"
+                      onChange={(e) => zet(k.kaartId, { aantal: e.target.value })}
+                      onKeyDown={(e) => {
+                        // Klaar op het toetsenbord sluit het toetsenbord: de volgende kaart staat er dan weer.
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {onNieuweFles && (
+        <button type="button" className="knop-grijs" onClick={onNieuweFles}>
+          <span>Nieuwe fles</span>
+          <Camera size={22} aria-hidden />
+        </button>
+      )}
+      {/* Vast onderin het paneel, zodat de knop in beeld blijft bij een lange voorraad. */}
+      <div className="kies-voet">
+        {fout && <p className="fout" role="alert">{fout}</p>}
+        <Hoofdknop disabled={gekozen.length === 0 || bezig} onClick={() => void zetKlaar()}>
+          {gekozen.length === 0 ? 'Kies een of meer wijnen' : `Zet ${gekozen.length} ${gekozen.length === 1 ? 'wijn' : 'wijnen'} klaar`}
+        </Hoofdknop>
+      </div>
+    </>
   )
 }
 

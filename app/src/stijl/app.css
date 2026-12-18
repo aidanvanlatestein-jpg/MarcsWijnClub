@@ -967,6 +967,21 @@ main { flex: 1; display: block; }
 .kaart-lijst { display: flex; flex-direction: column; gap: 0; }
 .kaart-knop { width: 100%; text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .kaart-knop:disabled { opacity: 0.5; }
+/* Meerdere wijnen kiezen (roadmap 29, O1): een gekozen kaart met prijs en aantal eronder, en de knop vast onderin. */
+.kies-rij.gekozen { border-bottom: 1px solid var(--line-soft); padding-bottom: 12px; }
+.kies-rij.gekozen .kaart-knop { border-bottom: 0; }
+.kies-rij.gekozen .kaart-knop svg { flex: none; color: var(--gold); }
+.kies-velden { display: flex; gap: 10px; }
+.kies-velden .vak-veld { min-width: 0; }
+.kies-velden .vak-veld input { width: 100%; font-size: 20px; font-weight: 700; }
+.kies-euro { display: flex; align-items: center; gap: 6px; }
+.kies-euro b { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+.kies-voet {
+  position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); z-index: 1;
+  display: flex; flex-direction: column; gap: 10px; background: #0b0b0b;
+  margin: 0 calc(-1 * var(--marge)) calc(-1 * max(24px, env(safe-area-inset-bottom)));
+  padding: 12px var(--marge) max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+}
 .kaart-knop:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .beheer-wijn > div > span.goud { color: var(--gold); }
 .avond-keuze { display: flex; flex-direction: column; gap: 8px; }

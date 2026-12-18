@@ -693,7 +693,8 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
     },
     async zetKlaar(lijstId, kaart, prijs, aantal) {
       const s = winkel.lees()
-      const wijnId = `wijn-${Date.now()}`
+      // Meerdere wijnen na elkaar (roadmap 29, O1) vallen in dezelfde milliseconde: het volgnummer houdt ze uit elkaar.
+      const wijnId = `wijn-${Date.now()}-${s.lijst.wijnen.length}`
       const na = server.zetKlaar(s, { lijstId, kaartId: kaart.kaartId, wijnId, prijs, aantal })
       if (na === s) return { ok: false, fout: { fout: 'ongeldige_wijn', bericht: 'Deze wijn kan niet op die avond. Staat hij er al?' } }
       winkel.schrijf(na)

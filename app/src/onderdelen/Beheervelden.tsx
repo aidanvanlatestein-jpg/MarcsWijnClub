@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 // Velden en blokken van het beheer, gedeeld door Nieuwe fles, De avond, Voorraad, Plannen en Namens een lid.
 
@@ -73,7 +73,7 @@ export function Segmenten<T extends string>({ label, opties, gekozen, onKies, tw
 }
 
 /** Een veld op zwart, zoals bij lijst of veiling: label links, de waarde groot rechts. */
-export function RijVeld({ label, waarde, onWijzig, invoer, voor, plaats, groot = false }: {
+export function RijVeld({ label, waarde, onWijzig, invoer, voor, plaats, groot = false, focus = false, onEnter }: {
   label: string
   waarde: string
   onWijzig: (w: string) => void
@@ -81,13 +81,33 @@ export function RijVeld({ label, waarde, onWijzig, invoer, voor, plaats, groot =
   voor?: string
   plaats?: string
   groot?: boolean
+  /** Zet de cursor hier als het veld verschijnt. Na het paneel zelf, dat eerst de focus neemt (Blad). */
+  focus?: boolean
+  /** Enter in het veld, zoals "klaar" op het toetsenbord van de telefoon. */
+  onEnter?: () => void
 }) {
+  const veld = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!focus) return
+    const straks = window.setTimeout(() => veld.current?.focus(), 0)
+    return () => window.clearTimeout(straks)
+    // Alleen bij het verschijnen: daarna bepaalt Marc waar de cursor staat.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <label className={groot ? 'rij-veld groot' : 'rij-veld'}>
       <span>{label}</span>
       <span className="rij-veld-waarde">
         {voor && <b>{voor}</b>}
-        <input value={waarde} inputMode={invoer} placeholder={plaats} enterKeyHint="done" onChange={(e) => onWijzig(e.target.value)} />
+        <input
+          ref={veld}
+          value={waarde}
+          inputMode={invoer}
+          placeholder={plaats}
+          enterKeyHint="done"
+          onChange={(e) => onWijzig(e.target.value)}
+          onKeyDown={onEnter && ((e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter() } })}
+        />
         <Pencil size={16} aria-hidden />
       </span>
     </label>
