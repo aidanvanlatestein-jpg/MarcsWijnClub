@@ -856,7 +856,7 @@ Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het et
 
 ### Stap B: over deze wijn, opgezocht met bron
 
-**Gebouwd op 17 december 2026, staat uit.** Aidan vroeg erom met een voorbeeld: een uitgebreide tekst over een fles, opgezocht op het web en door een taalmodel geschreven. De feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder Over deze wijn. Het is nog niet met Marc besproken; de knop staat achter de schakelaar `VITE_OVER_WIJN`, die standaard uit staat.
+**Gebouwd op 17 december 2026, staat uit in productie.** Aidan vroeg erom met een voorbeeld: een uitgebreide tekst over een fles, opgezocht op het web en door een taalmodel geschreven. De feiten staan in de [bouwspecificatie](bouwspecificatie.md), hoofdstuk 5, onder Over deze wijn. Het is nog niet met Marc besproken; de knop staat achter de schakelaar `VITE_OVER_WIJN`, die standaard uit staat en sinds 18 december 2026 in test aan.
 
 Wat Marc merkt: op het nakijkscherm van een nieuwe fles tikt hij op Zoek op het web. De app zoekt wat er over de wijn en de maker te vinden is en schrijft er een korte tekst van, in alinea's, met de bronnen eronder. Hij leest haar na, past aan wat niet klopt of haalt haar weg. Wat een lid merkt: onder Marcs eigen tekst staat een blok Over deze wijn, met "Opgezocht op het web" en de links naar de bronnen.
 
@@ -881,7 +881,7 @@ Wat anders liep dan gedacht:
 Nog te doen, in deze volgorde:
 
 1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Past Sonnet niet, dan is een ander model één instelling.
-2. **Met Marc bespreken.** Wil hij dit bij zijn wijnen, en vindt hij smaak van het web naast zijn eigen woorden goed? Daarna kan de schakelaar aan.
+2. **Met Marc bespreken.** Wil hij dit bij zijn wijnen, en vindt hij smaak van het web naast zijn eigen woorden goed? Daarna kan de schakelaar ook in productie aan; in test staat hij sinds 18 december 2026 aan.
 3. **De tekst op een kaart die al in de voorraad staat:** aanpassen, weghalen en opnieuw zoeken vanuit de voorraad. Nu kan het alleen bij een nieuwe fles.
 4. **De veilingfles.** `over` staat nu alleen bij een wijn van de lijst.
 5. **Met stap A:** herkent de app een fles die Marc eerder verkocht, dan komt de tekst van toen mee en hoeft er niet opnieuw gezocht te worden.
