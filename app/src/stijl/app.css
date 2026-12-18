@@ -819,7 +819,9 @@ main { flex: 1; display: block; }
 
 /* Beheer: nakijken */
 .na-kop { display: flex; gap: 16px; align-items: flex-end; padding: 8px var(--marge) 18px; }
-.na-foto { flex: none; }
+.na-foto { flex: none; position: relative; display: block; cursor: pointer; }
+.na-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.na-foto:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
 .na-titel { font-size: 40px; font-weight: 700; line-height: 1; }
 .herkend { margin: 0 12px; padding: 4px 16px 8px; }
 .herkend-kop { display: flex; justify-content: space-between; padding: 10px 0 8px; border-bottom: 1px solid #000; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }

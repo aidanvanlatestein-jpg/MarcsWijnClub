@@ -167,23 +167,59 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
    * dan opnieuw geschreven als JPEG van hoogstens 1600 px (foto.ts): zo verdwijnen locatie en andere gegevens.
    * Alleen die verkleinde foto gaat naar de bron; de server controleert het type nog eens aan de inhoud.
    */
+  const maakKlein = async (bestand: Blob): Promise<Blob | undefined> => {
+    const melding = controleerKeuze(bestand)
+    if (melding) return void setFout(melding)
+    setFout(null)
+    try {
+      return await verklein(bestand)
+    } catch (f) {
+      return void setFout(f instanceof FotoFout ? f.message : KAN_NIET_OPENEN)
+    }
+  }
   const leesFoto = async (bestand: Blob, toon?: string) => {
     if (bezig) return
-    const melding = controleerKeuze(bestand)
-    if (melding) return setFout(melding)
-    setFout(null)
-    let klein: Blob
-    try {
-      klein = await verklein(bestand)
-    } catch (f) {
-      return setFout(f instanceof FotoFout ? f.message : KAN_NIET_OPENEN)
-    }
-    await herken({ adres: toon ?? URL.createObjectURL(klein), foto: klein })
+    const klein = await maakKlein(bestand)
+    if (klein) await herken({ adres: toon ?? URL.createObjectURL(klein), foto: klein })
   }
   const kiesFoto = (e: ChangeEvent<HTMLInputElement>) => {
     const bestand = e.target.files?.[0]
     e.target.value = ''
     if (bestand) void leesFoto(bestand)
+  }
+  /**
+   * Een foto op het nakijkscherm: een eerste foto bij een gelezen bericht, of een betere foto. Let op: ook dit is
+   * een bestand van de gebruiker en het gaat door dezelfde controle en verkleining (maakKlein). Het etiket vult
+   * alleen velden die nog leeg zijn: wat er al staat, uit het bericht of van Marc zelf, blijft staan. Lukt het
+   * lezen niet, dan staat de foto er toch en vult Marc zelf in.
+   */
+  const vulAanMetFoto = async (bestand: Blob) => {
+    if (bezig || !form) return
+    const klein = await maakKlein(bestand)
+    if (!klein) return
+    const adres = URL.createObjectURL(klein)
+    setBezig(true)
+    setLeest(adres)
+    const uit = await bron.leesEtiket(klein)
+    setBezig(false)
+    setLeest(undefined)
+    setFoto(adres)
+    if (!uit.ok) return setFout(uit.fout.bericht)
+    const e = uit.waarde
+    const gelezen: Partial<Formulier> = {
+      producent: e.producent ?? '', naam: e.naam ?? '', jaar: String(e.jaargang ?? ''), streek: e.streek ?? '',
+      kleur: e.kleur ?? '', land: e.land ?? '', volheid: KENMERKEN ? e.volheid ?? '' : '',
+    }
+    const nieuw = (Object.keys(gelezen) as (keyof Formulier)[]).filter((v) => gelezen[v] && !form[v].trim())
+    setForm((f) => (f ? { ...f, ...Object.fromEntries(nieuw.map((v) => [v, gelezen[v]])) } : f))
+    // Wat het model voorstelt, kijkt Marc na, zoals bij een eerste foto.
+    const naKijken: (keyof Formulier)[] = ['jaar', 'kleur', 'land', 'volheid']
+    setTwijfel((t) => new Set([...t, ...nieuw.filter((v) => naKijken.includes(v))]))
+  }
+  const kiesAndereFoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const bestand = e.target.files?.[0]
+    e.target.value = ''
+    if (bestand) void vulAanMetFoto(bestand)
   }
   /**
    * Op een pc: een foto op het sleepvlak slepen. Let op: ook dit is een bestand van buiten. Het gaat door precies
@@ -392,13 +428,18 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       <TerugLink titel="Opnieuw" onTerug={opnieuw} rechts={<span className="stap-teller">Stap 2 van 2</span>} />
       <main className="na-scherm">
         <div className="na-kop">
-          <button type="button" className="na-foto" onClick={opnieuw} aria-label="Maak de foto opnieuw">
-            <Duim foto={foto} breedte={120} hoogte={160} />
-          </button>
+          {/* Een bestandsveld, geen knop: een nieuwe foto vult aan en laat staan wat Marc al nakeek. Zonder capture,
+              zodat de telefoon ook de fotorol aanbiedt. */}
+          <label className="na-foto">
+            <Duim foto={leest ?? foto} breedte={120} hoogte={160} />
+            <input type="file" accept="image/*" aria-label="Maak de foto opnieuw" disabled={bezig} onChange={kiesAndereFoto} />
+          </label>
           <div>
             <p className="label goud" style={{ fontSize: 13 }}>{voorAvond ? `Voor ${voorAvond.wanneer.toLowerCase()}` : 'Voor de voorraad'}</p>
             <h1 className="na-titel">Nieuwe fles</h1>
-            <p className="tekst klein gedempt">{foto ? 'Foto gelukt. Tik op de foto om hem opnieuw te maken.' : 'Nog geen foto. Tik op het vak om er een te maken.'}</p>
+            <p className="tekst klein gedempt" role={leest ? 'status' : undefined}>
+              {leest ? 'Ik lees het etiket…' : foto ? 'Foto gelukt. Tik op de foto om hem opnieuw te maken.' : 'Nog geen foto. Tik op het vak om er een te maken.'}
+            </p>
           </div>
         </div>
         <div className="herkend">
@@ -409,7 +450,8 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
           <Veld label="Producent" waarde={form.producent} onWijzig={zet('producent')} />
           <Veld label="Naam" waarde={form.naam} onWijzig={zet('naam')} />
           <Veld label="Jaar" waarde={form.jaar} onWijzig={zet('jaar')} invoer="numeric" twijfel={twijfel.has('jaar')} />
-          <Veld label="Druif · streek" waarde={[form.druif, form.streek].filter(Boolean).join(' · ')} onWijzig={(w) => { const [d = '', ...r] = w.split('·'); zet('druif')(d.trim()); zet('streek')(r.join('·').trim()) }} />
+          <Veld label="Druif" waarde={form.druif} onWijzig={zet('druif')} />
+          <Veld label="Streek" waarde={form.streek} onWijzig={zet('streek')} />
           <Segmenten label="Kleur" opties={KLEUREN} gekozen={form.kleur} onKies={zet('kleur')} twijfel={twijfel.has('kleur')} />
           <Veld label="Land" waarde={form.land} onWijzig={zet('land')} twijfel={twijfel.has('land')} />
           {KENMERKEN && <Segmenten label="Licht tot vol" opties={VOLHEDEN} gekozen={form.volheid} onKies={zet('volheid')} twijfel={twijfel.has('volheid')} />}

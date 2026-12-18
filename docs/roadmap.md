@@ -1017,9 +1017,9 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 ### Eerst: fouten die verkeerde gegevens geven
 
-- [ ] **B1. Het voorbeeldbericht weg uit het tekstvak.** "Plak tekst" begint nu met het voorbeeldbericht van de Soave (`Beheer.tsx`, `useState(voorbeeldBericht)`). Maakt Marc alleen een foto, dan krijgt de kaart die naam en tekst, en tegen de echte API gaat het voorbeeld naar het model. Het vak begint leeg; het voorbeeld wordt een knop "Gebruik het voorbeeldbericht", zoals de voorbeeldfoto.
-- [ ] **B2. Druif en streek als twee velden.** Nu één veld, gesplitst op `·`, een teken dat niet op het toetsenbord van een telefoon staat. Typt Marc iets bij de streek, dan wordt alles de druif.
-- [ ] **B3. Een foto toevoegen of vervangen zonder opnieuw te beginnen.** Tikken op de foto op het nakijkscherm wist nu alles wat Marc al verbeterde. De nieuwe foto vult alleen velden aan die nog leeg zijn.
+- [x] **B1. Het voorbeeldbericht weg uit het tekstvak.** Opgelost op 17 december 2026: een foto stuurt de voorbeeldtekst niet meer mee; het bericht gaat alleen mee als Marc het zelf liet lezen. Het vak begint in het prototype nog wel met het voorbeeld. Was: "Plak tekst" begint nu met het voorbeeldbericht van de Soave (`Beheer.tsx`, `useState(voorbeeldBericht)`). Maakt Marc alleen een foto, dan krijgt de kaart die naam en tekst, en tegen de echte API gaat het voorbeeld naar het model. Het vak begint leeg; het voorbeeld wordt een knop "Gebruik het voorbeeldbericht", zoals de voorbeeldfoto.
+- [x] **B2. Druif en streek als twee velden.** Opgelost op 18 december 2026. Was: één veld, gesplitst op `·`, een teken dat niet op het toetsenbord van een telefoon staat. Typt Marc iets bij de streek, dan wordt alles de druif.
+- [x] **B3. Een foto toevoegen of vervangen zonder opnieuw te beginnen.** Opgelost op 18 december 2026: het fotovak is een bestandsveld. Was: tikken op de foto op het nakijkscherm wist alles wat Marc al verbeterde. De nieuwe foto vult alleen velden aan die nog leeg zijn.
 - [ ] **B4. Een kaart helemaal wijzigen, en weghalen.** "Wijzig de kaart" kent geen druif, streek, erbij, drinken of foto, en een kaart kan niet weg. Weghalen alleen als de kaart op geen enkele avond staat; anders verbergen. Dit vraagt een aanroep erbij (`DELETE /api/beheer/kaarten/{kaartId}` of een veld `verborgen`), met het schema in `contract/`.
 
 ### Daarna: sneller plannen

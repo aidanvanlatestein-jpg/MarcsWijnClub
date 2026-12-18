@@ -549,17 +549,19 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Paneel, hoofdknop | Lees het bericht | Uitgeschakeld zolang het veld leeg is |
 | Terugknop | Opnieuw | Stap nakijken |
 | Teller rechtsboven | Stap 2 van 3 | Stap nakijken |
-| aria-label van de foto | Maak de foto opnieuw | Stap nakijken |
+| aria-label van de foto | Maak de foto opnieuw | Stap nakijken. Een bestandsveld: de nieuwe foto vult aan en wist niets |
 | Label boven de kop | Voor `<weekdag>` | Stap nakijken en stap klaar |
 | Toelichting | Foto gelukt. Tik op de foto om hem opnieuw te maken. | Stap nakijken, er is een foto |
 | Toelichting | Nog geen foto. Tik op het vak om er een te maken. | Stap nakijken, er is geen foto |
+| Toelichting | Ik lees het etiket… | Stap nakijken, terwijl de app een foto van het fotovak leest |
 | Kop van het blok, links | Herkend | Stap nakijken |
 | Kop van het blok, rechts | Etiket + WhatsApp | Stap nakijken, er is een foto |
 | Kop van het blok, rechts | WhatsApp | Stap nakijken, er is geen foto |
 | Veldlabel | Producent | Stap nakijken. Ook het aria-label van het veld |
 | Veldlabel | Naam | Stap nakijken |
 | Veldlabel | Jaar | Stap nakijken |
-| Veldlabel | Druif · streek | Stap nakijken |
+| Veldlabel | Druif | Stap nakijken |
+| Veldlabel | Streek | Stap nakijken |
 | Veldlabel | Kleur | Stap nakijken. Keuzes: rood, wit, rosé, bubbels, zoet |
 | Veldlabel | Land | Stap nakijken |
 | Veldlabel | Licht tot vol | Stap nakijken, alleen als de schakelaar `KENMERKEN` aan staat. Keuzes: licht, midden, vol |
