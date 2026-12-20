@@ -230,6 +230,20 @@ function Gegevens({ concept: c }: { concept: Concept }) {
         if (!f.halenVan) Object.assign(na, { halenVan: naarInvoer(plus(begin, 86 * 3_600_000)), halenTot: naarInvoer(plus(begin, 88 * 3_600_000)) })
       }
     }
+    // Een ander begin schuift de rest mee: het einde, brengen en halen houden hun afstand tot het begin. Zo blijft
+    // een avond die de instellingen van de vorige overnam (roadmap 29, O3) kloppen als Marc alleen de dag verzet.
+    if (w.van && f.van) {
+      const oud = vanInvoer(f.van)
+      const nieuw = vanInvoer(w.van)
+      if (oud && nieuw && oud !== nieuw) {
+        const verschil = new Date(nieuw).getTime() - new Date(oud).getTime()
+        const mee = (lokaal: string) => {
+          const utc = lokaal ? vanInvoer(lokaal) : null
+          return utc ? naarInvoer(plus(utc, verschil)) : lokaal
+        }
+        Object.assign(na, { tot: mee(f.tot), brengenVan: mee(f.brengenVan), brengenTot: mee(f.brengenTot), halenVan: mee(f.halenVan), halenTot: mee(f.halenTot) })
+      }
+    }
     setF(na)
     dispatch({
       type: 'wijzigConcept', lijstId: c.lijstId, titel: na.titel, inleiding: na.inleiding,
@@ -238,6 +252,9 @@ function Gegevens({ concept: c }: { concept: Concept }) {
   }
   return (
     <section className="sectie" aria-label="Gegevens">
+      {c.overgenomenVan && (
+        <p className="tekst klein gedempt">Overgenomen van de avond van {dagDatum(c.overgenomenVan).toLowerCase()}. Pas aan wat afwijkt.</p>
+      )}
       <Invoer label="Titel" waarde={f.titel} plaats="Bijvoorbeeld: Lijst van de week" onWijzig={(titel) => wijzig({ titel })} />
       <label className="veld-zwart">
         <span>Inleiding</span>
