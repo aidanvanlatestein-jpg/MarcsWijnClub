@@ -39,11 +39,23 @@ def test_een_avond_plannen_en_aankondigen(gewone_telefoon):
     pagina.goto(pagina.adres + "/#/beheer/plannen")
     pagina.get_by_role("button", name=re.compile("Nieuwe avond", re.I)).click()
     expect(pagina).to_have_url(re.compile(r"#/beheer/plannen/lijst-\d+$"))
+    # De avond begint met de instellingen van de vorige (roadmap 29, O3): titel, tijden, brengen en halen staan er al.
+    expect(pagina.get_by_text(re.compile("Overgenomen van de avond van", re.I))).to_be_visible()
+    expect(pagina.get_by_label("Titel", exact=True)).to_have_value("Lijst van volgende week")
+    expect(pagina.get_by_label("Begin", exact=True)).not_to_have_value("")
+    expect(pagina.get_by_role("button", name="Brengen")).to_have_attribute("aria-pressed", "true")
+    expect(pagina.get_by_role("button", name="Halen")).to_have_attribute("aria-pressed", "true")
+    expect(pagina.get_by_label("Waar", exact=True)).not_to_have_value("")
+    brengen_was = pagina.get_by_label("Brengen vanaf").input_value()
+    assert brengen_was
+    # Marc past aan wat afwijkt. Een ander begin schuift einde, brengen en halen mee.
     pagina.get_by_label("Titel", exact=True).fill("Proefavond")
     pagina.get_by_label("Begin", exact=True).fill(over_dagen(10, 19))
-    expect(pagina.get_by_label("Einde", exact=True)).not_to_have_value("")
-    pagina.get_by_role("button", name="Brengen").click()
-    expect(pagina.get_by_label("Brengen vanaf")).not_to_have_value("")
+    begin = datetime.strptime(over_dagen(10, 19), "%Y-%m-%dT%H:%M")
+    einde = datetime.strptime(pagina.get_by_label("Einde", exact=True).input_value(), "%Y-%m-%dT%H:%M")
+    assert timedelta(0) < einde - begin <= timedelta(hours=12), (begin, einde)
+    brengen = datetime.strptime(pagina.get_by_label("Brengen vanaf").input_value(), "%Y-%m-%dT%H:%M")
+    assert brengen > begin and pagina.get_by_label("Brengen vanaf").input_value() != brengen_was
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
 
     # Stap 2: een wijn uit de voorraad, met prijs en aantal.
