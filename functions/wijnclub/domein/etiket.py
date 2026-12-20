@@ -13,6 +13,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, List, Optional
 
+from .druiven import druif_in
 from .modelantwoord import MAX_NAAM, MAX_PRODUCENT, jaargang, korte_tekst, lees_json
 
 MAX_STREEK = 60
@@ -112,7 +113,11 @@ def lees(
 
 
 def lees_antwoord(antwoord: str) -> Etiket:
-    """Zet het antwoord van het model om. Een veld dat niet klopt, wordt None en komt in `ontbreekt`."""
+    """Zet het antwoord van het model om. Een veld dat niet klopt, wordt None en komt in `ontbreekt`.
+
+    Laat het model de druif leeg terwijl de naam een druif noemt, zoals bij een Chardonnay, dan vult de lijst in
+    domein/druiven.py hem aan.
+    """
     gegevens = lees_json(antwoord)
     uit = Etiket(
         naam=korte_tekst(gegevens.get("naam"), MAX_NAAM),
@@ -123,6 +128,8 @@ def lees_antwoord(antwoord: str) -> Etiket:
         kleur=_kleur(gegevens.get("kleur")),
         land=korte_tekst(gegevens.get("land"), MAX_LAND),
     )
+    if uit.druif is None:
+        uit.druif = druif_in(uit.naam)
     uit.ontbreekt = [veld for veld in VELDEN if getattr(uit, veld) is None]
     return uit
 
