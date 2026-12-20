@@ -164,19 +164,22 @@ def test_een_verkeerd_bestand_op_het_nakijkscherm_geeft_een_melding(telefoon):
 
 
 def test_druif_en_streek_zijn_twee_velden(telefoon):
-    """Roadmap 29, B2: de druif erbij typen laat de streek van het etiket staan, en beide komen op de kaart."""
+    """Roadmap 29, B2: de druif aanpassen laat de streek van het etiket staan, en beide komen op de kaart.
+
+    De druif komt zelf ook van het etiket (het voorbeeldetiket: Garganega); Marc kan hem aanvullen.
+    """
     naar_nieuwe_fles(telefoon)
     telefoon.get_by_label("Maak de foto", exact=True).set_input_files(maak_testfoto(telefoon))
     streek = telefoon.get_by_role("textbox", name="Streek")
     expect(streek).to_have_value("Veneto")
     druif = telefoon.get_by_role("textbox", name="Druif")
-    expect(druif).to_have_value("")
-    druif.fill("Garganega")
+    expect(druif).to_have_value("Garganega")
+    druif.fill("Garganega, Trebbiano")
     expect(streek).to_have_value("Veneto")
     telefoon.get_by_role("button", name=re.compile("Bewaar in de voorraad", re.I)).click()
     telefoon.get_by_role("button", name=re.compile("Voorraad", re.I)).click()
     telefoon.get_by_role("button", name=re.compile("Soave", re.I)).first.click()
-    expect(telefoon.get_by_role("dialog")).to_contain_text(re.compile("Garganega · Veneto", re.I))
+    expect(telefoon.get_by_role("dialog")).to_contain_text(re.compile("Garganega, Trebbiano · Veneto", re.I))
 
 
 def test_een_foto_die_de_browser_niet_opent_geeft_een_melding(telefoon):

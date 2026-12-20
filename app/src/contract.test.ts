@@ -467,7 +467,7 @@ const UPLOAD = {
   url: 'https://wijnclub-test-uploads-123456789012-eu-west-1.s3.eu-west-1.amazonaws.com/',
   velden: { key: `uploads/${UPLOAD_ID}`, 'Content-Type': 'image/jpeg', policy: 'cG9saWN5', 'x-amz-signature': 'abc' },
 }
-const ETIKET = { naam: 'Soave Classico', producent: 'Cantina Voorbeeld', jaargang: 2023, streek: 'Soave', kleur: 'wit', land: 'Italië', ontbreekt: [] }
+const ETIKET = { naam: 'Soave Classico', producent: 'Cantina Voorbeeld', jaargang: 2023, druif: 'Garganega', streek: 'Soave', kleur: 'wit', land: 'Italië', ontbreekt: [] }
 
 describe('het etiket via de voorbeeldbron', () => {
   it('wacht even en geeft het voorbeeldetiket in de vorm van het contract', async () => {

@@ -8,6 +8,7 @@
     "naam": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
     "producent": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
     "jaargang": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "druif": { "type": ["string", "null"], "minLength": 1, "maxLength": 120 },
     "streek": { "type": ["string", "null"], "minLength": 1, "maxLength": 60 },
     "kleur": { "enum": ["rood", "wit", "rosé", "bubbels", "zoet", null] },
     "land": { "type": ["string", "null"], "minLength": 1, "maxLength": 40 },
@@ -17,10 +18,10 @@
     },
     "ontbreekt": {
       "type": "array",
-      "items": { "enum": ["naam", "producent", "jaargang", "streek", "kleur", "land"] },
+      "items": { "enum": ["naam", "producent", "jaargang", "druif", "streek", "kleur", "land"] },
       "uniqueItems": true
     }
   },
-  "required": ["naam", "producent", "jaargang", "streek", "kleur", "land", "ontbreekt"],
+  "required": ["naam", "producent", "jaargang", "druif", "streek", "kleur", "land", "ontbreekt"],
   "additionalProperties": false
 }

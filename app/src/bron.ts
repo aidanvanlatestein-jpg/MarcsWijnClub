@@ -175,12 +175,13 @@ export interface Etiket {
   naam: string | null
   producent: string | null
   jaargang: number | null
+  druif: string | null
   streek: string | null
   kleur: 'rood' | 'wit' | 'rosé' | 'bubbels' | 'zoet' | null
   land: string | null
   /** Onderwerp 16, stap A: alleen de voorbeeldbron, achter de schakelaar KENMERKEN. */
   volheid?: 'licht' | 'midden' | 'vol'
-  ontbreekt: ('naam' | 'producent' | 'jaargang' | 'streek' | 'kleur' | 'land')[]
+  ontbreekt: ('naam' | 'producent' | 'jaargang' | 'druif' | 'streek' | 'kleur' | 'land')[]
 }
 
 /** contract/over-aanvraag.schema.json: de velden waarmee de app op het web zoekt. Prijs, aantal en Marcs tekst gaan niet mee. */
@@ -816,6 +817,7 @@ export function voorbeeldEtiketUitkomst(): Etiket {
     naam: voorbeeldEtiket.naam,
     producent: voorbeeldEtiket.producent,
     jaargang: voorbeeldEtiket.jaargang,
+    druif: voorbeeldEtiket.druif,
     streek: voorbeeldEtiket.streek,
     kleur: voorbeeldEtiket.kleur,
     land: voorbeeldEtiket.land,
