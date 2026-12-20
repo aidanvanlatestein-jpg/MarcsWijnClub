@@ -889,7 +889,7 @@ Wat anders liep dan gedacht:
 
 Nog te doen, in deze volgorde:
 
-1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Past Sonnet niet, dan is een ander model één instelling.
+1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Sinds 20 december 2026 schrijft Haiku 5.5, omdat Sonnet in test te traag was; valt de tekst te eenvoudig uit, dan is schrijven op de achtergrond de weg terug naar Sonnet.
 2. **Met Marc bespreken.** Wil hij dit bij zijn wijnen, en vindt hij smaak van het web naast zijn eigen woorden goed? Daarna kan de schakelaar ook in productie aan; in test staat hij sinds 18 december 2026 aan.
 3. **De tekst op een kaart die al in de voorraad staat:** aanpassen, weghalen en opnieuw zoeken vanuit de voorraad. Nu kan het alleen bij een nieuwe fles.
 4. **De veilingfles.** `over` staat nu alleen bij een wijn van de lijst.

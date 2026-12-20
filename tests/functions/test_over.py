@@ -120,7 +120,7 @@ def test_dubbele_lege_en_vreemde_resultaten_vallen_weg():
     assert [f.titel for f in uit] == ["Domaine Voorbeeld | Onze wijnen", "zonder-titel.example", "met-link.example"]
 
 
-def test_hoogstens_acht_fragmenten_en_een_fragment_wordt_ingekort():
+def test_hoogstens_zes_fragmenten_en_een_fragment_wordt_ingekort():
     ruw = [{"title": "t", "url": "https://voorbeeld.example/{}".format(i), "text": "x" * 5000} for i in range(20)]
     uit = over.lees_resultaten(ruw)
     assert len(uit) == over.MAX_FRAGMENTEN
