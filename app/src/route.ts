@@ -18,10 +18,11 @@ export type Route =
   | { scherm: 'namens' }
 
 /**
- * Beheer: de avond presenteren, de voorraad, een avond plannen, afleveren, de leden, en een nieuwe fles in de voorraad.
+ * Beheer: de avond presenteren, de voorraad, een avond plannen, afleveren, de leden, een nieuwe fles in de voorraad, en de
+ * huisregels voor het voorstel (alleen met de schakelaar VOORSTEL; zonder opent #/beheer/huisregels Plannen).
  * Bij plannen en nieuw kan een avond in het adres staan: #/beheer/plannen/lijst-48, #/beheer/nieuw/lijst-48.
  */
-export const BEHEER_TABS = ['avond', 'nieuw', 'afleveren', 'voorraad', 'plannen', 'leden'] as const
+export const BEHEER_TABS = ['avond', 'nieuw', 'afleveren', 'voorraad', 'plannen', 'leden', 'huisregels'] as const
 export type BeheerTab = (typeof BEHEER_TABS)[number]
 
 export type Ga = (route: Route) => void

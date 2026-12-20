@@ -652,6 +652,42 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `BeheerLive`), `app/src/scher
 | De avond, regel bij een wijn | `<aantal flessen>` terug in de voorraad | Per wijn met een kaart die telt en een rest |
 | De avond, tekstlink | Klopt dit nog? | Opent de kaart, met Tel opnieuw. Voor schermlezers: Klopt dit nog? `<korte naam>` |
 
+## Beheer: het voorstel
+
+Bron: `app/src/schermen/Plannen.tsx` (`VraagVoorstel`, `Wijnen`), `app/src/schermen/Huisregels.tsx`, `app/src/schermen/Voorraad.tsx` (`KaartPaneel`) en `app/src/voorstel.ts` (`REDEN_TEKST`, `tekortTekst`). Toegevoegd op 20 december 2026, roadmap onderwerp 30, stap B. Alles hier staat alleen op het scherm als de schakelaar `VOORSTEL` aan staat (`VITE_VOORSTEL=aan`, en ook `VITE_VOORRAAD_TELT=aan`); zonder schakelaar zijn de schermen zoals hierboven. Design-v4 tekent dit niet; de indeling volgt de onderdelen die er al zijn.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Plannen, blokkop | Voorstel van de app | Onder In voorbereiding. Naast de kop UIT als de huisregels uit staan |
+| Plannen, toelichting | De app kiest wijnen uit de voorraad volgens je huisregels: `<aantal>` wijnen op `<weekdag>` om `<begintijd>`. Jij kijkt het na en kondigt aan. | |
+| Plannen, knop | Stel een avond voor | Maakt een concept en opent het |
+| Plannen, tekstlink | Huisregels → | |
+| Plannen, melding | Het voorstel staat uit. Zet het aan in de huisregels. | Na Stel een avond voor, als de huisregels uit staan |
+| Plannen, melding bij te weinig | Er liggen maar `<aantal in woorden>` wijnen klaar die mee kunnen. Je wilde er `<aantal in woorden>`. | Na Stel een avond voor, onder het minimum. Bij één: Er ligt maar één wijn klaar die mee kan. Bij geen: Er ligt geen wijn klaar die mee kan. |
+| Plannen, melding bij te weinig | Er mist `<aantal> <kleur>`, `<aantal> <kleur>` en `<aantal> <kleur>`. | Per kleur die niet vol kwam, zoals: Er mist één wit en twee rood. |
+| Plannen, melding bij te weinig | Dat is te weinig voor een voorstel. Vul de voorraad aan, of plan de avond zelf. | Onder het minimum: er komt geen concept |
+| Plannen, tekstlink | Naar de voorraad → | Bij een tekort |
+| Concept, stap Wijnen, label | Voorstel van de app | Boven de wijnen, zolang het concept precies het voorstel is. Weg zodra Marc een wijn weghaalt of toevoegt |
+| Concept, stap Wijnen, regel bij een wijn | Jij wilde deze erop | Reden `voorkeur` |
+| Concept, stap Wijnen, regel bij een wijn | Was vorige keer op, nu weer aangevuld | Reden `restant`: de wijn raakte op de vorige avond uitverkocht |
+| Concept, stap Wijnen, regel bij een wijn | Ligt er het langst | Reden `ligt_het_langst` |
+| Concept, stap Wijnen, regel bij een wijn | Vult de mix aan | Reden `vult_de_mix`: gekozen om de kleur vol te krijgen of de prijzen te spreiden |
+| Concept, stap Wijnen | De eerste twee meldingen bij te weinig, met Naar de voorraad → | Een korter voorstel, met minstens het minimum |
+| Kaart, vinkje | Deze wil ik erop | Paneel Uit de voorraad. Gaat vanzelf uit als de kaart op een avond is aangekondigd |
+| Huisregels, titel | Huisregels | Vanuit Plannen, en op een breed scherm in het zijmenu |
+| Huisregels, toelichting | Zo wil je een avond. De app stelt er een voor uit de voorraad; jij kijkt hem na en kondigt aan. | |
+| Huisregels, vinkje | Stel avonden voor | Met eronder: Uit: de app stelt niets voor. Je plant zelf, zoals altijd. |
+| Huisregels, blokkop | De vaste avond | Velden: Dag (maandag tot en met zondag), Begint om, Duur in minuten, Titel, Brengen of halen, Waar |
+| Huisregels, toelichting | Brengen twee dagen na de avond, halen vier dagen erna. Je past het aan in het voorstel. | |
+| Huisregels, blokkop | De wijnen | Velden: Hoeveel wijnen, Geen voorstel onder, bubbels, wit, rosé, rood, zoet, Minstens flessen per wijn, Prijsgrens in euro, Dagen vooraf |
+| Huisregels, toelichting | Minstens één wijn onder de prijsgrens en één erboven, als de voorraad dat toelaat. | |
+| Huisregels, toelichting | Later maakt de app het voorstel vanzelf, zoveel dagen voor de avond. Nu nog met de knop op Plannen. | Onder Dagen vooraf |
+| Huisregels, foutmelding | De kleuren tellen op tot `<som>`, maar je wilt `<aantal>` wijnen. | De mix telt niet op tot het aantal wijnen |
+| Huisregels, foutmelding | Kies brengen, halen of allebei. | |
+| Huisregels, foutmelding | Een veld klopt nog niet. Kijk de getallen en de titel na. | Een ander veld buiten de grenzen van `huisregels.ts` |
+| Huisregels, bevestiging | Bewaard. | Na Bewaar |
+| Huisregels, hoofdknop | Bewaar | |
+
 ## Beheer: afleveren
 
 Bron: `app/src/schermen/Beheer.tsx` (`Afleveren`, `AfleverRij`). Route: `#/beheer/afleveren`; het oude adres `#/beheer/bestellingen` werkt ook.

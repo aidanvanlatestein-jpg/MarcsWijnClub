@@ -1,4 +1,5 @@
 import { adres, type BeheerTab, type Ga } from '../route'
+import { VOORSTEL } from '../schakelaars'
 import { Woordmerk } from './Kop'
 
 /** De vaste ingangen van het beheer. Nieuwe fles zit onder Voorraad, Namens een lid onder Afleveren. */
@@ -9,6 +10,8 @@ const INGANGEN: { tab: BeheerTab; woord: string; alleenBreed?: boolean }[] = [
   { tab: 'afleveren', woord: 'Afleveren' },
   // Op de telefoon past een vijfde ingang niet in de rij; daar opent Leden vanuit Afleveren.
   { tab: 'leden', woord: 'Leden', alleenBreed: true },
+  // Het voorstel (onderwerp 30, stap B): op de telefoon opent Huisregels vanuit Plannen.
+  ...(VOORSTEL ? [{ tab: 'huisregels' as const, woord: 'Huisregels', alleenBreed: true }] : []),
 ]
 
 /**

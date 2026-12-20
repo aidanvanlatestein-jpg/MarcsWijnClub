@@ -14,9 +14,11 @@ import {
   betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen,
   type Adres, type Reden,
 } from './regels'
+import { leveringVoor, VOORBEELD_HUISREGELS, volgendeAvond, type Huisregels } from './huisregels'
 import { VOORRAAD_TELT } from './schakelaars'
 import { voorbeeldBiedingen, voorbeeldLeden, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
 import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij } from './voorraad'
+import { stelVoor as kiesWijnen, type Tekort, type VoorstelReden } from './voorstel'
 
 /** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
 export const LID = voorbeeldLid.lidId
@@ -47,6 +49,22 @@ export interface LijstStaat extends Lijst {
    * die telt. Alleen in de voorbeeldserver; in AWS staat dit later als terugOp op de wijn.
    */
   terugInVoorraad?: Terug[]
+  /** Het voorstel van de app waar deze avond mee begon (onderwerp 30, stap B), overgenomen van het concept. */
+  voorstel?: AvondVoorstel
+  /** Hoeveel kaarten bij het aankondigen anders waren dan het voorstel. Alleen bij een avond met een voorstel. */
+  gewisseld?: number
+}
+
+/**
+ * Het voorstel op een avond (onderwerp 30, stap B): wanneer de app het maakte, welke kaarten ze koos en waarom. Blijft
+ * staan als Marc wisselt, zodat kondigAan kan tellen hoeveel hij wisselde.
+ */
+export interface AvondVoorstel {
+  gemaaktOp: string
+  kaartIds: string[]
+  redenen: Record<string, VoorstelReden>
+  /** Een korter voorstel: wat er ontbrak. */
+  tekort?: Tekort
 }
 
 /** Flessen van een wijn die na het sluiten terug in de voorraad gingen. */
@@ -92,6 +110,8 @@ export interface Concept {
   /** Hoogstens één veiling per avond. */
   veiling?: BiedingStaat
   aangemaakt: string
+  /** Gemaakt met Stel een avond voor (onderwerp 30, stap B). */
+  voorstel?: AvondVoorstel
 }
 
 /** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
@@ -111,6 +131,11 @@ export interface ServerStaat {
   herinnering: boolean
   /** De tabel leden: wie Marc uitnodigde, met het profiel. Verzonnen leden (voorbeeld.ts). */
   leden: LidStaat[]
+  /**
+   * De huisregels voor het voorstel (onderwerp 30, stap B). Ontbreekt in een staat van voor stap B; dan gelden de
+   * huisregels van het voorbeeld (huisregelsVan).
+   */
+  huisregels?: Huisregels
 }
 
 /** Een rij in de tabel leden (bouwspecificatie, hoofdstuk 2). */
@@ -131,7 +156,7 @@ export interface LidStaat {
   beheer?: boolean
 }
 
-export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering', 'leden'] as const
+export const SERVER_VELDEN = ['lijst', 'voorraad', 'concepten', 'biedingen', 'bestellingen', 'feed', 'volgendeBon', 'volgendId', 'herinnering', 'leden', 'huisregels'] as const
 
 /** De foutcodes die de voorbeeldserver geeft; contract.test.ts toetst dat ze in contract/fout.schema.json staan. */
 export const FOUTCODES = [
@@ -324,6 +349,7 @@ export function beginServer(): ServerStaat {
     volgendId: 1,
     herinnering: false,
     leden: voorbeeldLedenStaat(nu),
+    huisregels: VOORBEELD_HUISREGELS,
   }
 }
 
@@ -1055,10 +1081,17 @@ export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: stri
   const lijst: LijstStaat = {
     lijstId: c.lijstId, titel: c.titel.trim(), inleiding: c.inleiding, openVan: begin, openTot: c.openTot!, levering: c.levering,
     wijnen: herletter(c.wijnen), status: 'open', fase: 'aangekondigd', begin, veilingBegin: plus(begin, VEILING_NA_BEGIN), aankondigingOp: nu,
+    ...(c.voorstel && { voorstel: c.voorstel, gewisseld: gewisseld(c.voorstel, c.wijnen) }),
   }
+  // "Deze wil ik erop" gaat uit voor elke kaart die nu op een avond staat.
+  const erop = new Set(c.wijnen.map((w) => w.kaartId))
+  const voorraad = s.voorraad.some((k) => k.voorkeur && erop.has(k.kaartId))
+    ? s.voorraad.map((k) => (k.voorkeur && erop.has(k.kaartId) ? zonderVoorkeur(k) : k))
+    : s.voorraad
   return {
     ...s,
     lijst,
+    voorraad,
     concepten: s.concepten.filter((x) => x.lijstId !== lijstId),
     biedingen: c.veiling ? [...s.biedingen, { ...c.veiling, lijstId }] : s.biedingen,
     feed: [],
@@ -1066,6 +1099,85 @@ export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: stri
   }
 }
 
+
+// ---- Het voorstel (onderwerp 30, stap B; regels in voorstel.ts en huisregels.ts) ----
+// De app stelt een avond voor uit de voorraad; Marc kijkt hem na, wisselt wat hij wil en kondigt aan zoals altijd.
+
+/** De huisregels van de club; een staat van voor stap B heeft ze nog niet, dan gelden die van het voorbeeld. */
+export function huisregelsVan(s: ServerStaat): Huisregels {
+  return s.huisregels ?? VOORBEELD_HUISREGELS
+}
+
+/** PUT /api/beheer/huisregels (deel 2). De huisregels zijn al gecontroleerd met controleerHuisregels. */
+export function zetHuisregels<S extends ServerStaat>(s: S, huisregels: Huisregels): S {
+  return { ...s, huisregels }
+}
+
+/** Zet "Deze wil ik erop" aan of uit op een kaart. */
+export function zetVoorkeur<S extends ServerStaat>(s: S, kaartId: string, aan: boolean): S {
+  const k = zoekKaart(s, kaartId)
+  if (!k || Boolean(k.voorkeur) === aan) return s
+  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? (aan ? { ...x, voorkeur: true } : zonderVoorkeur(x)) : x)) }
+}
+
+function zonderVoorkeur(k: Wijnkaart): Wijnkaart {
+  const { voorkeur: _, ...rest } = k
+  return rest
+}
+
+/**
+ * Hoeveel kaarten anders zijn dan het voorstel: het grootste van wat eruit ging en wat erbij kwam. Eén wijn wisselen
+ * is 1, net als één wijn weghalen of één wijn toevoegen.
+ */
+export function gewisseld(voorstel: AvondVoorstel, wijnen: Wijn[]): number {
+  const nu = new Set(wijnen.map((w) => w.kaartId).filter((k): k is string => Boolean(k)))
+  const toen = new Set(voorstel.kaartIds)
+  const weg = [...toen].filter((k) => !nu.has(k)).length
+  const erbij = [...nu].filter((k) => !toen.has(k)).length
+  return Math.max(weg, erbij)
+}
+
+/** Is het concept nog precies het voorstel? Dan toont Plannen "Voorstel van de app". */
+export function nogHetVoorstel(c: Concept): boolean {
+  return Boolean(c.voorstel) && gewisseld(c.voorstel!, c.wijnen) === 0
+}
+
+/** De uitkomst van stelVoor: het nieuwe concept, of waarom er geen is. */
+export type VoorstelUitvoer<S extends ServerStaat> =
+  | { staat: S; lijstId: string; tekort: Tekort | null; uit?: undefined }
+  /** Geen concept: de huisregels staan uit (`uit`), of er is te weinig voor een voorstel (`tekort`). */
+  | { staat: S; lijstId?: undefined; tekort: Tekort | null; uit: boolean }
+
+/**
+ * Stel een avond voor (POST /api/beheer/voorstel in deel 2): een nieuw concept met de huisregels, de eerstvolgende
+ * vaste avond na nu (en na de avond die loopt), en de wijnen die voorstel.ts kiest, klaargezet met zetKlaar zodat de
+ * kaarten aftellen. De vorige avond is de avond die leden het laatst zagen. Het concept onthoudt het voorstel.
+ */
+export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string }): VoorstelUitvoer<S> {
+  const regels = huisregelsVan(s)
+  if (!regels.aan) return { staat: s, tekort: null, uit: true }
+  if (zoekConcept(s, a.lijstId) || s.lijst.lijstId === a.lijstId) return { staat: s, tekort: null, uit: false }
+  const vorige = { wijnen: s.lijst.wijnen.map((w) => ({ kaartId: w.kaartId, voorraad: w.voorraad })) }
+  const keuze = kiesWijnen(s.voorraad, regels, vorige, a.nu)
+  if (keuze.wijnen.length === 0) return { staat: s, tekort: keuze.tekort, uit: false }
+
+  const na = avondLoopt(s) && s.lijst.begin > a.nu ? s.lijst.begin : a.nu
+  const openVan = volgendeAvond(regels, na)
+  let staat = nieuwConcept(s, { lijstId: a.lijstId, nu: a.nu })
+  staat = wijzigConcept(staat, a.lijstId, {
+    titel: regels.titel, openVan, openTot: plus(openVan, regels.duurMinuten * MINUUT), levering: leveringVoor(regels, openVan),
+  })
+  for (const w of keuze.wijnen) {
+    staat = zetKlaar(staat, { lijstId: a.lijstId, kaartId: w.kaartId, wijnId: `wijn-${a.lijstId}-${w.volgorde}`, prijs: w.prijs, aantal: w.aantal })
+  }
+  const c = zoekConcept(staat, a.lijstId)!
+  const kaartIds = herletter(c.wijnen).map((w) => w.kaartId!).filter(Boolean)
+  const redenen: Record<string, VoorstelReden> = {}
+  for (const w of keuze.wijnen) if (kaartIds.includes(w.kaartId)) redenen[w.kaartId] = w.reden
+  const voorstel: AvondVoorstel = { gemaaktOp: a.nu, kaartIds, redenen, ...(keuze.tekort && { tekort: keuze.tekort }) }
+  staat = metConcept(staat, a.lijstId, (x) => ({ ...x, voorstel }))
+  return { staat, lijstId: a.lijstId, tekort: keuze.tekort }
+}
 
 // ---- Leden: uitnodigen, bijhouden, verwijderen en het profiel (bouwspecificatie, hoofdstuk 5 en 6) ----
 // Dezelfde regels en foutcodes als handlers/leden.py en handlers/profiel.py. Er gaat geen mail weg.

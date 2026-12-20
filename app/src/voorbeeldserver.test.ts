@@ -484,3 +484,98 @@ describe('de voorraad telt mee (onderwerp 30, stap A)', () => {
     expect(server.zoekKaart(server.nieuweKaart(s, { ...kaart, flessen: undefined, prijs: undefined }), 'kaart-soave')).toEqual(kaart)
   })
 })
+
+describe('het voorstel (onderwerp 30, stap B)', () => {
+  const AANGEMAAKT = '2026-11-19T18:00:00Z'
+  const NU = '2026-11-22T18:00:00Z'
+  /** De voorbeeldserver met de telling aan en de huisregels aan. */
+  const klaar = (aan = true): ServerStaat => {
+    const s = beginServer()
+    return server.zetHuisregels({ ...s, voorraad: server.voorbeeldVoorraad(AANGEMAAKT, true) }, { ...server.huisregelsVan(s), aan })
+  }
+  const flessen = (s: ServerStaat, kaartId: string) => server.zoekKaart(s, kaartId)?.flessen
+
+  it('zonder huisregels in de staat gelden die van het voorbeeld, en die staan uit', () => {
+    const { huisregels: _, ...oud } = beginServer()
+    expect(server.huisregelsVan(oud as ServerStaat).aan).toBe(false)
+    const s = { ...klaar(false) }
+    const uit = server.stelVoor(s, { lijstId: 'lijst-v', nu: NU })
+    expect(uit).toEqual({ staat: s, tekort: null, uit: true })
+  })
+
+  it('maakt een concept met de huisregels, de volgende vaste avond en de wijnen, en telt de kaarten af', () => {
+    const uit = server.stelVoor(klaar(), { lijstId: 'lijst-v', nu: NU })
+    expect(uit.lijstId).toBe('lijst-v')
+    expect(uit.tekort).toBeNull()
+    const c = server.zoekConcept(uit.staat, 'lijst-v')!
+    // De avond van nu begint zondag om 19:30; de vaste avond is donderdag 26 november om 19:30 in Nederland.
+    expect(c).toMatchObject({ titel: 'Lijst van de week', openVan: '2026-11-26T18:30:00Z', openTot: '2026-11-26T21:00:00Z' })
+    expect(c.levering.brengen && c.levering.halen).toBeTruthy()
+    expect(server.herletter(c.wijnen).map((w) => [w.letter, w.kaartId, w.prijs, w.voorraad])).toEqual([
+      ['A', 'kaart-albarino', 1450, 18],
+      ['B', 'kaart-cotes-de-provence', 1300, 12],
+      ['C', 'kaart-primitivo', 1100, 12],
+      ['D', 'kaart-montepulciano', 1250, 24],
+      ['E', 'kaart-wijn-g', 1600, 6],
+    ])
+    // De Chianti stond op de avond van nu en raakte niet op: hij komt pas na de rest, om de mix te vullen.
+    expect(c.voorstel).toEqual({
+      gemaaktOp: NU,
+      kaartIds: ['kaart-albarino', 'kaart-cotes-de-provence', 'kaart-primitivo', 'kaart-montepulciano', 'kaart-wijn-g'],
+      redenen: {
+        'kaart-albarino': 'ligt_het_langst', 'kaart-cotes-de-provence': 'ligt_het_langst', 'kaart-primitivo': 'ligt_het_langst',
+        'kaart-montepulciano': 'ligt_het_langst', 'kaart-wijn-g': 'vult_de_mix',
+      },
+    })
+    expect(server.nogHetVoorstel(c)).toBe(true)
+    expect(flessen(uit.staat, 'kaart-montepulciano')).toBe(0)
+    expect(flessen(uit.staat, 'kaart-wijn-g')).toBe(0)
+  })
+
+  it('dezelfde staat geeft hetzelfde voorstel', () => {
+    const s = klaar()
+    expect(server.stelVoor(s, { lijstId: 'lijst-v', nu: NU })).toEqual(server.stelVoor(s, { lijstId: 'lijst-v', nu: NU }))
+  })
+
+  it('bij te weinig geen concept, alleen het tekort; een tweede voorstel vindt niets meer', () => {
+    const eerst = server.stelVoor(klaar(), { lijstId: 'lijst-v', nu: NU }).staat
+    const uit = server.stelVoor(eerst, { lijstId: 'lijst-w', nu: NU })
+    expect(uit.lijstId).toBeUndefined()
+    expect(uit.staat).toBe(eerst)
+    expect(uit.tekort).toEqual({ nodig: 5, gevonden: 1, kleuren: { wit: 1, 'rosé': 1, rood: 2 } })
+  })
+
+  it('Deze wil ik erop gaat voor, en gaat uit bij het aankondigen; gewisseld telt wat Marc veranderde', () => {
+    // De avond van nu dicht, zodat het voorstel aangekondigd kan worden.
+    let s = server.sluitLijst(klaar(), NU).staat
+    s = server.zetVoorkeur(s, 'kaart-wijn-i', true)
+    expect(server.zoekKaart(s, 'kaart-wijn-i')?.voorkeur).toBe(true)
+    s = server.stelVoor(s, { lijstId: 'lijst-v', nu: NU }).staat
+    const c = server.zoekConcept(s, 'lijst-v')!
+    expect(c.voorstel?.redenen['kaart-wijn-i']).toBe('voorkeur')
+    // Marc wisselt de Cándido voor de Verdejo.
+    const candido = c.wijnen.find((w) => w.kaartId === 'kaart-wijn-i')!
+    s = server.haalVanAvond(s, 'lijst-v', candido.wijnId)
+    s = server.zetKlaar(s, { lijstId: 'lijst-v', kaartId: 'kaart-wijn-f', wijnId: 'wijn-verdejo', prijs: 975, aantal: 6 })
+    expect(server.nogHetVoorstel(server.zoekConcept(s, 'lijst-v')!)).toBe(false)
+    s = server.kondigAan(s, 'lijst-v', NU)
+    expect(s.lijst.lijstId).toBe('lijst-v')
+    expect(s.lijst.gewisseld).toBe(1)
+    expect(s.lijst.voorstel?.kaartIds).toContain('kaart-wijn-i')
+    // De Cándido staat niet op de avond: zijn vinkje blijft. Een kaart die wel op de avond staat, verliest het.
+    expect(server.zoekKaart(s, 'kaart-wijn-i')?.voorkeur).toBe(true)
+    let t = server.sluitLijst(klaar(), NU).staat
+    t = server.zetVoorkeur(t, 'kaart-primitivo', true)
+    t = server.kondigAan(server.stelVoor(t, { lijstId: 'lijst-x', nu: NU }).staat, 'lijst-x', NU)
+    expect(t.lijst.gewisseld).toBe(0)
+    expect(server.zoekKaart(t, 'kaart-primitivo')).not.toHaveProperty('voorkeur')
+  })
+
+  it('zonder voorstel blijft aankondigen zoals het was', () => {
+    let s = server.sluitLijst(klaar(), NU).staat
+    s = server.zoekConcept(s, 'lijst-48') ? server.kondigAan(s, 'lijst-48', NU) : s
+    expect(s.lijst.lijstId).toBe('lijst-48')
+    expect(s.lijst).not.toHaveProperty('voorstel')
+    expect(s.lijst).not.toHaveProperty('gewisseld')
+  })
+})

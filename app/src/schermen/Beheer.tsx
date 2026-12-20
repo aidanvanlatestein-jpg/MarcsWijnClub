@@ -18,10 +18,11 @@ import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
 import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
-import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN, VOORRAAD_TELT } from '../schakelaars'
+import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN, VOORRAAD_TELT, VOORSTEL } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Over, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
+import { Huisregels } from './Huisregels'
 import { Leden } from './Leden'
 import { Plannen } from './Plannen'
 import { KaartPaneel, Voorraad } from './Voorraad'
@@ -47,6 +48,7 @@ export function Beheer({ ga, tab, lijstId }: { ga: Ga; tab: BeheerTab; lijstId?:
   if (tab === 'voorraad') return <Voorraad ga={ga} />
   if (tab === 'plannen') return <Plannen ga={ga} lijstId={lijstId} />
   if (tab === 'leden') return <Leden ga={ga} />
+  if (tab === 'huisregels') return VOORSTEL ? <Huisregels ga={ga} /> : <Plannen ga={ga} />
   return <BeheerLive ga={ga} />
 }
 

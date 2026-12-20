@@ -2,14 +2,16 @@
 import { describe, expect, it } from 'vitest'
 import gevallen from '../../tests/gedeeld/regels.json'
 import { geldigOver } from './bron'
+import { controleerHuisregels, type Huisregels } from './huisregels'
 import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij, type Telling } from './voorraad'
+import { drinkvenster, stelVoor, type VoorstelKaart, type VorigeAvond } from './voorstel'
 import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'controleerHuisregels', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'stelVoor', 'totaal', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -89,6 +91,34 @@ describe('gedeelde regels', () => {
     it.each(v.controleerTelling)('telling %#', (geval) => {
       const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { telling: 'uit' in geval ? geval.uit : null }
       expect(controleerTelling(geval.invoer)).toEqual(verwacht)
+    })
+  })
+
+  describe('het voorstel (onderwerp 30, stap B)', () => {
+    const v = gevallen.stelVoor
+
+    it('elke voorstelregel heeft een test', () => {
+      expect(Object.keys(v).sort()).toEqual(['drinkvenster', 'voorstel'])
+    })
+
+    it.each(v.voorstel)('$naam', (geval) => {
+      // Dezelfde invoer geeft hetzelfde voorstel, ook twee keer na elkaar en met de kaarten in een andere volgorde.
+      const kaarten = geval.kaarten as VoorstelKaart[]
+      const regels = geval.huisregels as Huisregels
+      const vorige = geval.vorigeAvond as VorigeAvond | null
+      const eerst = stelVoor(kaarten, regels, vorige, geval.nu)
+      expect(eerst).toEqual(geval.uit)
+      expect(stelVoor(kaarten, regels, vorige, geval.nu)).toEqual(eerst)
+      expect(stelVoor([...kaarten].reverse(), regels, vorige, geval.nu)).toEqual(eerst)
+    })
+
+    it.each(v.drinkvenster)('drinkvenster $drinken', ({ drinken, uit }) => {
+      expect(drinkvenster(drinken)).toEqual(uit)
+    })
+
+    it.each(gevallen.controleerHuisregels)('huisregels %#', (geval) => {
+      const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { huisregels: 'uit' in geval ? geval.uit : null }
+      expect(controleerHuisregels(geval.invoer)).toEqual(verwacht)
     })
   })
 })

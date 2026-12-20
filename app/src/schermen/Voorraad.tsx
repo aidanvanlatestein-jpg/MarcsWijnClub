@@ -1,4 +1,4 @@
-import { Camera, Search } from 'lucide-react'
+import { Camera, Check, Search } from 'lucide-react'
 import { useState } from 'react'
 import { BeheerMenu } from '../onderdelen/BeheerMenu'
 import { Segmenten, Veld } from '../onderdelen/Beheervelden'
@@ -9,7 +9,7 @@ import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop } from '../onderdelen/Kop'
 import { bedrag, dagDatum, euro, naamMetJaar, nuUtc } from '../opmaak'
 import type { Ga } from '../route'
-import { VOORRAAD_TELT } from '../schakelaars'
+import { VOORRAAD_TELT, VOORSTEL } from '../schakelaars'
 import { korteNaam, useStaat, waarStaatKaart, zoekKaart } from '../staat'
 import type { Kleur, Wijnkaart } from '../types'
 import { leesTelInvoer, telRegel, vrij } from '../voorraad'
@@ -193,6 +193,13 @@ export function KaartPaneel({ kaart, ga, onSluit, begin = 'kijk' }: { kaart: Wij
           {kaart.geteldOp && vrij(kaart) !== null && <p className="tekst klein gedempt">Zelf geteld op {dagDatum(kaart.geteldOp).toLowerCase()}.</p>}
           <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => { setGeteld(kaart.flessen !== undefined ? String(kaart.flessen) : ''); setFout(null); setStand('tel') }}>Tel opnieuw</button>
         </div>
+      )}
+      {VOORSTEL && (
+        // Het voorstel (onderwerp 30, stap B) kiest deze kaart eerst. Gaat vanzelf uit als de kaart is aangekondigd.
+        <button type="button" role="checkbox" aria-checked={Boolean(kaart.voorkeur)} className="vinkje-rij" onClick={() => dispatch({ type: 'zetVoorkeur', kaartId: kaart.kaartId, aan: !kaart.voorkeur })}>
+          <span className="vinkje" aria-hidden>{kaart.voorkeur && <Check size={20} strokeWidth={3} />}</span>
+          Deze wil ik erop
+        </button>
       )}
       <div className="veld-zwart">
         <span>Op een avond</span>
