@@ -14,3 +14,10 @@ export const KENMERKEN = import.meta.env.VITE_KENMERKEN === 'aan'
  * schakelaar nodig: een wijn zonder zo'n tekst toont het blok niet.
  */
 export const OVER_WIJN = import.meta.env.VITE_OVER_WIJN === 'aan'
+
+/**
+ * Tekstvoorstellen (onderwerp 1 op de roadmap): op het nakijkscherm van een nieuwe fles geeft Marc steekwoorden en kiest
+ * hij uit drie voorstellen in zijn stijl. Staat uit tot Marc ermee instemt; alleen aan in een build met
+ * VITE_TEKSTVOORSTELLEN=aan. Leden merken er niets van: zij zien alleen de tekst die Marc bewaart.
+ */
+export const TEKSTVOORSTELLEN = import.meta.env.VITE_TEKSTVOORSTELLEN === 'aan'

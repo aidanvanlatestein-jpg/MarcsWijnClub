@@ -10,7 +10,7 @@
 import type { Bestelling as AppBestelling, LeverSoort, Levering, Over, Wijn, Wijnkaart } from './types'
 import { herkenBericht, hoogsteToegestaneBod, VOORWAARDEN_VERSIE, type Adres } from './regels'
 import { ALGEMEEN, maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from './api'
-import { voorbeeldEtiket, voorbeeldOver } from './voorbeeld'
+import { voorbeeldEtiket, voorbeeldOver, voorbeeldVoorstellen } from './voorbeeld'
 import * as server from './voorbeeldserver'
 import {
   iso, LID, magBestellen, redenenVoorConcept, zoekConcept, zoekWijn,
@@ -210,6 +210,69 @@ export function overAanvraag(w: { naam: string; producent?: string; jaargang?: n
   })
 }
 
+/**
+ * contract/teksten-aanvraag.schema.json: Marcs steekwoorden, de velden van de fles en, als Marc Over deze wijn al
+ * liet opzoeken, die tekst. Daaruit haalt het model alleen feiten over de maker. Prijs en aantal gaan niet mee.
+ */
+export interface TekstenAanvraag {
+  notitie: string
+  overTekst?: string
+  naam?: string
+  producent?: string
+  jaargang?: number
+  streek?: string
+  druif?: string
+}
+
+/** contract/teksten.schema.json: een voorstel en de woorden die niet van Marc komen. */
+export interface Tekstvoorstel {
+  tekst: string
+  nieuw: string[]
+}
+
+/** Zo lang mag Marcs notitie zijn, en een voorstel (domein/tekst.py). */
+export const MAX_NOTITIE = 500
+export const MAX_VOORSTEL = 600
+
+/** De aanvraag in de vorm van het contract: zonder lege velden, binnen de grenzen. */
+export function tekstenAanvraag(w: { notitie: string; overTekst?: string; naam?: string; producent?: string; jaargang?: number; streek?: string; druif?: string }): TekstenAanvraag {
+  return zonderLeeg({
+    notitie: w.notitie.trim().slice(0, MAX_NOTITIE),
+    overTekst: tekstOf(w.overTekst, MAX_OVER),
+    naam: tekstOf(w.naam, 120),
+    producent: tekstOf(w.producent, 120),
+    jaargang: w.jaargang && Number.isInteger(w.jaargang) && w.jaargang >= 1900 && w.jaargang <= 2100 ? w.jaargang : undefined,
+    streek: tekstOf(w.streek, 120),
+    druif: tekstOf(w.druif, 120),
+  })
+}
+
+/** Alleen voorstellen in de vorm van het contract, hoogstens drie. Het antwoord komt van een taalmodel. */
+export function geldigeVoorstellen(uit: { voorstellen?: unknown } | undefined | null): Tekstvoorstel[] {
+  if (!uit || !Array.isArray(uit.voorstellen)) return []
+  return uit.voorstellen
+    .filter((v): v is { tekst: string; nieuw: unknown } => !!v && typeof v.tekst === 'string' && v.tekst.trim() !== '' && v.tekst.length <= MAX_VOORSTEL)
+    .map((v) => ({ tekst: v.tekst, nieuw: Array.isArray(v.nieuw) ? v.nieuw.filter((w): w is string => typeof w === 'string' && w !== '') : [] }))
+    .slice(0, 3)
+}
+
+/**
+ * Een voorstel in stukken, om de woorden te markeren die niet van Marc komen. Woorden vergelijkt de app zoals de
+ * server (`woorden` in domein/modelantwoord.py): in kleine letters, in dezelfde Unicode-vorm.
+ */
+export function markeerNieuw(tekst: string, nieuw: string[]): { tekst: string; nieuw: boolean }[] {
+  const set = new Set(nieuw.map((w) => w.normalize('NFC').toLocaleLowerCase('nl')))
+  const stukken: { tekst: string; nieuw: boolean }[] = []
+  for (const deel of tekst.split(/([\p{L}\p{N}_]+)/u)) {
+    if (!deel) continue
+    const isNieuw = set.has(deel.normalize('NFC').toLocaleLowerCase('nl'))
+    const vorige = stukken[stukken.length - 1]
+    if (vorige && vorige.nieuw === isNieuw && !isNieuw) vorige.tekst += deel
+    else stukken.push({ tekst: deel, nieuw: isNieuw })
+  }
+  return stukken
+}
+
 /** Zo lang mag de tekst over een wijn zijn, en zoveel bronnen horen er hoogstens bij (domein/over.py). */
 export const MAX_OVER = 1500
 export const MAX_BRONNEN = 5
@@ -318,6 +381,11 @@ export interface Bron {
    * beheer. Vond de app niets bruikbaars, dan is `tekst` null. Het is een voorstel: Marc leest het na.
    */
   zoekOver(wijn: OverAanvraag): Promise<Uitkomst<OverUitkomst>>
+  /**
+   * POST /api/beheer/teksten: drie tekstvoorstellen in Marcs stijl uit zijn steekwoorden. Alleen voor de groep
+   * beheer. Het zijn voorstellen: Marc kiest er een, past hem aan of schrijft zelf.
+   */
+  stelTekstenVoor(aanvraag: TekstenAanvraag): Promise<Uitkomst<Tekstvoorstel[]>>
   /** GET /api/mijn/profiel: het eigen profiel. Zonder rij in leden: geen_lid. */
   profiel(): Promise<Uitkomst<Profiel>>
   /** PUT /api/mijn/profiel met volwassen en de huidige voorwaardenVersie. Nee verandert niets. */
@@ -619,6 +687,15 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
       await wacht(VOORBEELD_LEESTIJD)
       return { ok: true, waarde: { tekst: voorbeeldOver.tekst, bronnen: voorbeeldOver.bronnen.map((b) => ({ ...b })) } }
     },
+    async stelTekstenVoor(aanvraag) {
+      // Zelfde grens als de handler: zonder steekwoorden geen voorstel. Het model schrijft niet echt; de teksten zijn
+      // voorbeelden. Met een tekst over de wijn krijgt het tweede voorstel er de voorbeeldalinea over de maker bij.
+      if (!aanvraag.notitie?.trim() || aanvraag.notitie.length > MAX_NOTITIE || (aanvraag.overTekst !== undefined && (!aanvraag.overTekst.trim() || aanvraag.overTekst.length > MAX_OVER))) {
+        return { ok: false, fout: { fout: 'ongeldige_notitie', bericht: 'De invoer klopt niet.' } }
+      }
+      await wacht(VOORBEELD_LEESTIJD)
+      return { ok: true, waarde: voorbeeldVoorstellen(!!aanvraag.overTekst) }
+    },
     async profiel() {
       return uitkomst(server.profiel(winkel.lees(), { lidId: LID, nu: klok() }), naarProfiel)
     },
@@ -782,6 +859,7 @@ export function nietGekoppeldeBron(): Bron {
     herken: nee,
     leesEtiket: nee,
     zoekOver: nee,
+    stelTekstenVoor: nee,
     profiel: nee,
     bevestigVolwassen: nee,
     leden: nee,
@@ -973,6 +1051,11 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
       // Het antwoord is een voorstel van buiten: alleen een tekst met bronnen met een veilig adres komt op het scherm.
       return { ok: true, waarde: geldigOver(uit.waarde) ?? { tekst: null, bronnen: [] } }
     },
+    async stelTekstenVoor(aanvraag) {
+      const uit = await vraag<{ voorstellen: Tekstvoorstel[] }>('/beheer/teksten', { method: 'POST', inhoud: tekstenAanvraag(aanvraag) })
+      if (!uit.ok) return uit
+      return { ok: true, waarde: geldigeVoorstellen(uit.waarde) }
+    },
     profiel: () => vraag<Profiel>('/mijn/profiel'),
     bevestigVolwassen: (ja) =>
       vraag<Profiel>('/mijn/profiel', { method: 'PUT', inhoud: ja ? { volwassen: true, voorwaardenVersie: VOORWAARDEN_VERSIE } : { volwassen: false } }),
@@ -1022,6 +1105,7 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     herken: async (bericht) => (await gekozen).herken(bericht),
     leesEtiket: async (foto) => (await gekozen).leesEtiket(foto),
     zoekOver: async (wijn) => (await gekozen).zoekOver(wijn),
+    stelTekstenVoor: async (aanvraag) => (await gekozen).stelTekstenVoor(aanvraag),
     profiel: async () => (await gekozen).profiel(),
     bevestigVolwassen: async (ja) => (await gekozen).bevestigVolwassen(ja),
     leden: async () => (await gekozen).leden(),

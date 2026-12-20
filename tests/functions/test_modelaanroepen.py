@@ -80,6 +80,15 @@ def test_teksten_geeft_voorstellen(teller_, met_model):
     assert len(teller_.gevraagd) == 1
 
 
+def test_teksten_met_over_geeft_de_tekst_mee(teller_, met_model):
+    stand = met_model(tekst_model({"voorstellen": []}))
+    over = "Cantina Voorbeeld begon in 1962."
+    resultaat = teksten.handler(aanvraag(dict(WIJN, notitie=NOTITIE, overTekst=over)), None)
+    assert resultaat["statusCode"] == 200
+    _, vraag = stand.model.gevraagd[0]
+    assert "<over>\n{}\n</over>".format(over) in vraag
+
+
 def test_teksten_zonder_beheer_geeft_geen_toegang(teller_, met_model):
     stand = met_model(tekst_model({"voorstellen": [WIJN_VOORSTEL]}))
     for groepen in (None, "[leden]"):
@@ -117,6 +126,8 @@ def test_teksten_met_een_fout_van_het_model_geeft_503(teller_, monkeypatch, capl
     {"notitie": ""},
     {"notitie": "x" * 501},
     {"notitie": 12},
+    {"notitie": "kers", "overTekst": 12},
+    {"notitie": "kers", "overTekst": "x" * 1501},
     "geen json",
     "[1, 2]",
     "",

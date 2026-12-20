@@ -12,13 +12,13 @@ import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { Bronnen } from '../onderdelen/OverWijn'
 import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
-import { geldigOver, meldingVoor, MAX_OVER, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht } from '../bron'
+import { geldigOver, markeerNieuw, meldingVoor, MAX_NOTITIE, MAX_OVER, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht, type Tekstvoorstel } from '../bron'
 import type { Uitkomst } from '../api'
 import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
 import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
-import { KENMERKEN, OVER_WIJN } from '../schakelaars'
+import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Over, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
@@ -95,6 +95,11 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
   const [over, setOver] = useState<Over | null>(null)
   const [zoekt, setZoekt] = useState(false)
   const [overMelding, setOverMelding] = useState<string | null>(null)
+  /** Tekstvoorstellen: Marcs steekwoorden en wat het model ervan maakte, tot hij er een kiest of zelf schrijft. */
+  const [notitie, setNotitie] = useState('')
+  const [voorstellen, setVoorstellen] = useState<Tekstvoorstel[] | null>(null)
+  const [schrijft, setSchrijft] = useState(false)
+  const [voorstelMelding, setVoorstelMelding] = useState<string | null>(null)
   const [kaart, setKaart] = useState<Wijnkaart | null>(null)
   const [zetten, setZetten] = useState(false)
   const [gezet, setGezet] = useState<string | null>(null)
@@ -279,10 +284,34 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
     if (uit.waarde.tekst === null) return setOverMelding('Niets bruikbaars gevonden over deze wijn. Je kunt zonder verder.')
     setOver(uit.waarde)
   }
+  /**
+   * POST /api/beheer/teksten: drie voorstellen in Marcs stijl uit zijn steekwoorden. Heeft hij Over deze wijn al laten
+   * opzoeken, dan gaat die tekst mee; het model haalt daar alleen feiten over de maker uit. Smaak en gerechten komen
+   * alleen uit de steekwoorden.
+   */
+  const stelVoor = async () => {
+    if (!form || schrijft || !notitie.trim()) return
+    setSchrijft(true)
+    setVoorstelMelding(null)
+    const jaargang = Number(form.jaar)
+    const overTekst = OVER_WIJN && over?.tekst.trim() ? over.tekst : undefined
+    const uit = await bron.stelTekstenVoor({
+      notitie, overTekst, naam: form.naam.trim() || undefined, producent: form.producent.trim() || undefined,
+      jaargang: Number.isInteger(jaargang) && jaargang > 0 ? jaargang : undefined,
+      streek: form.streek.trim() || undefined, druif: form.druif.trim() || undefined,
+    })
+    setSchrijft(false)
+    if (!uit.ok) return setVoorstelMelding(uit.fout.bericht)
+    if (uit.waarde.length === 0) return setVoorstelMelding('Er kwam geen bruikbaar voorstel uit. Pas je steekwoorden aan of schrijf zelf.')
+    setVoorstellen(uit.waarde)
+  }
   const opnieuw = () => {
     setStap('foto')
     setOver(null)
     setOverMelding(null)
+    setNotitie('')
+    setVoorstellen(null)
+    setVoorstelMelding(null)
     setForm(null)
     setFoto(undefined)
     setKaart(null)
@@ -469,6 +498,45 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
           </div>
           <p className="tekst klein gedempt">Prijs en aantal kies je als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.</p>
         </section>
+        {TEKSTVOORSTELLEN && (
+          <section className="sectie tekstvoorstellen" aria-labelledby="voorstellen-kop">
+            <div className="beheer-blok-kop">
+              <h2 id="voorstellen-kop">Laat een tekst voorstellen</h2>
+              <span>Als je wilt</span>
+            </div>
+            <label className="vak-veld">
+              <span>Steekwoorden</span>
+              <textarea value={notitie} maxLength={MAX_NOTITIE} rows={2} placeholder="fris, citrus, bij asperges, nu drinken" onChange={(e) => setNotitie(e.target.value)} />
+            </label>
+            <p className="tekst klein gedempt">
+              {OVER_WIJN && over
+                ? 'De app schrijft drie voorstellen in jouw stijl. Feiten over de maker haalt ze uit Over deze wijn; smaak en gerechten alleen uit je steekwoorden.'
+                : 'De app schrijft drie voorstellen in jouw stijl, alleen uit je steekwoorden en de velden hierboven.'}
+            </p>
+            <button type="button" className="knop-grijs" disabled={schrijft || !notitie.trim()} onClick={() => void stelVoor()}>
+              {schrijft ? 'Ik schrijf voorstellen…' : voorstellen ? 'Stel opnieuw voor' : 'Stel een tekst voor'}
+            </button>
+            {!voorstellen && <p className="uitleg-voorbeeld">Voorbeeld: de app schrijft niet echt en toont voorbeeldteksten.</p>}
+            {voorstellen && (
+              <>
+                <ol className="voorstellen" aria-label="Voorstellen">
+                  {voorstellen.map((v, i) => (
+                    <li key={i} className="voorstel">
+                      <p className="label">Voorstel {i + 1}</p>
+                      <p className="voorstel-tekst">
+                        {markeerNieuw(v.tekst, v.nieuw).map((stuk, j) => (stuk.nieuw ? <mark key={j}>{stuk.tekst}</mark> : <span key={j}>{stuk.tekst}</span>))}
+                      </p>
+                      <button type="button" className="tekstlink" onClick={() => { zet('tekst')(v.tekst); document.getElementById('tekst')?.focus() }}>Gebruik deze</button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="tekst klein gedempt"><mark>Gemarkeerd</mark>: woorden die niet in je steekwoorden staan. Kijk ze na voordat je een voorstel gebruikt; daarna pas je het aan in Jouw tekst.</p>
+              </>
+            )}
+            {schrijft && <p className="sr" role="status">Ik schrijf voorstellen…</p>}
+            {voorstelMelding && <p className="tekst klein" role="status">{voorstelMelding}</p>}
+          </section>
+        )}
         {OVER_WIJN && (
           <section className="sectie over-beheer" aria-labelledby="over-beheer-kop">
             <div className="beheer-blok-kop">
