@@ -70,11 +70,19 @@ def test_een_avond_plannen_en_aankondigen(gewone_telefoon):
     expect(pagina.locator("main")).to_contain_text(re.compile("Montepulciano", re.I))
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
 
-    # Stap 4: aankondigen kan nog niet, want de avond van nu loopt nog.
-    pagina.get_by_role("tab", name="Controle").click()
-    expect(pagina.get_by_text(re.compile("al een avond aangekondigd", re.I))).to_be_visible()
-    expect(pagina.get_by_role("button", name=re.compile("Kondig aan", re.I))).to_be_disabled()
+    # Twee stappen (roadmap 29, O5): de volgorde en de veiling staan bij de wijnen.
+    expect(pagina.get_by_role("tab")).to_have_count(2)
+    expect(pagina.get_by_text("Stap 2 van 2", exact=True)).to_be_visible()
+    expect(pagina.get_by_role("button", name=re.compile("Kies een fles voor de veiling", re.I))).to_be_visible()
+
+    # Aankondigen kan nog niet, want de avond van nu loopt nog: de controle zegt waarom.
+    pagina.get_by_role("button", name=re.compile("Bekijk de controle", re.I)).click()
+    controle = pagina.get_by_role("dialog")
+    expect(controle.get_by_text(re.compile("al een avond aangekondigd", re.I))).to_be_visible()
+    expect(controle.get_by_role("button", name=re.compile("^Kondig aan$", re.I))).to_be_disabled()
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
+    controle.get_by_role("button", name="Terug", exact=True).click()
+    expect(pagina.get_by_role("dialog")).to_have_count(0)
 
     # De avond van nu beginnen en sluiten.
     pagina.goto(pagina.adres + "/#/beheer")
@@ -86,8 +94,14 @@ def test_een_avond_plannen_en_aankondigen(gewone_telefoon):
     # Nu kan het: aankondigen maakt van het concept de avond.
     pagina.goto(pagina.adres + "/#/beheer/plannen")
     pagina.get_by_role("button", name=re.compile("Proefavond", re.I)).click()
-    pagina.get_by_role("tab", name="Controle").click()
-    pagina.get_by_role("button", name=re.compile("Kondig aan", re.I)).click()
+    # Het concept is compleet: Kondig aan staat meteen op het eerste scherm, met de controle als bevestiging.
+    expect(pagina.get_by_role("tab", name="Gegevens")).to_have_attribute("aria-selected", "true")
+    pagina.get_by_role("button", name=re.compile("^Kondig aan$", re.I)).click()
+    controle = pagina.get_by_role("dialog", name=re.compile("Kondig deze avond aan", re.I))
+    expect(controle).to_contain_text(re.compile("Zo zien leden het", re.I))
+    expect(controle).to_contain_text(re.compile("Montepulciano", re.I))
+    expect(controle.get_by_text(re.compile("Nog te doen", re.I))).to_have_count(0)
+    controle.get_by_role("button", name=re.compile("^Kondig aan$", re.I)).click()
     expect(pagina).to_have_url(re.compile(r"#/beheer$"))
     # De melding "De avond is aangekondigd" tikt Marc weg.
     pagina.locator(".push").filter(has_text=re.compile("aangekondigd", re.I)).click()
@@ -205,3 +219,47 @@ def test_enter_bewaart_prijs_en_aantal_van_een_wijn(telefoon):
     aantal.press("Enter")
     expect(telefoon.get_by_role("dialog")).to_have_count(0)
     expect(telefoon.locator("main .beheer-wijn")).to_contain_text("24 flessen")
+
+
+def test_volgorde_wijzigen_en_weggooien_op_twee_stappen(telefoon):
+    """Roadmap 29, O5: de pijlen en Wijzig staan in de lijst van Wijnen, en de controle wijst de weg."""
+    inloggen(telefoon)
+    # Het voorbeeldconcept van volgende week heeft twee wijnen.
+    telefoon.goto(telefoon.adres + "/#/beheer/plannen/lijst-48")
+    telefoon.get_by_role("tab", name="Wijnen").click()
+    letters = telefoon.locator(".volgorde-rij")
+    expect(letters).to_have_count(2)
+    eerste = letters.nth(0).locator("strong").text_content()
+    tweede = letters.nth(1).locator("strong").text_content()
+    expect(letters.nth(0).get_by_role("button", name=re.compile("eerder$"))).to_be_disabled()
+    letters.nth(0).get_by_role("button", name=re.compile("later$")).click()
+    expect(letters.nth(0).locator("strong")).to_have_text(tweede)
+    expect(letters.nth(1).locator("strong")).to_have_text(eerste)
+    expect(letters.nth(0).locator(".volgorde-letter")).to_have_text("A")
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+
+    # De wijn zelf is de knop om prijs en aantal te wijzigen.
+    letters.nth(0).get_by_role("button", name=re.compile("^Wijzig ")).click()
+    paneel = telefoon.get_by_role("dialog")
+    paneel.get_by_label("Prijs per fles").fill("17,25")
+    paneel.get_by_label("Prijs per fles").press("Enter")
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    expect(letters.nth(0)).to_contain_text("17,25")
+
+    # Een titel die ontbreekt: de controle noemt hem en brengt Marc naar Gegevens.
+    telefoon.get_by_role("tab", name="Gegevens").click()
+    telefoon.get_by_label("Titel", exact=True).fill("")
+    telefoon.get_by_role("button", name=re.compile("Verder: wijnen", re.I)).click()
+    telefoon.get_by_role("button", name=re.compile("Bekijk de controle", re.I)).click()
+    controle = telefoon.get_by_role("dialog")
+    expect(controle.get_by_text("Geef de avond een titel.")).to_be_visible()
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    controle.get_by_role("button", name=re.compile("^Gegevens")).click()
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    expect(telefoon.get_by_role("tab", name="Gegevens")).to_have_attribute("aria-selected", "true")
+
+    # Weggooien staat onder Gegevens.
+    telefoon.get_by_role("button", name="Gooi deze avond weg").click()
+    telefoon.get_by_role("dialog").get_by_role("button", name="Gooi weg", exact=True).click()
+    expect(telefoon).to_have_url(re.compile(r"#/beheer/plannen$"))
+    expect(telefoon.get_by_text("Nog niets. Begin een nieuwe avond.")).to_be_visible()
