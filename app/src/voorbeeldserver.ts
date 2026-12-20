@@ -9,16 +9,17 @@
 // De regels die ook in functions/wijnclub/domein staan, komen uit regels.ts, zodat de gedeelde gevallen in
 // tests/gedeeld/regels.json blijven gelden. De vorm naar buiten (het contract) maakt bron.ts.
 import type { Bestelling, Bieding, Fase, FeedItem, Levering, LeverSoort, Lijst, LogItem, Regel, Wijn, Wijnkaart } from './types'
-import { euro, tijd, tijdvak } from './opmaak'
+import { dagDatum, euro, tijd, tijdvak } from './opmaak'
 import {
   betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, verdeel, VOORWAARDEN_VERSIE, waaromNietAankondigen,
   type Adres, type Reden,
 } from './regels'
 import { leveringVoor, VOORBEELD_HUISREGELS, volgendeAvond, type Huisregels } from './huisregels'
-import { VOORRAAD_TELT } from './schakelaars'
+import { VANZELF, VOORRAAD_TELT } from './schakelaars'
 import { voorbeeldBiedingen, voorbeeldLeden, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
 import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij } from './voorraad'
 import { stelVoor as kiesWijnen, type Tekort, type VoorstelReden } from './voorstel'
+import { aankondiging, buitenRust, magVanzelf, momenten, TERUG_NA, terugNaarVraag, VANZELF_TEKST, type NietVanzelf, type TerugReden, type VanzelfAvond, type VanzelfReden } from './vanzelf'
 
 /** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
 export const LID = voorbeeldLid.lidId
@@ -55,6 +56,10 @@ export interface LijstStaat extends Lijst {
   gewisseld?: number
   /** De avond loopt vanzelf (roadmap 30, stap C): de wijnen komen op hun opTafelGepland op tafel. */
   vanzelf?: boolean
+  /** Vanzelf plannen (roadmap 30, stap D): wie een avond met een voorstel aankondigde, Marc of de taak (de klok). */
+  aangekondigdDoor?: 'marc' | 'taak'
+  /** Wanneer Marc het voorstel te zien kreeg, bij een voorstel dat vanzelf aangekondigd zou worden. */
+  meldingOp?: string
 }
 
 /**
@@ -116,6 +121,14 @@ export interface Concept {
   voorstel?: AvondVoorstel
   /** "Zet ze op tijd op tafel" (roadmap 30, stap C). Zonder: Marc zet ze zelf op tafel, zoals altijd. */
   vanzelf?: boolean
+  /** Vanzelf plannen (stap D): wanneer Marc het voorstel te zien kreeg (in AWS: de melding). */
+  meldingOp?: string
+  /** Wanneer de klok dit voorstel aankondigt. Leeg: de app kondigt het niet zelf aan. */
+  kondigAanOp?: string
+  /** Marc hield dit voorstel tegen; het blijft een concept dat hij zelf kan aankondigen. */
+  tegengehouden?: string
+  /** De klok mocht dit voorstel niet aankondigen: wanneer, en waarom. */
+  nietVanzelf?: { op: string; redenen: NietVanzelf[] }
 }
 
 /** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
@@ -743,6 +756,10 @@ function sluit<S extends ServerStaat>(s: S, wijnId: string, nu: string): [S, Mel
  */
 export function tik<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
   let [na, melding] = verloop(s, nu)
+  // Vanzelf plannen (roadmap 30, D): een voorstel waarvan de tijd om is, kondigt de klok aan, als het mag.
+  const [aangekondigd, kondigMelding] = kondigVanzelf(na, nu)
+  na = aangekondigd
+  melding = kondigMelding ?? melding
   // Een avond die vanzelf loopt: de taak op openVan opent hem, de taken tafel zetten de wijnen neer (roadmap 30, C).
   const [vanzelf, beginMelding] = loopVanzelf(na, nu)
   na = vanzelf
@@ -764,6 +781,7 @@ export function tik<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined,
 export function teDoen(s: ServerStaat, nu: string): boolean {
   if (s.bestellingen.some((b) => b.status === 'open' && nu >= b.betaalVoor)) return true
   if (vanzelfTeDoen(s, nu)) return true
+  if (VANZELF && s.concepten.some((c) => c.kondigAanOp && c.kondigAanOp <= nu)) return true
   return s.biedingen.some(
     (b) => b.biedingStatus === 'open' && ((!b.geopend && s.lijst.fase === 'live' && nu >= s.lijst.veilingBegin) || (b.geopend && nu >= b.eindtijd)),
   )
@@ -796,6 +814,10 @@ function loopVanzelf<S extends ServerStaat>(s: S, nu: string): [S, Melding | und
     melding = begonnen.melding
   }
   for (const w of wijnenTeZetten(na, nu)) na = zetOpTafel(na, w.wijnId, w.opTafelGepland!)
+  // Stap D: een wijn van een voorstel kon op zijn tijd niet op tafel omdat er geen flessen waren. Dan gaat de stand
+  // van de huisregels terug naar Vraag mij eerst.
+  const leeg = na.lijst.voorstel && na.lijst.fase === 'live' && na.lijst.wijnen.some((w) => w.opTafelGepland && w.opTafelGepland <= nu && !w.opTafelSinds && w.voorraad <= 0)
+  if (leeg) na = metTerug(na, 'geen_voorraad', nu)
   return [na, melding]
 }
 
@@ -996,7 +1018,11 @@ export function wijzigKaart<S extends ServerStaat>(s: S, kaartId: string, w: Par
   const k = zoekKaart(s, kaartId)
   if (!k || (w.naam !== undefined && !w.naam.trim()) || !tellingKlopt(w)) return s
   const geteld = 'flessen' in w && w.flessen !== k.flessen && nu ? { geteldOp: nu } : {}
-  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? zonderLegeTelling({ ...x, ...w, ...geteld }) : x)) }
+  const na = { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? zonderLegeTelling({ ...x, ...w, ...geteld }) : x)) }
+  // Stap D: telt Marc na een avond een kaart van die avond opnieuw, dan klopte de telling niet. De app vraagt het hem
+  // dan weer eerst.
+  const naAvond = s.lijst.status === 'gesloten' && s.lijst.wijnen.some((x) => x.kaartId === kaartId)
+  return 'geteldOp' in geteld && naAvond ? metTerug(na, 'telling_klopte_niet', nu!) : na
 }
 
 /** POST /api/beheer/lijsten: een nieuwe avond als concept, nog leeg. */
@@ -1176,18 +1202,21 @@ export function wijzigKlaargezet<S extends ServerStaat>(s: S, lijstId: string, w
  * redenenVoorConcept leeg is, dus ook alleen als er geen andere avond aangekondigd of open is. De feed begint
  * opnieuw; bestellingen van eerdere avonden blijven bestaan.
  */
-export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: string): S {
+export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: string, taak?: { aankondiging: string }): S {
   const c = zoekConcept(s, lijstId)
   if (!c || redenenVoorConcept(s, c, nu).length > 0 || tijdenBuitenAvond(c).length > 0) return s
   const begin = c.openVan!
   // Bij vanzelf krijgt elke wijn zijn tijd vast; zonder vanzelf heeft geen wijn een tijd.
   const tijden = geplandeTijden(c)
   const lijst: LijstStaat = {
-    lijstId: c.lijstId, titel: c.titel.trim(), inleiding: c.inleiding, openVan: begin, openTot: c.openTot!, levering: c.levering,
+    // Kondigt de klok aan (stap D), dan is Marcs vaste zin met de namen de inleiding, tenzij hij er zelf een schreef.
+    lijstId: c.lijstId, titel: c.titel.trim(), inleiding: taak && !c.inleiding?.trim() ? taak.aankondiging : c.inleiding, openVan: begin, openTot: c.openTot!, levering: c.levering,
     wijnen: herletter(c.wijnen).map((w) => ({ ...w, opTafelGepland: tijden.get(w.wijnId), zin: w.zin?.trim() || undefined })),
     status: 'open', fase: 'aangekondigd', begin, veilingBegin: plus(begin, VEILING_NA_BEGIN), aankondigingOp: nu,
     ...(c.voorstel && { voorstel: c.voorstel, gewisseld: gewisseld(c.voorstel, c.wijnen) }),
     ...(c.vanzelf ? { vanzelf: true } : {}),
+    ...(c.voorstel && (taak || c.meldingOp) && { aangekondigdDoor: taak ? ('taak' as const) : ('marc' as const) }),
+    ...(c.meldingOp && { meldingOp: c.meldingOp }),
   }
   // "Deze wil ik erop" gaat uit voor elke kaart die nu op een avond staat.
   const erop = new Set(c.wijnen.map((w) => w.kaartId))
@@ -1259,7 +1288,7 @@ export type VoorstelUitvoer<S extends ServerStaat> =
  * vaste avond na nu (en na de avond die loopt), en de wijnen die voorstel.ts kiest, klaargezet met zetKlaar zodat de
  * kaarten aftellen. De vorige avond is de avond die leden het laatst zagen. Het concept onthoudt het voorstel.
  */
-export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string }): VoorstelUitvoer<S> {
+export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string; vanzelf?: boolean }): VoorstelUitvoer<S> {
   const regels = huisregelsVan(s)
   if (!regels.aan) return { staat: s, tekort: null, uit: true }
   if (zoekConcept(s, a.lijstId) || s.lijst.lijstId === a.lijstId) return { staat: s, tekort: null, uit: false }
@@ -1281,8 +1310,87 @@ export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: 
   const redenen: Record<string, VoorstelReden> = {}
   for (const w of keuze.wijnen) if (kaartIds.includes(w.kaartId)) redenen[w.kaartId] = w.reden
   const voorstel: AvondVoorstel = { gemaaktOp: a.nu, kaartIds, redenen, ...(keuze.tekort && { tekort: keuze.tekort }) }
-  staat = metConcept(staat, a.lijstId, (x) => ({ ...x, voorstel }))
+  // Stap D: met "Doe maar" kondigt de klok het voorstel een dag na de melding aan. Een korter voorstel nooit.
+  const doeMaar = (a.vanzelf ?? VANZELF) && regels.stand === 'doe-maar' && !keuze.tekort
+  staat = metConcept(staat, a.lijstId, (x) => ({ ...x, voorstel, ...(doeMaar && momenten(a.nu)) }))
   return { staat, lijstId: a.lijstId, tekort: keuze.tekort }
+}
+
+// ---- Vanzelf plannen (onderwerp 30, stap D; regels in vanzelf.ts) ----
+// Met "Doe maar" kondigt de klok een voorstel zelf aan op kondigAanOp, tenzij Marc het tegenhield. In AWS doet de taak
+// `kondig` dit (deel 2, nog niet gebouwd).
+
+/** De huisregels met de stand terug op Vraag mij eerst. Stond hij daar al, dan verandert er niets. */
+function metTerug<S extends ServerStaat>(s: S, reden: TerugReden, nu: string): S {
+  const regels = huisregelsVan(s)
+  const na = terugNaarVraag(regels, reden, nu)
+  return na === regels ? s : { ...s, huisregels: na }
+}
+
+function zonderKondig(c: Concept): Concept {
+  const { kondigAanOp: _, ...rest } = c
+  return rest
+}
+
+/** Een concept zoals magVanzelf het leest. */
+export function alsVanzelfAvond(c: Concept): VanzelfAvond {
+  return {
+    titel: c.titel, openVan: c.openVan, openTot: c.openTot, levering: c.levering, veilingEindtijd: c.veiling?.eindtijd,
+    wijnen: c.wijnen.map((w) => ({ kaartId: w.kaartId, voorraad: w.voorraad })), voorstel: c.voorstel, tegengehouden: c.tegengehouden,
+  }
+}
+
+/** Waarom de klok dit concept nu niet mag aankondigen; leeg als het mag. */
+export function redenenVoorVanzelf(s: ServerStaat, c: Concept, nu: string, schakelaar = VANZELF): VanzelfReden[] {
+  return magVanzelf(huisregelsVan(s), alsVanzelfAvond(c), s.voorraad, { andereOpen: avondLoopt(s), schakelaar, nu })
+}
+
+/**
+ * De klok (de taak `kondig` in AWS): elk concept waarvan kondigAanOp voorbij is. Mag het, dan kondigt de klok aan
+ * zoals Marc dat doet, met zijn vaste zin en de namen. Mag het niet, dan blijft het concept staan, krijgt Marc de reden,
+ * en gaat de stand terug naar Vraag mij eerst na een tekort of een veranderde kaart. Alleen de rust stelt uit tot 9:00.
+ */
+export function kondigVanzelf<S extends ServerStaat>(s: S, nu: string, schakelaar = VANZELF): [S, Melding | undefined] {
+  let na = s
+  let melding: Melding | undefined
+  const klaar = s.concepten.filter((c) => c.kondigAanOp && c.kondigAanOp <= nu).sort((a, b) => (a.kondigAanOp! < b.kondigAanOp! ? -1 : 1))
+  for (const { lijstId } of klaar) {
+    const c = zoekConcept(na, lijstId)
+    if (!c) continue
+    const redenen = redenenVoorVanzelf(na, c, nu, schakelaar)
+    if (redenen.length === 1 && redenen[0] === 'rust') {
+      na = metConcept(na, lijstId, (x) => ({ ...x, kondigAanOp: buitenRust(nu) }))
+      continue
+    }
+    if (redenen.length === 0) {
+      const namen = herletter(c.wijnen).map((w) => korteNaam(w))
+      const tekst = aankondiging(huisregelsVan(na).aankondiging ?? '', namen)
+      const aan = kondigAan(na, lijstId, nu, { aankondiging: tekst })
+      if (aan !== na) {
+        na = aan
+        melding = { kop: 'Aangekondigd', tekst: `Je avond van ${dagDatum(c.openVan!)} is aangekondigd. Zet het bericht in de groep.` }
+        continue
+      }
+    }
+    // Niet aangekondigd: het concept blijft, zonder tijd, met de redenen.
+    const waarom: NietVanzelf[] = redenen.length ? redenen : ['tijd_buiten_avond']
+    na = metConcept(na, lijstId, (x) => ({ ...zonderKondig(x), nietVanzelf: { op: nu, redenen: waarom } }))
+    const terug = TERUG_NA.find((r) => (waarom as string[]).includes(r))
+    if (terug) na = metTerug(na, terug, nu)
+    melding = { kop: 'Niet aangekondigd', tekst: VANZELF_TEKST[waarom[0]] }
+  }
+  return [na, melding]
+}
+
+/**
+ * Houd tegen (POST /api/beheer/lijsten/{lijstId}/houd-tegen in deel 2): het voorstel wordt niet vanzelf aangekondigd.
+ * Het concept blijft, zodat Marc het kan aanpassen en zelf aankondigen. De stand gaat terug naar Vraag mij eerst.
+ */
+export function houdTegen<S extends ServerStaat>(s: S, lijstId: string, nu: string): S {
+  const c = zoekConcept(s, lijstId)
+  if (!c?.kondigAanOp) return s
+  const na = metConcept(s, lijstId, (x) => ({ ...zonderKondig(x), tegengehouden: nu }))
+  return metTerug(na, 'tegengehouden', nu)
 }
 
 // ---- Leden: uitnodigen, bijhouden, verwijderen en het profiel (bouwspecificatie, hoofdstuk 5 en 6) ----

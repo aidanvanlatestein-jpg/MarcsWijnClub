@@ -728,6 +728,43 @@ Bron: `app/src/schermen/Plannen.tsx` (`VraagVoorstel`, `Wijnen`), `app/src/scher
 | Huisregels, bevestiging | Bewaard. | Na Bewaar |
 | Huisregels, hoofdknop | Bewaar | |
 
+## Beheer: vanzelf plannen
+
+Bron: `app/src/schermen/Huisregels.tsx` (`Aankondigen`), `app/src/schermen/Plannen.tsx` (`Vanzelf`, `Overzicht`) en `app/src/vanzelf.ts` (`VANZELF_TEKST`). Toegevoegd op 20 december 2026, roadmap onderwerp 30, stap D, deel 1. Alleen met de schakelaar `VANZELF` (`VITE_VANZELF=aan`, en ook `VITE_VOORSTEL`, `VITE_VOORRAAD_TELT` en `VITE_AVOND_VANZELF`). Design-v4 tekent dit niet; de indeling volgt de onderdelen die er al zijn. Er staat geen zin van Marc ingevuld: het veld is leeg, en het voorbeeld eronder is gemarkeerd als verzonnen.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Huisregels, blokkop | Aankondigen | Onder De wijnen |
+| Huisregels, keuze | Een voorstel aankondigen: Vraag mij eerst · Doe maar | |
+| Huisregels, toelichting | Je kijkt elk voorstel na en kondigt zelf aan, zoals nu. | Bij Vraag mij eerst |
+| Huisregels, toelichting | Je ziet het voorstel zodra het er is, en een dag later kondigt de app het zelf aan, nooit tussen 21:30 en 9:00; tot dan kun je het tegenhouden op Plannen. | Bij Doe maar |
+| Huisregels, melding | Op `<dag datum>` ging de app terug naar Vraag mij eerst. `<reden>` | Als de app zelf terugging; de redenen staan onderaan deze tabel |
+| Huisregels, veld | Je vaste zin | Leeg tot Marc hem schrijft |
+| Huisregels, toelichting | Zet {wijnen} waar de namen van de wijnen moeten komen. De app schrijft er zelf niets bij. | |
+| Huisregels, voorbeeld | Voorbeeld, verzonnen: “Donderdag op tafel: {wijnen}. Tot dan!” | Zolang er geen zin is |
+| Huisregels, voorbeeld | Zo ziet hij eruit met de wijnen van nu, met daaronder de zin met de namen | Met een zin; de namen van het nieuwste voorstel, anders van de avond van nu |
+| Huisregels, foutmelding | Schrijf eerst je vaste zin. Zonder zin kan Doe maar niet. | Doe maar zonder zin |
+| Huisregels, foutmelding | Met Doe maar komt het voorstel minstens 2 dagen vooraf. | Doe maar met Dagen vooraf 1 |
+| Huisregels, foutmelding | De zin klopt niet: hoogstens 500 tekens, zonder link, en {wijnen} hoogstens één keer. | |
+| Plannen, regel bij een concept | Wordt `<dag datum>` om `<tijd>` aangekondigd | In het overzicht en bovenaan het concept, bij een voorstel dat vanzelf gaat |
+| Concept, toelichting | Zoals het nu staat. Doe je niets, dan kondigt de app hem aan met deze tekst: | Met daaronder de tekst |
+| Concept, knop | Houd tegen | |
+| Concept, melding | Je hield dit voorstel tegen. Pas het aan en kondig zelf aan als je wilt. | Na Houd tegen |
+| Concept, melding | De app kondigde dit voorstel niet aan: | Met de redenen eronder |
+| Pushmelding | Aangekondigd. Je avond van `<dag datum>` is aangekondigd. Zet het bericht in de groep. | De klok kondigde aan |
+| Pushmelding | Niet aangekondigd. `<eerste reden>` | De klok mocht niet aankondigen |
+| Reden `stand_vraag` | Je huisregels staan op Vraag mij eerst. | |
+| Reden `geen_voorstel` | Deze avond begon je zelf; die kondigt de app nooit aan. | |
+| Reden `tegengehouden` | Je hield het voorstel tegen. | |
+| Reden `geen_zin` | Er is geen vaste zin voor de aankondiging. | |
+| Reden `tekort` | Er staan minder wijnen op dan je huisregels vragen. | |
+| Reden `kaart_veranderd` | Een kaart is veranderd sinds het voorstel: opnieuw geteld, zonder prijs, of te weinig flessen. | |
+| Reden `rust` | Het is rust: tussen 21:30 en 9:00 kondigt de app niets aan. | |
+| Reden `telling_klopte_niet` | Je telde een kaart van de vorige avond opnieuw. | Alleen als reden van teruggaan |
+| Reden `geen_voorraad` | Een wijn kon niet op tafel: er waren geen flessen. | Alleen als reden van teruggaan |
+| Reden `tijd_buiten_avond` | Een wijn staat op een tijd buiten de avond. | Aankondigen lukte daarna niet |
+| Redenen van aankondigen | Zoals Wat er nog ontbreekt bij Plannen, in de korte vorm van `VANZELF_TEKST` | |
+
 ## Beheer: afleveren
 
 Bron: `app/src/schermen/Beheer.tsx` (`Afleveren`, `AfleverRij`). Route: `#/beheer/afleveren`; het oude adres `#/beheer/bestellingen` werkt ook.

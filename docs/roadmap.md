@@ -73,7 +73,7 @@ Onderwerp 30 is een idee van Aidan van 20 december 2026: een agent plant de avon
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 | 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
-| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C: gebouwd op 20 december 2026, achter een schakelaar die uit staat tot Marcs besluit "Zonder Marc op de avond". Stap D, en stap C aanzetten voor voorstellen: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
+| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C: gebouwd op 20 december 2026, achter een schakelaar die uit staat tot Marcs besluit "Zonder Marc op de avond". Stap D: deel 1 gebouwd op 20 december 2026, in het prototype achter een schakelaar. Stap D aanzetten, en stap C voor voorstellen: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen, en zei ja tegen een avond die hij niet zag |
 
 ## 1. Van spraak naar tekst
 
@@ -1098,7 +1098,7 @@ Nu plant Marc elke avond zelf: een avond aanmaken, wijnen kiezen, prijs en aanta
 
 ### Wat er eerst moet veranderen
 
-Drie besluiten stonden dit in de weg. Het eerste is op 20 december 2026 genomen; de andere twee vragen nog een ja voordat er iets gebouwd wordt.
+Drie besluiten stonden dit in de weg. De eerste twee zijn op 20 december 2026 genomen; het derde vraagt nog een ja van Marc voordat stap C aan mag.
 
 - **De voorraad telt geen flessen. Besloten op 20 december 2026: dat mag wel.** Aidan koos dat de kaart flessen mag tellen en een prijs mag dragen. Marc moet het nog bevestigen: hij is degene die de telling bijhoudt. Stap A is daarom alleen in het prototype gebouwd, achter een schakelaar die standaard uit staat. `wijnkaarten` was een kaartenbak zonder prijs, aantal of avond; zie hoofdstuk 2 van de [bouwspecificatie](bouwspecificatie.md). Een agent die uit de voorraad kiest, moet weten wat er ligt. De kaart krijgt daarom `flessen` en `prijs`. De tabel wordt uitgebreid, de sleutel blijft.
 - **De app neemt prijs en aantal nooit over. Veranderd op 20 december 2026, met stap A.** De prijs komt wel van Marc: hij vult hem één keer in op de kaart, en klaarzetten (en later de agent) gebruikt dat getal. De agent bedenkt zelf nooit een prijs. De regel in onderwerp 26 is mee veranderd, en O2 van onderwerp 29 vervalt.
@@ -1161,6 +1161,8 @@ Verder:
 
 ### Stap D: vanzelf plannen
 
+**Deel 1 gebouwd op 20 december 2026, in het prototype achter de schakelaar `VITE_VANZELF`, die uit staat.** De regels (`domein/vanzelf.py` en `app/src/vanzelf.ts`), de klok in de voorbeeldserver, Houd tegen en de keuze in de huisregels; de feiten staan in Vanzelf aankondigen in hoofdstuk 3 van de [bouwspecificatie](bouwspecificatie.md). De taak, de aanroepen en de melding (deel 2) wachten op de poort in het bouwplan: Marcs ja, de meting uit stap B en de juridische check. Open keuze 2 hieronder is daarmee niet besloten: het prototype laat zien hoe het werkt, zodat Marc en Aidan kunnen kiezen.
+
 - **Een stand, geen nieuwe functie.** In de huisregels kiest Marc "Vraag mij eerst" (stap B) of "Doe maar". Met "Doe maar" kondigt de agent het voorstel zelf aan, op een vast moment.
 - **Een dag bedenktijd.** Marc krijgt het voorstel een dag vóór de aankondiging als melding, met e-mail als terugval, en met één knop "Houd tegen". Doet hij niets, dan gaat het door.
 - **Geen nieuwe tekst zonder ja.** In deze stand schrijft het model de aankondiging niet. Ze bestaat uit een vaste zin die Marc één keer goedkeurde, met de namen van de wijnen erin. De regel dat Marc elke tekst goedkeurt, blijft zo gelden.
@@ -1202,7 +1204,7 @@ Verder:
 ### Open keuzes voor Aidan
 
 1. ~~Mag de voorraad flessen tellen en een prijs dragen?~~ Besloten op 20 december 2026: ja. Het keert het besluit van 8 december 2026 om. De documenten die de kaartenbak beschrijven, veranderen in de PR die stap A bouwt.
-2. Is stap D het doel, of is één tik per avond genoeg? Stap B geeft het grootste deel van de winst met het kleinste risico.
+2. Is stap D het doel, of is één tik per avond genoeg? Stap B geeft het grootste deel van de winst met het kleinste risico. Deel 1 van stap D staat in het prototype, achter een schakelaar, zodat het te bekijken is; de keuze is nog open.
 3. Kiezen met regels of met het model? Hier staat regels; met het model wordt de keuze verrassender en moeilijker te testen.
 
 ### Vragen voor Marc

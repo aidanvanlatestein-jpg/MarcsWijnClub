@@ -3,6 +3,8 @@
 // `controleerHuisregels`. In het prototype staan de huisregels in de voorbeeldserver (ServerStaat.huisregels); in AWS
 // komen ze als één rij in de tabel instellingen (deel 2, nog niet gebouwd).
 import type { Kleur, Levering } from './types'
+import { DAG, inNederland, utcVanNederland } from './nederland'
+import { controleerVanzelf, type Stand, type TerugGezet } from './vanzelf'
 import { MAX_PRIJS, MAX_VOORRAAD } from './voorraad'
 import { KLEUREN } from './voorstel'
 
@@ -42,7 +44,16 @@ export interface Huisregels {
   prijsgrens: number
   /** Hoeveel dagen voor de avond de geplande taak het voorstel maakt (deel 2). */
   dagenVooraf: number
+  /** Vanzelf plannen (stap D, vanzelf.ts): vraag (standaard) of doe-maar. Optioneel; zonder geldt vraag. */
+  stand?: Stand
+  /** Marcs vaste zin voor de aankondiging, met {wijnen} op de plek van de namen. Optioneel. */
+  aankondiging?: string
+  /** Waarom en wanneer de app terugging naar vraag. Optioneel. */
+  terugGezet?: TerugGezet
 }
+
+/** Optioneel, sinds stap D. */
+const EXTRA_VELDEN = ['stand', 'aankondiging', 'terugGezet'] as const
 
 const VELDEN = [
   'aan', 'weekdag', 'begintijd', 'duurMinuten', 'titel', 'levering', 'aantalWijnen', 'minimumWijnen', 'mix', 'minFlessen', 'prijsgrens', 'dagenVooraf',
@@ -64,7 +75,7 @@ export function controleerHuisregels(inhoud: unknown): { huisregels: Huisregels 
   if (typeof inhoud !== 'object' || inhoud === null || Array.isArray(inhoud)) return fout
   const h = inhoud as Record<string, unknown>
   const sleutels = Object.keys(h)
-  if (sleutels.length !== VELDEN.length || !VELDEN.every((v) => v in h)) return fout
+  if (!VELDEN.every((v) => v in h) || !sleutels.every((k) => (VELDEN as readonly string[]).includes(k) || (EXTRA_VELDEN as readonly string[]).includes(k))) return fout
   if (typeof h.aan !== 'boolean') return fout
   if (!(WEEKDAGEN as readonly unknown[]).includes(h.weekdag)) return fout
   if (typeof h.begintijd !== 'string' || !TIJD.test(h.begintijd)) return fout
@@ -95,12 +106,16 @@ export function controleerHuisregels(inhoud: unknown): { huisregels: Huisregels 
   if (!heel(h.prijsgrens, 1, MAX_PRIJS)) return fout
   if (!heel(h.dagenVooraf, 1, MAX_DAGEN_VOORAF)) return fout
 
+  const extra = controleerVanzelf(h, h.dagenVooraf)
+  if (!extra) return fout
+
   const mix: Huisregels['mix'] = {}
   for (const k of KLEUREN) if (k in ruw) mix[k] = ruw[k] as number
   return {
     huisregels: {
       aan: h.aan, weekdag: h.weekdag as Weekdag, begintijd: h.begintijd, duurMinuten: h.duurMinuten, titel: h.titel.trim(), levering,
       aantalWijnen: aantal, minimumWijnen: h.minimumWijnen, mix, minFlessen: h.minFlessen, prijsgrens: h.prijsgrens, dagenVooraf: h.dagenVooraf,
+      ...extra,
     },
   }
 }
@@ -125,32 +140,9 @@ export const VOORBEELD_HUISREGELS: Huisregels = {
 }
 
 // ---- De tijd van Nederland ----
-// De begintijd is Nederlandse tijd en de avond staat in UTC. De browser rekent om met Europe/Amsterdam, zodat de
-// wissel naar zomer- en wintertijd klopt, waar de browser of de test ook draait.
+// De begintijd is Nederlandse tijd en de avond staat in UTC; de omrekening staat in nederland.ts.
 
-const ZONE = 'Europe/Amsterdam'
-const DAG = 24 * 3_600_000
-
-/** Datum, weekdag en tijd van een UTC-moment in Nederland. */
-function inNederland(utc: Date): { jaar: number; maand: number; dag: number; uur: number; minuut: number } {
-  const delen = new Intl.DateTimeFormat('en-GB', {
-    timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(utc)
-  const deel = (t: string) => Number(delen.find((d) => d.type === t)!.value)
-  return { jaar: deel('year'), maand: deel('month'), dag: deel('day'), uur: deel('hour'), minuut: deel('minute') }
-}
-
-/** Het UTC-moment van een datum en tijd in Nederland. */
-export function utcVanNederland(jaar: number, maand: number, dag: number, uur: number, minuut: number): string {
-  const alsUtc = Date.UTC(jaar, maand - 1, dag, uur, minuut)
-  // Het verschil met UTC op dat moment; twee keer, zodat een moment vlak na de wissel ook klopt.
-  let moment = alsUtc
-  for (let i = 0; i < 2; i++) {
-    const nl = inNederland(new Date(moment))
-    moment = alsUtc - (Date.UTC(nl.jaar, nl.maand - 1, nl.dag, nl.uur, nl.minuut) - moment)
-  }
-  return new Date(moment).toISOString().replace(/\.\d{3}Z$/, 'Z')
-}
+export { utcVanNederland }
 
 /**
  * Het begin van de eerstvolgende vaste avond na `na`, in UTC: de weekdag en begintijd van de huisregels in

@@ -1205,3 +1205,7 @@ main { flex: 1; display: block; }
 /* Het voorstel (onderwerp 30, stap B): waarom de app een wijn koos, en wat er ontbrak. */
 .beheer-wijn > div > span.voorstel-reden { color: var(--gold); }
 .voorstel-tekort { display: flex; flex-direction: column; gap: 4px; }
+/* Vanzelf plannen (onderwerp 30, stap D): wanneer de app aankondigt, met de tekst, en Houd tegen. */
+.vanzelf-blok { display: flex; flex-direction: column; gap: 6px; }
+.vanzelf-blok .tekst:not(.gedempt) { white-space: pre-line; }
+.vanzelf-keuze { display: flex; flex-direction: column; gap: 6px; }

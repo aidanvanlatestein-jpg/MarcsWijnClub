@@ -36,7 +36,7 @@ import { SLEUTEL, type Sessie } from './api'
 export { plus }
 export {
   avondLoopt, bonNummer, eersteWoord, geplandeTijden, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
-  huisregelsVan, nogHetVoorstel, redenenVoorConcept, roepNaam, stelVoor, tijdenBuitenAvond, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
+  huisregelsVan, nogHetVoorstel, redenenVoorConcept, redenenVoorVanzelf, roepNaam, stelVoor, tijdenBuitenAvond, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
 } from './voorbeeldserver'
 export type { AvondVoorstel, BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
 
@@ -149,6 +149,8 @@ export type Actie =
   | { type: 'stelVoor'; lijstId: string; nu: string }
   | { type: 'zetVoorkeur'; kaartId: string; aan: boolean }
   | { type: 'zetHuisregels'; huisregels: Huisregels }
+  // Vanzelf plannen (onderwerp 30, stap D)
+  | { type: 'houdTegen'; lijstId: string; nu: string }
   // Proefacties van de voorbeeldbalk
   | { type: 'anderBiedt'; wijnId: string; nu: string }
   | { type: 'anderKooptOp'; wijnId: string; nu: string }
@@ -525,6 +527,8 @@ function stap(s: Staat, a: Actie): Staat {
       return server.zetVoorkeur(s, a.kaartId, a.aan)
     case 'zetHuisregels':
       return server.zetHuisregels(s, a.huisregels)
+    case 'houdTegen':
+      return server.houdTegen(s, a.lijstId, a.nu)
 
     // ---- Proefacties van de voorbeeldbalk ----
     case 'anderBiedt': {

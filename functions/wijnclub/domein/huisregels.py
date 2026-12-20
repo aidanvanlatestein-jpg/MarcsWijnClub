@@ -6,13 +6,17 @@ voorbeeldserver; in AWS komen ze als één rij in de tabel `instellingen` (deel 
 Dezelfde controle staat in app/src/huisregels.ts, met de gevallen in tests/gedeeld/regels.json onder
 `controleerHuisregels`. Elk veld is verplicht en binnen zijn grenzen, `mix` telt op tot `aantalWijnen`, en alles
 daarbuiten is een ValueError, geen stille correctie. Een onbekend veld is ook een fout.
+
+Sinds stap D (vanzelf plannen) zijn er drie optionele velden: `stand` (`vraag` of `doe-maar`), `aankondiging` (Marcs
+vaste zin) en `terugGezet` (waarom en wanneer de app terugging naar `vraag`). `doe-maar` kan alleen met een zin en met
+`dagenVooraf` van minstens twee. De regels staan in `vanzelf.py`.
 """
 from __future__ import annotations
 
 import re
 from typing import Any, Dict, Mapping
 
-from . import geld
+from . import geld, tijd, vanzelf
 from .avond import MAX_TITEL
 from .voorstel import KLEUREN
 from .wijnen import MAX_PRIJS, MAX_VOORRAAD
@@ -27,6 +31,9 @@ VELDEN = (
     "aan", "weekdag", "begintijd", "duurMinuten", "titel", "levering", "aantalWijnen", "minimumWijnen", "mix",
     "minFlessen", "prijsgrens", "dagenVooraf",
 )
+
+# Optioneel, sinds stap D. Zonder `stand` geldt `vraag`.
+EXTRA_VELDEN = ("stand", "aankondiging", "terugGezet")
 
 _TIJD = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -43,7 +50,7 @@ def controleer_huisregels(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
     """De huisregels, gecontroleerd en met titel en ophaalplek zonder spaties eromheen. Anders een ValueError."""
     if not isinstance(inhoud, Mapping):
         raise ValueError("huisregels moeten een object zijn")
-    if set(inhoud) != set(VELDEN):
+    if not set(VELDEN) <= set(inhoud) <= set(VELDEN) | set(EXTRA_VELDEN):
         raise ValueError("huisregels hebben andere velden")
     if not isinstance(inhoud["aan"], bool):
         raise ValueError("aan klopt niet")
@@ -85,9 +92,39 @@ def controleer_huisregels(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
     if not _heel(inhoud["dagenVooraf"], 1, MAX_DAGEN_VOORAF):
         raise ValueError("dagen vooraf klopt niet")
 
+    extra = _vanzelf_velden(inhoud)
     return {
         **{veld: inhoud[veld] for veld in VELDEN},
+        **extra,
         "titel": inhoud["titel"].strip(),
         "levering": schone_levering,
         "mix": {kleur: mix[kleur] for kleur in KLEUREN if kleur in mix},
     }
+
+
+def _vanzelf_velden(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
+    """De velden van stap D, gecontroleerd. Alleen wat erin stond, komt eruit."""
+    uit: Dict[str, Any] = {}
+    if "stand" in inhoud:
+        if inhoud["stand"] not in vanzelf.STANDEN:
+            raise ValueError("stand klopt niet")
+        uit["stand"] = inhoud["stand"]
+    if "aankondiging" in inhoud:
+        uit["aankondiging"] = vanzelf.controleer_zin(inhoud["aankondiging"])
+    if "terugGezet" in inhoud:
+        terug = inhoud["terugGezet"]
+        if (
+            not isinstance(terug, Mapping)
+            or set(terug) != {"reden", "op"}
+            or terug["reden"] not in vanzelf.TERUG_REDENEN
+            or not isinstance(terug["op"], str)
+        ):
+            raise ValueError("terugGezet klopt niet")
+        tijd.lees(terug["op"])
+        uit["terugGezet"] = {"reden": terug["reden"], "op": terug["op"]}
+    if uit.get("stand") == vanzelf.DOE_MAAR:
+        if "aankondiging" not in uit:
+            raise ValueError("doe maar kan niet zonder zin")
+        if inhoud["dagenVooraf"] < vanzelf.MIN_DAGEN_VOORAF:
+            raise ValueError("doe maar vraagt minstens twee dagen vooraf")
+    return uit

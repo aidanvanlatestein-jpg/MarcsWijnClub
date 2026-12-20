@@ -5,13 +5,14 @@ import { geldigOver } from './bron'
 import { controleerHuisregels, type Huisregels } from './huisregels'
 import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij, type Telling } from './voorraad'
 import { drinkvenster, stelVoor, type VoorstelKaart, type VorigeAvond } from './voorstel'
+import { aankondiging, controleerZin, magVanzelf, momenten, terugNaarVraag, type TerugReden, type VanzelfAvond, type VanzelfHuisregels } from './vanzelf'
 import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, verdeel, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'bronAdres', 'controleerAdres', 'controleerHuisregels', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'stelVoor', 'totaal', 'verdeel', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'controleerHuisregels', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'stelVoor', 'totaal', 'vanzelf', 'verdeel', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -123,6 +124,42 @@ describe('gedeelde regels', () => {
     it.each(gevallen.controleerHuisregels)('huisregels %#', (geval) => {
       const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { huisregels: 'uit' in geval ? geval.uit : null }
       expect(controleerHuisregels(geval.invoer)).toEqual(verwacht)
+    })
+  })
+
+  describe('vanzelf plannen (onderwerp 30, stap D)', () => {
+    const v = gevallen.vanzelf
+
+    it('elke vanzelfregel heeft een test', () => {
+      expect(Object.keys(v).sort()).toEqual(['aankondiging', 'controleerZin', 'magVanzelf', 'momenten', 'terugNaarVraag'])
+    })
+
+    it.each(v.magVanzelf)('$uitleg', (geval) => {
+      const uit = magVanzelf(geval.huisregels as VanzelfHuisregels, geval.avond as VanzelfAvond, geval.kaarten, {
+        andereOpen: geval.andereOpen, schakelaar: geval.schakelaar, nu: geval.nu,
+      })
+      expect(uit).toEqual(geval.redenen)
+    })
+
+    it.each(v.momenten)('$uitleg', ({ gemaaktOp, meldingOp, kondigAanOp }) => {
+      expect(momenten(gemaaktOp)).toEqual({ meldingOp, kondigAanOp })
+    })
+
+    it.each(v.aankondiging)('aankondiging %#', ({ zin, namen, uit }) => {
+      expect(aankondiging(zin, namen)).toBe(uit)
+    })
+
+    it.each(v.controleerZin)('zin %#', (geval) => {
+      expect(controleerZin(geval.invoer)).toBe('fout' in geval && geval.fout ? null : (geval as { uit: string }).uit)
+    })
+
+    const terug = v.terugNaarVraag as { huisregels: { stand?: string }; reden: string; nu: string; uit?: unknown; fout?: boolean }[]
+    it.each(terug.filter((g) => !g.fout))('terug na $reden', (geval) => {
+      expect(terugNaarVraag(geval.huisregels, geval.reden as TerugReden, geval.nu)).toEqual(geval.uit)
+    })
+
+    it.each(terug.filter((g) => g.fout))('geen terug na $reden', (geval) => {
+      expect(() => terugNaarVraag(geval.huisregels, geval.reden as TerugReden, geval.nu)).toThrow()
     })
   })
 })

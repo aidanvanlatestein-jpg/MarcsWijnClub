@@ -12,9 +12,10 @@ import type { Reden } from '../regels'
 import type { Ga } from '../route'
 import { avondLoopt, geplandeTijden, herletter, huisregelsVan, korteNaam, nogHetVoorstel, plus, redenenVoorConcept, stelVoor, tijdenBuitenAvond, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
 import { meldingVoor, MAX_TAFELBERICHT } from '../bron'
-import { AVOND_VANZELF, VOORSTEL } from '../schakelaars'
+import { AVOND_VANZELF, VANZELF, VOORSTEL } from '../schakelaars'
 import type { Levering, Wijn } from '../types'
 import { REDEN_TEKST, tekortTekst, type Tekort } from '../voorstel'
+import { aankondiging, VANZELF_TEKST } from '../vanzelf'
 
 const STAPPEN = ['gegevens', 'wijnen', 'volgorde', 'controleren'] as const
 type PlanStap = (typeof STAPPEN)[number]
@@ -105,6 +106,7 @@ function Overzicht({ ga }: { ga: Ga }) {
                   <strong>{c.titel.trim() || 'Zonder titel'}</strong>
                   <span>{wanneer(c)} · {c.wijnen.length} {c.wijnen.length === 1 ? 'wijn' : 'wijnen'}{c.veiling ? ' · veiling' : ''}</span>
                   <span className={redenen.length ? 'goud' : undefined}>{redenen.length ? `Nog ${redenen.length} ${redenen.length === 1 ? 'punt' : 'punten'}` : avondLoopt(staat) ? 'Compleet. Aankondigen kan na de avond van nu' : 'Klaar om aan te kondigen'}</span>
+                  {VANZELF && c.kondigAanOp && <span className="goud">{wordtAangekondigd(c.kondigAanOp)}</span>}
                 </div>
               </button>
             )
@@ -218,6 +220,7 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
           <p className="label goud">{wanneer(c)}</p>
           <h1 className="groot" style={{ fontSize: 'min(56px, 14vw)' }}>{c.titel.trim() || 'Nieuwe avond'}</h1>
         </div>
+        {VANZELF && <Vanzelf concept={c} />}
         <div className="segmenten" role="tablist" aria-label="Stappen">
           {STAPPEN.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={s === stap} onClick={() => setStap(s)}>{STAP_WOORD[s]}</button>
@@ -240,6 +243,44 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
       </div>
     </>
   )
+}
+
+// ---- Vanzelf plannen (onderwerp 30, stap D) ----
+
+function wordtAangekondigd(op: string): string {
+  return `Wordt ${dagDatum(op).toLowerCase()} om ${tijd(op)} aangekondigd`
+}
+
+/**
+ * Bij een voorstel dat de app vanzelf aankondigt: wanneer, met welke tekst, en de knop Houd tegen. Kondig aan blijft
+ * onderaan, voor wie niet wil wachten. Hield Marc het tegen, of mocht de app het niet, dan staat dat er.
+ */
+function Vanzelf({ concept: c }: { concept: Concept }) {
+  const [staat, dispatch] = useStaat()
+  if (c.kondigAanOp) {
+    const zin = huisregelsVan(staat).aankondiging ?? ''
+    const tekst = c.inleiding?.trim() || aankondiging(zin, herletter(c.wijnen).map((w) => korteNaam(w)))
+    return (
+      <div className="sectie vanzelf-blok" role="status" aria-label="Vanzelf aankondigen">
+        <p className="label goud">{wordtAangekondigd(c.kondigAanOp)}</p>
+        <p className="tekst klein gedempt">Zoals het nu staat. Doe je niets, dan kondigt de app hem aan met deze tekst:</p>
+        <p className="tekst klein">{tekst}</p>
+        <button type="button" className="knop-grijs" onClick={() => dispatch({ type: 'houdTegen', lijstId: c.lijstId, nu: nuUtc() })}><span>Houd tegen</span></button>
+      </div>
+    )
+  }
+  if (c.tegengehouden) {
+    return <p className="tekst klein goud sectie" role="status">Je hield dit voorstel tegen. Pas het aan en kondig zelf aan als je wilt.</p>
+  }
+  if (c.nietVanzelf) {
+    return (
+      <div className="sectie" role="status">
+        <p className="tekst klein goud">De app kondigde dit voorstel niet aan:</p>
+        {c.nietVanzelf.redenen.map((r) => <p key={r} className="tekst klein">{VANZELF_TEKST[r]}</p>)}
+      </div>
+    )
+  }
+  return null
 }
 
 // ---- Stap 1: gegevens ----
