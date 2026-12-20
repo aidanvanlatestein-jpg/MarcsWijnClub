@@ -73,7 +73,7 @@ Onderwerp 30 is een idee van Aidan van 20 december 2026: een agent plant de avon
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 | 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
-| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: Marc wil zijn flessen in de app tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C en D: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
+| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C en D: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
 
 ## 1. Van spraak naar tekst
 
@@ -859,7 +859,7 @@ Op 30 november 2026 afgesplitst van onderwerp 1. In de pilot leest de app het et
 ### Stap A: een fles die Marc al eens verkocht
 
 - Na het lezen van het etiket vergelijkt de app naam, producent en jaargang met de kaarten in Marcs voorraad (`wijnkaarten`, sinds 8 december 2026 in het plan). Is er een kaart, dan opent de app die in plaats van een nieuwe te maken. Dat gebeurt op de gelezen velden: geen beeldvergelijking en geen nieuwe dienst.
-- **Dezelfde fles** (zelfde naam, producent en jaargang): de app meldt wanneer Marc hem eerder verkocht, en hij kan foto, tekst, druif, `spijs`, `drinken`, kleur, land en korte naam overnemen. Prijs, aantal en avond neemt de app nooit over; die zet Marc opnieuw.
+- **Dezelfde fles** (zelfde naam, producent en jaargang): de app meldt wanneer Marc hem eerder verkocht, en hij kan foto, tekst, druif, `spijs`, `drinken`, kleur, land en korte naam overnemen. De avond neemt de app nooit over. Prijs en aantal komen van de kaart, waar Marc ze zelf invulde (onderwerp 30, stap A); nooit van het etiket, het web of een database.
 - **Dezelfde wijn, een andere jaargang:** de tekst en de kenmerken komen als voorstel, de foto niet. Marc kijkt na, want een andere jaargang kan anders smaken.
 - **Twijfel:** geen voorstel. Liever een gemiste dan een verkeerde fles.
 - De regel voor "dezelfde" staat in `domein/`, met tests: hoofdletters, accenten, leestekens en afkortingen als "Ch." voor "Château" tellen niet mee.
@@ -930,7 +930,7 @@ Wat dat betekent:
 - Marc kijkt alles na. Niets komt bij een wijn zonder zijn ja.
 - In Marcs eigen tekst en in de tekstvoorstellen komen smaken en gerechten nooit van het web of uit een database, alleen van Marc. Dat is dezelfde regel als in onderwerp 1.
 - In Over deze wijn (stap B) mag smaak wel, sinds 17 december 2026, op verzoek van Aidan: alleen als een bron haar beschrijft, in de vorm "Volgens de maker …", en met die bron eronder. Gerechten, scores en prijzen komen ook daar nooit van het web.
-- Prijs en aantal komen nooit van het etiket, het web of een database. Een richtprijs is alleen voor Marc.
+- Prijs en aantal komen van de kaart, waar Marc ze zelf invulde (onderwerp 30, stap A, sinds 20 december 2026); nooit van het etiket, het web of een database. Een richtprijs is alleen voor Marc.
 - Tekst op een etiket, een webpagina of uit een database is iets om te lezen en nooit een opdracht.
 - Er gaan geen gegevens van leden naar het model, het web of een database.
 
@@ -1036,7 +1036,7 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 - [x] **O1. Meerdere wijnen in één keer kiezen.** Gebouwd op 18 december 2026, voor de lijst van een concept en van de avond van nu; de veiling blijft één fles. De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
 - [ ] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Titel, begintijd, duur, brengen, halen en "Waar" komen van de laatste avond, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. Een stap verder: "Kopieer deze avond", met de wijnen erbij.
 - [ ] **O5. Van vier stappen naar twee.** De pijlen voor de volgorde en de veiling komen in de lijst van Wijnen. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging.
-- [ ] **O2. De laatste prijs en het laatste aantal als voorstel.** Toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij. **Eerst een ja van Aidan en Marc:** onderwerp 26 zegt dat de app prijs en aantal nooit overneemt. Een voorstel dat Marc ziet en overschrijft is iets anders, maar het raakt die regel. Komt er een ja, dan verandert de regel in onderwerp 26 in dezelfde PR.
+- [x] **O2. De laatste prijs en het laatste aantal als voorstel.** Vervalt op 20 december 2026: de kaart draagt de prijs en het aantal zelf (onderwerp 30, stap A, gebouwd in het prototype achter de schakelaar `VOORRAAD_TELT`). De kiezer vult ze in met "Van de kaart" erbij, en Marc kan ze overschrijven. Was: toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij.
 
 ### Daarna: sneller een fles invoeren
 
@@ -1061,7 +1061,6 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 ### Wat het niet doet
 
-- **Geen flessentelling.** De voorraad blijft een lijst van kaarten; het aantal hoort bij een avond. Hoeveel Marc nog heeft, is onderwerp 5. Op 20 december 2026 koos Aidan dat de kaart later wel flessen en een prijs mag krijgen: dat is stap A van onderwerp 30, niet dit onderwerp.
 - **Geen herkenning van een fles die al een kaart heeft.** Dat is onderwerp 26, stap A. B4 maakt alleen dat een dubbele kaart weg kan.
 - Geen wijzigingen aan Afleveren, Namens een lid, Leden of de veiling: die zijn niet nagelopen.
 
@@ -1101,8 +1100,8 @@ Nu plant Marc elke avond zelf: een avond aanmaken, wijnen kiezen, prijs en aanta
 
 Drie besluiten stonden dit in de weg. Het eerste is op 20 december 2026 genomen; de andere twee vragen nog een ja voordat er iets gebouwd wordt.
 
-- **De voorraad telt geen flessen. Besloten op 20 december 2026: dat mag wel.** Aidan koos dat de kaart flessen mag tellen en een prijs mag dragen. Marc moet het nog bevestigen: hij is degene die de telling bijhoudt. Tot stap A gebouwd is, blijft de voorraad zoals hij was. `wijnkaarten` was een kaartenbak zonder prijs, aantal of avond; zie onderwerp 29, Wat het niet doet, en hoofdstuk 2 van de [bouwspecificatie](bouwspecificatie.md). Een agent die uit de voorraad kiest, moet weten wat er ligt. De kaart krijgt daarom `flessen` en `prijs`. De tabel wordt uitgebreid, de sleutel blijft.
-- **De app neemt prijs en aantal nooit over.** Dat zegt onderwerp 26, en O2 van onderwerp 29 wacht er al op. Hier komt de prijs wel van Marc: hij vult hem één keer in op de kaart, en de agent gebruikt dat getal. De agent bedenkt zelf nooit een prijs. De regel in onderwerp 26 verandert mee in dezelfde PR.
+- **De voorraad telt geen flessen. Besloten op 20 december 2026: dat mag wel.** Aidan koos dat de kaart flessen mag tellen en een prijs mag dragen. Marc moet het nog bevestigen: hij is degene die de telling bijhoudt. Stap A is daarom alleen in het prototype gebouwd, achter een schakelaar die standaard uit staat. `wijnkaarten` was een kaartenbak zonder prijs, aantal of avond; zie hoofdstuk 2 van de [bouwspecificatie](bouwspecificatie.md). Een agent die uit de voorraad kiest, moet weten wat er ligt. De kaart krijgt daarom `flessen` en `prijs`. De tabel wordt uitgebreid, de sleutel blijft.
+- **De app neemt prijs en aantal nooit over. Veranderd op 20 december 2026, met stap A.** De prijs komt wel van Marc: hij vult hem één keer in op de kaart, en klaarzetten (en later de agent) gebruikt dat getal. De agent bedenkt zelf nooit een prijs. De regel in onderwerp 26 is mee veranderd, en O2 van onderwerp 29 vervalt.
 - **Zonder Marc op de avond.** In het plan is dit een open besluit van Marc: een wijn komt alleen op tafel als hij hem neerzet. Een geplande tijd per wijn bestaat niet; er is alleen `volgorde`. Stap C vraagt die tijd en dat besluit.
 
 ### Vier stappen
@@ -1119,6 +1118,8 @@ Elke stap heeft sinds 20 december 2026 een eigen bouwplan: [30A](bouwplannen/30a
 | D. Vanzelf plannen | De agent kondigt zelf aan. Marc krijgt een dag vooraf bericht en kan tot de aankondiging tegenhouden | Niets, tenzij hij wil ingrijpen | 2 dagen |
 
 ### Stap A: de voorraad telt mee
+
+**Gebouwd in het prototype op 20 december 2026, achter de schakelaar `VOORRAAD_TELT` (`VITE_VOORRAAD_TELT=aan`), standaard uit.** Deel 1 van het [bouwplan](bouwplannen/30a-voorraad-telt.md): de regels in `domein/voorraad.py` en `app/src/voorraad.ts`, de voorbeeldserver en de schermen. Deel 2, de velden op `wijnkaarten` en het tellen in AWS, wacht op `wijnkaarten` en `/api/beheer/kaarten`. In productie pas na een ja van Marc. De feiten staan in hoofdstuk 2, 3 en 8 van de [bouwspecificatie](bouwspecificatie.md).
 
 - **Twee velden op de kaart:** `flessen` (een heel getal) en `prijs` (hele centen). Beide mogen leeg blijven; een kaart zonder prijs of zonder flessen kiest de agent nooit.
 - **Het bericht geeft ze al.** De app herkent in Marcs WhatsApp-bericht nu al aantal en prijs. Die komen op het nakijkscherm bij de kaart te staan, en Marc kijkt ze na zoals de rest.

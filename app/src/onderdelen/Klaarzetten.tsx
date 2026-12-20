@@ -2,9 +2,11 @@ import { Camera, Check, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { bedrag, dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, vanInvoer } from '../opmaak'
 import { leesEuro } from '../regels'
-import { avondLoopt, heeftVeiling, korteNaam, plus, useBron, useStaat, waarStaatKaart, zoekConcept, type Staat } from '../staat'
+import { avondLoopt, heeftVeiling, korteNaam, plus, useBron, useStaat, waarStaatKaart, zoekConcept, zoekKaart, type Staat } from '../staat'
 import { meldingVoor } from '../bron'
+import { VOORRAAD_TELT } from '../schakelaars'
 import type { Wijn, Wijnkaart } from '../types'
+import { magKlaarzetten, telRegel, vrij } from '../voorraad'
 import { RijVeld } from './Beheervelden'
 import { Blad } from './Blad'
 import { Duim } from './Foto'
@@ -42,6 +44,38 @@ function opAvond(s: Staat, lijstId: string): { wijnen: Wijn[]; veilingKaart?: st
   return { wijnen: c?.wijnen ?? [], veilingKaart: c?.veiling?.kaartId }
 }
 
+/**
+ * De voorraad telt mee (onderwerp 30, stap A): prijs en aantal die klaarzetten van de kaart overneemt, als tekst voor
+ * de velden. Het aantal is alles wat er ligt. Zonder de schakelaar, of bij een kaart die niet telt, leeg.
+ */
+export function vanDeKaart(k: Wijnkaart): { prijs: string; aantal: string } {
+  if (!VOORRAAD_TELT) return { prijs: '', aantal: '' }
+  const n = vrij(k)
+  return { prijs: k.prijs ? bedrag(k.prijs) : '', aantal: n ? String(n) : '' }
+}
+
+/**
+ * Waarom dit aantal niet klaar kan, of null. Alleen met de schakelaar en bij een kaart die telt: niet meer dan er ligt.
+ * `alKlaar` is wat er van deze wijn al klaarstaat, bij het wijzigen.
+ */
+export function teVeel(k: Wijnkaart, aantal: number, alKlaar = 0): string | null {
+  const n = vrij(k)
+  if (!VOORRAAD_TELT || n === null || magKlaarzetten(k, aantal - alKlaar)) return null
+  const max = n + alKlaar
+  return `Er ${max === 1 ? 'ligt' : 'liggen'} nog ${max} ${max === 1 ? 'fles' : 'flessen'} van de ${korteNaam(k)}. Meer kun je niet klaarzetten.`
+}
+
+/** "Van de kaart. Er liggen er 24." onder prijs en aantal, als ze van de kaart kwamen. */
+function VanDeKaart({ kaart }: { kaart: Wijnkaart }) {
+  const n = vrij(kaart)
+  if (!VOORRAAD_TELT || (n === null && !kaart.prijs)) return null
+  return (
+    <p className="tekst klein gedempt van-de-kaart">
+      Van de kaart{n === null ? '.' : n === 0 ? '. Er liggen geen flessen meer.' : `. Er ${n === 1 ? 'ligt er 1' : `liggen er ${n}`}.`}
+    </p>
+  )
+}
+
 interface Props {
   /** Een kaart die al gekozen is. Zonder kaart kiest Marc eerst uit de voorraad. */
   kaart?: Wijnkaart
@@ -70,12 +104,23 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
   const bron = useBron()
   const [bezig, setBezig] = useState(false)
   const keuzes = avondKeuzes(staat)
-  const [kaart, setKaart] = useState<Wijnkaart | undefined>(vasteKaart)
+  const [gekozenKaart, setKaart] = useState<Wijnkaart | undefined>(vasteKaart)
+  // De kaart zoals hij nu in de voorraad staat: het aantal kan veranderd zijn sinds het paneel openging.
+  const kaart = gekozenKaart && (zoekKaart(staat, gekozenKaart.kaartId) ?? gekozenKaart)
   const [lijstId, setLijstId] = useState<string | undefined>(vasteAvond ?? keuzes[0]?.lijstId)
   const avond = keuzes.find((k) => k.lijstId === lijstId)
   const [soort, setSoort] = useState<'lijst' | 'veiling'>(metVeiling ? 'veiling' : 'lijst')
-  const [prijs, setPrijs] = useState(wijn ? bedrag(wijn.prijs) : voorstel?.prijs ? bedrag(voorstel.prijs) : '')
-  const [aantal, setAantal] = useState(wijn ? String(wijn.partij ?? wijn.voorraad) : voorstel?.aantal ? String(voorstel.aantal) : '')
+  // Prijs en aantal: van de wijn die al klaarstaat, anders van de kaart als die telt, anders uit het WhatsApp-bericht.
+  const begin = !wijn && vasteKaart ? vanDeKaart(zoekKaart(staat, vasteKaart.kaartId) ?? vasteKaart) : { prijs: '', aantal: '' }
+  const [prijs, setPrijs] = useState(wijn ? bedrag(wijn.prijs) : begin.prijs || (voorstel?.prijs ? bedrag(voorstel.prijs) : ''))
+  const [aantal, setAantal] = useState(wijn ? String(wijn.partij ?? wijn.voorraad) : begin.aantal || (voorstel?.aantal ? String(voorstel.aantal) : ''))
+  /** Een kaart uit de kiezer: prijs en aantal komen van de kaart als die telt. */
+  const kies = (k: Wijnkaart) => {
+    const v = vanDeKaart(k)
+    if (v.prijs) setPrijs(v.prijs)
+    if (v.aantal) setAantal(v.aantal)
+    setKaart(k)
+  }
   const [startbod, setStartbod] = useState('')
   const [verhoging, setVerhoging] = useState('10')
   const [hamer, setHamer] = useState('')
@@ -90,7 +135,7 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
         {vasteAvond && !metVeiling ? (
           <MeerdereKiezer staat={staat} lijstId={vasteAvond} onNieuweFles={onNieuweFles} onKlaar={() => { onKlaar?.(vasteAvond); onSluit() }} />
         ) : (
-          <KaartKiezer staat={staat} lijstId={vasteAvond} onKies={setKaart} onNieuweFles={onNieuweFles} />
+          <KaartKiezer staat={staat} lijstId={vasteAvond} onKies={kies} onNieuweFles={onNieuweFles} />
         )}
       </Blad>
     )
@@ -110,6 +155,8 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
       const n = Number(aantal)
       if (!p) return setFout('De prijs klopt niet. Schrijf hem als 10,50.')
       if (!Number.isInteger(n) || n < 1) return setFout('Het aantal moet minstens 1 fles zijn.')
+      const teVeelMelding = teVeel(kaart, n, wijn?.voorraad ?? 0)
+      if (teVeelMelding) return setFout(teVeelMelding)
       if (lijstId === staat.lijst.lijstId) {
         // De avond die aangekondigd is of loopt: via de bron (POST of PUT /api/beheer/wijnen). Een concept blijft in Plannen.
         if (staatErAl) return setFout('Deze wijn staat al op die avond.')
@@ -182,6 +229,7 @@ export function KlaarzetPaneel({ kaart: vasteKaart, lijstId: vasteAvond, wijn, v
           {/* De cursor staat meteen in de prijs als er verder niets te kiezen is en de prijs nog leeg is. */}
           <RijVeld label="Prijs per fles" waarde={prijs} onWijzig={setPrijs} invoer="decimal" voor="€" groot focus={!prijs && (Boolean(vasteAvond) || keuzes.length === 1)} onEnter={() => void bewaar()} />
           <RijVeld label="Aantal flessen" waarde={aantal} onWijzig={setAantal} invoer="numeric" groot onEnter={() => void bewaar()} />
+          <VanDeKaart kaart={kaart} />
         </div>
       ) : (
         <div className="rij-velden zonder-marge">
@@ -229,8 +277,11 @@ function MeerdereKiezer({ staat, lijstId, onNieuweFles, onKlaar }: { staat: Staa
   const wissel = (kaartId: string) => {
     setFout(null)
     const stondErin = gekozen.some((g) => g.kaartId === kaartId)
-    focusOp.current = stondErin ? null : kaartId
-    setGekozen((g) => (stondErin ? g.filter((x) => x.kaartId !== kaartId) : [...g, { kaartId, prijs: '', aantal: '' }]))
+    // Prijs en aantal komen van de kaart als die telt. De cursor gaat alleen naar de prijs als die nog leeg is.
+    const k = staat.voorraad.find((x) => x.kaartId === kaartId)
+    const v = k ? vanDeKaart(k) : { prijs: '', aantal: '' }
+    focusOp.current = stondErin || v.prijs ? null : kaartId
+    setGekozen((g) => (stondErin ? g.filter((x) => x.kaartId !== kaartId) : [...g, { kaartId, ...v }]))
   }
   const zet = (kaartId: string, w: { prijs?: string; aantal?: string }) => {
     setFout(null)
@@ -247,6 +298,8 @@ function MeerdereKiezer({ staat, lijstId, onNieuweFles, onKlaar }: { staat: Staa
       const aantal = Number(g.aantal)
       if (!prijs) return setFout(`De prijs van de ${korteNaam(kaart)} klopt niet. Schrijf hem als 10,50.`)
       if (!Number.isInteger(aantal) || aantal < 1) return setFout(`Het aantal van de ${korteNaam(kaart)} moet minstens 1 fles zijn.`)
+      const teVeelMelding = teVeel(kaart, aantal)
+      if (teVeelMelding) return setFout(teVeelMelding)
       rijen.push({ kaart, prijs, aantal })
     }
     if (lijstId === staat.lijst.lijstId) {
@@ -291,6 +344,7 @@ function MeerdereKiezer({ staat, lijstId, onNieuweFles, onKlaar }: { staat: Staa
                 <div>
                   <strong>{naamMetJaar({ naam, jaargang: k.jaargang }, { kort: true })}</strong>
                   <span>{erop ? 'Staat al op deze avond' : keuze ? 'Gekozen. Tik om weg te halen' : kaartRegel(staat, k)}</span>
+                  {VOORRAAD_TELT && !erop && <span className="kaart-telling">{telRegel(k, euro)}</span>}
                 </div>
                 {keuze && <Check size={22} aria-hidden />}
               </button>
@@ -334,6 +388,7 @@ function MeerdereKiezer({ staat, lijstId, onNieuweFles, onKlaar }: { staat: Staa
                       }}
                     />
                   </label>
+                  <VanDeKaart kaart={k} />
                 </div>
               )}
             </div>
@@ -379,6 +434,7 @@ function KaartKiezer({ staat, lijstId, onKies, onNieuweFles }: { staat: Staat; l
               <div>
                 <strong>{naamMetJaar({ naam: korteNaam(k), jaargang: k.jaargang }, { kort: true })}</strong>
                 <span>{erop ? 'Staat al op deze avond' : kaartRegel(staat, k)}</span>
+                {VOORRAAD_TELT && !erop && <span className="kaart-telling">{telRegel(k, euro)}</span>}
               </div>
             </button>
           )

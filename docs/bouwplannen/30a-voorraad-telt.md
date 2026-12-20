@@ -1,5 +1,9 @@
 # Bouwplan 30A: de voorraad telt mee
 
+> **Stand op 20 december 2026: deel 1 is gebouwd, deel 2 staat open.** Deel 1 (de regels, de voorbeeldserver en de schermen) staat in het prototype, achter de schakelaar `VOORRAAD_TELT` (`VITE_VOORRAAD_TELT=aan`), standaard uit; de feiten staan in hoofdstuk 2, 3 en 8 van de [bouwspecificatie](../bouwspecificatie.md). Deel 2 (AWS) wacht op `wijnkaarten` en `/api/beheer/kaarten`. Dit plan blijft staan tot deel 2 gebouwd is.
+>
+> Keuzes bij de bouw van deel 1: een bon die na het sluiten vervalt, geeft in de voorbeeldserver zijn flessen aan de kaart (de tweede weg onder "Open punt" in deel 2; in AWS is die keuze nog open). Na het sluiten onthoudt de voorbeeldserver wat terugging in `terugInVoorraad` op de avond, in plaats van `terugOp` op de wijn. "Klopt dit nog?" opent de kaart als paneel op De avond, zonder eigen adres. Met de schakelaar aan heeft de voorbeeldvoorraad drie kaarten meer (Primitivo, Albariño, Provence), zodat zes wijnen klaarzetten zonder te typen te proberen is; de Janasse telt niet, de Verdejo telt maar heeft geen prijs. De cursor springt bij het kiezen alleen naar de prijs als die nog leeg is.
+
 Gemaakt op 20 december 2026. Dit is het bouwplan voor stap A van onderwerp 30 op de [roadmap](../roadmap.md): een wijnkaart krijgt een aantal flessen en een prijs. Het is bedoeld voor een eigen sessie in een eigen worktree. Waarom het zo is gekozen, staat bij onderwerp 30. De stappen B, C en D hebben een eigen plan: [30B](30b-voorstel.md), [30C](30c-avond-loopt.md) en [30D](30d-vanzelf-plannen.md).
 
 Is het gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dit bestand in dezelfde PR.

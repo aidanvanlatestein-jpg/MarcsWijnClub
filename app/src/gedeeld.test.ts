@@ -2,13 +2,14 @@
 import { describe, expect, it } from 'vitest'
 import gevallen from '../../tests/gedeeld/regels.json'
 import { geldigOver } from './bron'
+import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij, type Telling } from './voorraad'
 import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -51,5 +52,43 @@ describe('gedeelde regels', () => {
   it.each(gevallen.controleerAdres)('adres %#', (geval) => {
     const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { adres: 'adres' in geval ? geval.adres : null }
     expect(controleerAdres(geval.invoer)).toEqual(verwacht)
+  })
+
+  describe('voorraad', () => {
+    const v = gevallen.voorraad
+    const k = (kaart: object) => kaart as Telling
+
+    it('elke voorraadregel heeft een test', () => {
+      expect(Object.keys(v).sort()).toEqual(['controleerTelling', 'magKlaarzetten', 'naKlaarzetten', 'naSluiten', 'naWeghalen', 'naWijzigen', 'vrij'])
+    })
+
+    it.each(v.vrij)('vrij %#', ({ kaart, uit }) => {
+      expect(vrij(k(kaart))).toBe(uit)
+    })
+
+    it.each(v.magKlaarzetten)('mag klaarzetten %#', ({ kaart, aantal, uit }) => {
+      expect(magKlaarzetten(k(kaart), aantal)).toBe(uit)
+    })
+
+    it.each(v.naKlaarzetten)('na klaarzetten %#', ({ kaart, aantal, uit }) => {
+      expect(naKlaarzetten(k(kaart), aantal)).toBe(uit)
+    })
+
+    it.each(v.naWijzigen)('na wijzigen %#', ({ kaart, was, wordt, uit }) => {
+      expect(naWijzigen(k(kaart), was, wordt)).toBe(uit)
+    })
+
+    it.each(v.naWeghalen)('na weghalen %#', ({ kaart, aantal, uit }) => {
+      expect(naWeghalen(k(kaart), aantal)).toBe(uit)
+    })
+
+    it.each(v.naSluiten)('na sluiten %#', ({ kaart, rest, uit }) => {
+      expect(naSluiten(k(kaart), rest)).toBe(uit)
+    })
+
+    it.each(v.controleerTelling)('telling %#', (geval) => {
+      const verwacht = 'fout' in geval && geval.fout ? { fout: true } : { telling: 'uit' in geval ? geval.uit : null }
+      expect(controleerTelling(geval.invoer)).toEqual(verwacht)
+    })
   })
 })

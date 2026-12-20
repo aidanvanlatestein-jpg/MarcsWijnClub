@@ -35,7 +35,12 @@ export interface Over {
 
 /**
  * Een wijn in Marcs voorraad: wat de fles is, los van een avond. Marc maakt de kaart één keer en zet hem
- * daarna op een avond, met een prijs en een aantal. Een kaart heeft daarom geen prijs, aantal of avond.
+ * daarna op een avond, met een prijs en een aantal. Een kaart heeft geen avond.
+ *
+ * De voorraad telt mee (onderwerp 30, stap A; in het prototype achter de schakelaar VOORRAAD_TELT): een kaart kan
+ * zeggen hoeveel flessen Marc nog vrij heeft en wat een fles kost. Klaarzetten neemt ze over en haalt het aantal van
+ * de kaart af; na het sluiten komt de rest terug. Zonder `flessen` telt de kaart niet en typt Marc het aantal bij het
+ * klaarzetten, zoals eerst. De regels staan in voorraad.ts.
  */
 export interface Wijnkaart {
   kaartId: string
@@ -54,6 +59,12 @@ export interface Wijnkaart {
   drinken?: string
   foto?: string
   aangemaakt: string
+  /** Hoeveel flessen Marc nog vrij heeft: 0 tot en met 999. Leeg: de kaart telt niet. */
+  flessen?: number
+  /** Prijs per fles in hele centen, 1 tot en met 100.000. Klaarzetten neemt hem over. */
+  prijs?: number
+  /** UTC-tekst: wanneer Marc het aantal voor het laatst zelf zette. */
+  geteldOp?: string
 }
 
 export interface Wijn {

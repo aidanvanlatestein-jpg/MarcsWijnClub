@@ -133,7 +133,7 @@ export type Actie =
   | { type: 'afgeleverd'; bestellingId: string; ja: boolean; nu: string }
   // De voorraad en een avond plannen
   | { type: 'nieuweKaart'; kaart: Wijnkaart }
-  | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>> }
+  | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>; /** Het moment van de wijziging, voor geteldOp. */ op?: string }
   | { type: 'nieuwConcept'; lijstId: string; nu: string }
   | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
   | { type: 'verwijderConcept'; lijstId: string }
@@ -483,7 +483,7 @@ function stap(s: Staat, a: Actie): Staat {
     case 'nieuweKaart':
       return server.nieuweKaart(s, a.kaart)
     case 'wijzigKaart':
-      return server.wijzigKaart(s, a.kaartId, a.wijzig)
+      return server.wijzigKaart(s, a.kaartId, a.wijzig, a.op)
     case 'nieuwConcept':
       return server.nieuwConcept(s, a)
     case 'wijzigConcept': {

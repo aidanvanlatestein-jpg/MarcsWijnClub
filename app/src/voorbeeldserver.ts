@@ -14,7 +14,9 @@ import {
   betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen,
   type Adres, type Reden,
 } from './regels'
+import { VOORRAAD_TELT } from './schakelaars'
 import { voorbeeldBiedingen, voorbeeldLeden, voorbeeldLid, voorbeeldLijst } from './voorbeeld'
+import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij } from './voorraad'
 
 /** Het lid dat in het prototype is ingelogd. In de echte app komt het lid uit het token. */
 export const LID = voorbeeldLid.lidId
@@ -40,6 +42,18 @@ export interface LijstStaat extends Lijst {
    * API (spiegel.ts); de voorbeeldserver telt zelf uit de bestellingen.
    */
   tellers?: { flessen: number; bonnen?: number; betaald?: number }
+  /**
+   * De voorraad telt mee (onderwerp 30, stap A): wat na het sluiten terugging naar de kaarten, per wijn met een kaart
+   * die telt. Alleen in de voorbeeldserver; in AWS staat dit later als terugOp op de wijn.
+   */
+  terugInVoorraad?: Terug[]
+}
+
+/** Flessen van een wijn die na het sluiten terug in de voorraad gingen. */
+export interface Terug {
+  wijnId: string
+  kaartId: string
+  flessen: number
 }
 
 export interface BiedingStaat extends Bieding {
@@ -218,9 +232,28 @@ export function kaartVan(w: Omit<Wijn, 'wijnId' | 'letter' | 'prijs' | 'voorraad
 /** De velden die klaarzetten van de kaart naar de wijn op de avond kopieert, naast naam en tekst. */
 const KAART_VELDEN = ['korteNaam', 'producent', 'jaargang', 'kleur', 'druif', 'streek', 'land', 'volheid', 'over', 'spijs', 'drinken', 'foto'] as const
 
-/** Het voorbeeld: de wijnen van de avond en de veilingfles staan ook in de voorraad, met één kaart die nog nergens op staat. */
-function voorbeeldVoorraad(aangemaakt: string): Wijnkaart[] {
-  return [
+/**
+ * Wat de voorbeeldkaarten tellen als de voorraad meetelt (VOORRAAD_TELT): de flessen die Marc nog vrij heeft, naast
+ * wat al op een avond staat, en de prijs per fles. De Janasse telt niet, voor de test: daar typt Marc het aantal zelf,
+ * zoals eerst. De Verdejo telt wel, maar heeft nog geen prijs. De veilingfles telt nooit: het is één fles.
+ */
+export const VOORBEELD_TELLING: Record<string, { flessen: number; prijs?: number }> = {
+  'kaart-wijn-f': { flessen: 24 },
+  'kaart-wijn-g': { flessen: 6, prijs: 1600 },
+  'kaart-wijn-i': { flessen: 12, prijs: 1150 },
+  'kaart-montepulciano': { flessen: 24, prijs: 1250 },
+  'kaart-primitivo': { flessen: 12, prijs: 1100 },
+  'kaart-albarino': { flessen: 18, prijs: 1450 },
+  'kaart-cotes-de-provence': { flessen: 12, prijs: 1300 },
+}
+
+/**
+ * Het voorbeeld: de wijnen van de avond en de veilingfles staan ook in de voorraad, met kaarten die nog nergens op
+ * staan. Met `telt` dragen de kaarten een aantal en een prijs (VOORBEELD_TELLING), en zijn er drie kaarten meer, zodat
+ * Marc zes wijnen kan klaarzetten zonder een veld te typen. Zonder `telt` is de voorraad zoals voor onderwerp 30.
+ */
+export function voorbeeldVoorraad(aangemaakt: string, telt = VOORRAAD_TELT): Wijnkaart[] {
+  const kaarten: Wijnkaart[] = [
     ...voorbeeldLijst.wijnen.map((w) => kaartVan(w, `kaart-${w.wijnId}`, aangemaakt)),
     ...voorbeeldBiedingen.map((b) => kaartVan(b, `kaart-${b.wijnId}`, aangemaakt)),
     {
@@ -229,6 +262,25 @@ function voorbeeldVoorraad(aangemaakt: string): Wijnkaart[] {
       tekst: 'Voorbeeld: soepel en fruitig, voor elke dag.', aangemaakt,
     },
   ]
+  if (!telt) return kaarten
+  kaarten.push(
+    {
+      kaartId: 'kaart-primitivo', naam: 'Primitivo di Manduria', korteNaam: 'Primitivo', jaargang: 2021,
+      kleur: 'rood', druif: 'Primitivo', streek: 'Puglia', land: 'Italië', foto: '/voorbeeld/candido.jpg',
+      tekst: 'Voorbeeld: rijp en warm, bij iets van de grill.', aangemaakt,
+    },
+    {
+      kaartId: 'kaart-albarino', naam: 'Albariño Rías Baixas', korteNaam: 'Albariño', jaargang: 2024,
+      kleur: 'wit', druif: 'Albariño', streek: 'Rías Baixas', land: 'Spanje', foto: '/voorbeeld/verdejo.jpg',
+      tekst: 'Voorbeeld: zilt en fris, bij schaaldieren.', aangemaakt,
+    },
+    {
+      kaartId: 'kaart-cotes-de-provence', naam: 'Côtes de Provence Rosé', korteNaam: 'Provence', jaargang: 2024,
+      kleur: 'rosé', streek: 'Provence', land: 'Frankrijk', foto: '/voorbeeld/verdejo.jpg',
+      tekst: 'Voorbeeld: droog en licht, voor op het terras.', aangemaakt,
+    },
+  )
+  return kaarten.map((k) => (VOORBEELD_TELLING[k.kaartId] ? { ...k, ...VOORBEELD_TELLING[k.kaartId], geteldOp: aangemaakt } : k))
 }
 
 /** Het voorbeeld: een concept voor een week later, met twee wijnen uit de voorraad en nog zonder veiling. */
@@ -569,17 +621,27 @@ function verloop<S extends ServerStaat>(s: S, nu: string): [S, Melding | undefin
     for (const r of b.regels) terug.set(r.wijnId, (terug.get(r.wijnId) ?? 0) + r.aantal)
   }
   const mijn = weg.find((b) => b.lidId === LID && b.soort === 'lijst')
-  const na: S = {
+  // De voorraad telt mee: is de avond al gesloten en ging de rest al naar een kaart die telt, dan gaan deze flessen
+  // ook naar de kaart, anders raken ze zoek (bouwspecificatie, hoofdstuk 3).
+  const naarKaart = new Map<string, number>()
+  if (s.lijst.status === 'gesloten') {
+    for (const [wijnId, n] of terug) {
+      const k = zoekKaart(s, zoekWijn(s, wijnId)?.kaartId ?? '')
+      if (k && vrij(k) !== null) naarKaart.set(wijnId, n)
+    }
+  }
+  let na: S = {
     ...s,
     bestellingen: s.bestellingen.map((b) => (ids.has(b.bestellingId) ? { ...b, status: 'verlopen' as const } : b)),
     lijst: {
       ...s.lijst,
       wijnen: s.lijst.wijnen.map((w) => {
         const n = terug.get(w.wijnId)
-        return n ? { ...w, voorraad: w.voorraad + n, opSinds: undefined } : w
+        return n && !naarKaart.has(w.wijnId) ? { ...w, voorraad: w.voorraad + n, opSinds: undefined } : w
       }),
     },
   }
+  for (const [wijnId, n] of naarKaart) na = terugNaarKaart(na, zoekWijn(na, wijnId)!, n)
   return [na, mijn ? { kop: 'Je bon is vervallen', tekst: 'Je betaalde niet binnen 15 minuten. De flessen staan weer op tafel.' } : undefined]
 }
 
@@ -703,10 +765,14 @@ export function openVeiling<S extends ServerStaat>(s: S, wijnId: string, nu: str
   })
 }
 
-/** Marc sluit de avond. Open bonnen kunnen nog tot hun termijn betaald worden. */
+/**
+ * Marc sluit de avond. Open bonnen kunnen nog tot hun termijn betaald worden. Wat niet verkocht is van een wijn met een
+ * kaart die telt, gaat terug naar de kaart (onderwerp 30, stap A); terugInVoorraad zegt wat.
+ */
 export function sluitLijst<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
   if (s.lijst.status !== 'open') return gelukt(s, undefined)
-  const gesloten: S = { ...s, lijst: { ...s.lijst, status: 'gesloten', fase: 'gesloten', geslotenOp: nu } }
+  let gesloten: S = { ...s, lijst: { ...s.lijst, status: 'gesloten', fase: 'gesloten', geslotenOp: nu } }
+  for (const w of s.lijst.wijnen) if (w.voorraad > 0) gesloten = terugNaarKaart(gesloten, w, w.voorraad)
   return gelukt(metFeed(gesloten, { soort: 'gebeurtenis', op: nu, tekst: 'MARC SLOOT DE AVOND' }), undefined, {
     kop: 'De avond is gesloten',
     tekst: 'Zodra er een nieuwe avond is, krijg je een melding.',
@@ -777,17 +843,59 @@ function metConcept<S extends ServerStaat>(s: S, lijstId: string, wijzig: (c: Co
   return na ? { ...s, concepten: s.concepten.map((x) => (x.lijstId === lijstId ? na : x)) } : s
 }
 
-/** POST /api/beheer/kaarten: een nieuwe kaart in de voorraad. Een naam is nodig. */
-export function nieuweKaart<S extends ServerStaat>(s: S, kaart: Wijnkaart): S {
-  if (!kaart.naam.trim() || zoekKaart(s, kaart.kaartId)) return s
-  return { ...s, voorraad: [...s.voorraad, kaart] }
+// ---- De voorraad telt mee (onderwerp 30, stap A; regels in voorraad.ts) ----
+// Een kaart met `flessen` telt: klaarzetten haalt flessen van de kaart, wijzigen en weghalen boeken het verschil,
+// sluiten geeft de rest terug. Een kaart zonder `flessen` blijft zoals hij is.
+
+/** De kaart met een nieuw aantal flessen. Telt de kaart niet, of verandert er niets, dan blijft de staat dezelfde. */
+function metFlessen<S extends ServerStaat>(s: S, kaartId: string | undefined, nieuw: (k: Wijnkaart) => number | null): S {
+  const k = kaartId ? zoekKaart(s, kaartId) : undefined
+  const n = k ? nieuw(k) : null
+  if (!k || n === null || n === k.flessen) return s
+  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === k.kaartId ? { ...x, flessen: n } : x)) }
 }
 
-/** PUT /api/beheer/kaarten/{kaartId}. Wijnen die al klaarstaan, houden wat er stond toen Marc ze klaarzette. */
-export function wijzigKaart<S extends ServerStaat>(s: S, kaartId: string, w: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>): S {
+/** Flessen van een wijn van een gesloten avond terug naar zijn kaart, als die telt, en onthouden in terugInVoorraad. */
+function terugNaarKaart<S extends ServerStaat>(s: S, w: Wijn, rest: number): S {
+  const na = metFlessen(s, w.kaartId, (k) => naSluiten(k, rest))
+  if (na === s) return s
+  const al = s.lijst.terugInVoorraad ?? []
+  const terug = al.some((t) => t.wijnId === w.wijnId)
+    ? al.map((t) => (t.wijnId === w.wijnId ? { ...t, flessen: t.flessen + rest } : t))
+    : [...al, { wijnId: w.wijnId, kaartId: w.kaartId!, flessen: rest }]
+  return { ...na, lijst: { ...na.lijst, terugInVoorraad: terug } }
+}
+
+/** Klopt de telling van een (deel van een) kaart? Een veld dat ontbreekt of leeg is, telt als weggehaald. */
+function tellingKlopt(w: Partial<Wijnkaart>): boolean {
+  const telling: Record<string, unknown> = {}
+  if ('flessen' in w) telling.flessen = w.flessen ?? null
+  if ('prijs' in w) telling.prijs = w.prijs ?? null
+  return !('fout' in controleerTelling(telling))
+}
+
+/** Een kaart zonder de velden van de telling die leeg zijn. */
+function zonderLegeTelling(k: Wijnkaart): Wijnkaart {
+  const uit = { ...k }
+  for (const veld of ['flessen', 'prijs', 'geteldOp'] as const) if (uit[veld] === undefined) delete uit[veld]
+  return uit
+}
+
+/** POST /api/beheer/kaarten: een nieuwe kaart in de voorraad. Een naam is nodig; een aantal en een prijs mogen. */
+export function nieuweKaart<S extends ServerStaat>(s: S, kaart: Wijnkaart): S {
+  if (!kaart.naam.trim() || zoekKaart(s, kaart.kaartId) || !tellingKlopt(kaart)) return s
+  return { ...s, voorraad: [...s.voorraad, zonderLegeTelling(kaart)] }
+}
+
+/**
+ * PUT /api/beheer/kaarten/{kaartId}. Wijnen die al klaarstaan, houden wat er stond toen Marc ze klaarzette. Verandert
+ * `flessen`, dan is `nu` het moment waarop Marc telde (geteldOp). Een aantal of prijs buiten de grenzen verandert niets.
+ */
+export function wijzigKaart<S extends ServerStaat>(s: S, kaartId: string, w: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>, nu?: string): S {
   const k = zoekKaart(s, kaartId)
-  if (!k || (w.naam !== undefined && !w.naam.trim())) return s
-  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? { ...x, ...w } : x)) }
+  if (!k || (w.naam !== undefined && !w.naam.trim()) || !tellingKlopt(w)) return s
+  const geteld = 'flessen' in w && w.flessen !== k.flessen && nu ? { geteldOp: nu } : {}
+  return { ...s, voorraad: s.voorraad.map((x) => (x.kaartId === kaartId ? zonderLegeTelling({ ...x, ...w, ...geteld }) : x)) }
 }
 
 /** POST /api/beheer/lijsten: een nieuwe avond als concept, nog leeg. */
@@ -813,29 +921,37 @@ export function wijzigConcept<S extends ServerStaat>(
   })
 }
 
-/** Een concept weggooien. De kaarten blijven in de voorraad. */
+/** Een concept weggooien. De kaarten blijven in de voorraad; een kaart die telt, krijgt zijn flessen terug. */
 export function verwijderConcept<S extends ServerStaat>(s: S, lijstId: string): S {
-  return zoekConcept(s, lijstId) ? { ...s, concepten: s.concepten.filter((c) => c.lijstId !== lijstId) } : s
+  const c = zoekConcept(s, lijstId)
+  if (!c) return s
+  let na: S = { ...s, concepten: s.concepten.filter((x) => x.lijstId !== lijstId) }
+  for (const w of c.wijnen) na = metFlessen(na, w.kaartId, (k) => naWeghalen(k, w.voorraad))
+  return na
 }
 
 /**
  * POST /api/beheer/wijnen: een kaart uit de voorraad klaarzetten op een avond, met prijs en aantal. Dat kan op een
  * concept, of op de avond die aangekondigd of open is; daar staat de wijn klaar tot Marc hem op tafel zet.
- * Dezelfde kaart staat hoogstens één keer op een avond.
+ * Dezelfde kaart staat hoogstens één keer op een avond. Telt de kaart, dan niet meer flessen dan er liggen, en het
+ * aantal gaat van de kaart af.
  */
 export function zetKlaar<S extends ServerStaat>(s: S, a: { lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }): S {
   const k = zoekKaart(s, a.kaartId)
-  if (!k || !geldigAantal(a.prijs) || !geldigAantal(a.aantal)) return s
+  if (!k || !geldigAantal(a.prijs) || !geldigAantal(a.aantal) || !magKlaarzetten(k, a.aantal)) return s
+  let na: S
   if (a.lijstId === s.lijst.lijstId) {
     const l = s.lijst
     if (!avondLoopt(s) || l.wijnen.some((w) => w.kaartId === a.kaartId || w.wijnId === a.wijnId)) return s
     const volgorde = l.wijnen.reduce((m, w) => Math.max(m, w.volgorde), 0) + 1
-    return nieuweWijn(s, wijnVanKaart(k, { ...a, volgorde, letter: volgendeLetterVan(l.wijnen) }))
+    na = nieuweWijn(s, wijnVanKaart(k, { ...a, volgorde, letter: volgendeLetterVan(l.wijnen) }))
+  } else {
+    na = metConcept(s, a.lijstId, (c) => {
+      if (c.wijnen.some((w) => w.kaartId === a.kaartId || w.wijnId === a.wijnId)) return null
+      return { ...c, wijnen: herletter([...c.wijnen, wijnVanKaart(k, { ...a, volgorde: c.wijnen.length + 1 })]) }
+    })
   }
-  return metConcept(s, a.lijstId, (c) => {
-    if (c.wijnen.some((w) => w.kaartId === a.kaartId || w.wijnId === a.wijnId)) return null
-    return { ...c, wijnen: herletter([...c.wijnen, wijnVanKaart(k, { ...a, volgorde: c.wijnen.length + 1 })]) }
-  })
+  return na === s ? s : metFlessen(na, k.kaartId, (x) => naKlaarzetten(x, a.aantal))
 }
 
 export interface VeilingInvoer {
@@ -878,18 +994,22 @@ export function heeftVeiling(s: ServerStaat, lijstId: string): boolean {
 
 /** Een wijn of de veiling van een avond halen, zolang hij niet op tafel staat of de veiling niet begon. */
 export function haalVanAvond<S extends ServerStaat>(s: S, lijstId: string, wijnId: string): S {
+  // De flessen van een wijn van de lijst gaan terug naar zijn kaart, als die telt.
+  const terug = (na: S, w: Wijn) => metFlessen(na, w.kaartId, (k) => naWeghalen(k, w.voorraad))
   if (lijstId === s.lijst.lijstId) {
     const w = zoekWijn(s, wijnId)
-    if (w && !w.opTafelSinds) return { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.filter((x) => x.wijnId !== wijnId) } }
+    if (w && !w.opTafelSinds) return terug({ ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.filter((x) => x.wijnId !== wijnId) } }, w)
     const b = zoekBieding(s, wijnId)
     if (b && vanAvond(b, lijstId) && !b.geopend && b.biedingStatus === 'open') return { ...s, biedingen: s.biedingen.filter((x) => x.wijnId !== wijnId) }
     return s
   }
-  return metConcept(s, lijstId, (c) => {
+  const w = zoekConcept(s, lijstId)?.wijnen.find((x) => x.wijnId === wijnId)
+  const na = metConcept(s, lijstId, (c) => {
     if (c.veiling?.wijnId === wijnId) return { ...c, veiling: undefined }
-    if (!c.wijnen.some((w) => w.wijnId === wijnId)) return null
-    return { ...c, wijnen: herletter(c.wijnen.filter((w) => w.wijnId !== wijnId)) }
+    if (!w) return null
+    return { ...c, wijnen: herletter(c.wijnen.filter((x) => x.wijnId !== wijnId)) }
   })
+  return w && na !== s ? terug(na, w) : na
 }
 
 /** Een wijn in een concept een plek naar voren (-1) of naar achteren (1). De letters schuiven mee. */
@@ -908,12 +1028,19 @@ export function verschuif<S extends ServerStaat>(s: S, lijstId: string, wijnId: 
 export function wijzigKlaargezet<S extends ServerStaat>(s: S, lijstId: string, wijnId: string, a: { prijs: number; aantal: number }): S {
   if (!geldigAantal(a.prijs) || !geldigAantal(a.aantal)) return s
   const nieuw = (w: Wijn): Wijn => ({ ...w, prijs: a.prijs, voorraad: a.aantal, partij: a.aantal })
+  const w = lijstId === s.lijst.lijstId ? zoekWijn(s, wijnId) : zoekConcept(s, lijstId)?.wijnen.find((x) => x.wijnId === wijnId)
+  if (!w) return s
+  // Telt de kaart, dan kan het aantal niet hoger dan wat er klaarstaat plus wat er nog op de kaart ligt.
+  const k = w.kaartId ? zoekKaart(s, w.kaartId) : undefined
+  if (k && !magKlaarzetten(k, a.aantal - w.voorraad)) return s
+  let na: S
   if (lijstId === s.lijst.lijstId) {
-    const w = zoekWijn(s, wijnId)
-    if (!w || w.opTafelSinds || !avondLoopt(s)) return s
-    return { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) } }
+    if (w.opTafelSinds || !avondLoopt(s)) return s
+    na = { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) } }
+  } else {
+    na = metConcept(s, lijstId, (c) => ({ ...c, wijnen: c.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) }))
   }
-  return metConcept(s, lijstId, (c) => (c.wijnen.some((w) => w.wijnId === wijnId) ? { ...c, wijnen: c.wijnen.map((x) => (x.wijnId === wijnId ? nieuw(x) : x)) } : null))
+  return metFlessen(na, w.kaartId, (x) => naWijzigen(x, w.voorraad, a.aantal))
 }
 
 /**

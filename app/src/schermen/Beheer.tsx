@@ -11,20 +11,21 @@ import { Keuze } from '../onderdelen/Keuze'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop, TerugLink } from '../onderdelen/Kop'
 import { Bronnen } from '../onderdelen/OverWijn'
-import { adresRegel, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
+import { adresRegel, bedrag, euro, kortTijdvak, naamMetJaar, nuUtc, tijd, weekdag } from '../opmaak'
 import { geldigOver, markeerNieuw, meldingVoor, MAX_NOTITIE, MAX_OVER, MAX_TAFELBERICHT, type Etiket, type HerkendBericht, type LidOverzicht, type Tekstvoorstel } from '../bron'
 import type { Uitkomst } from '../api'
 import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
 import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
-import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN } from '../schakelaars'
+import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN, VOORRAAD_TELT } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Over, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
 import { Leden } from './Leden'
 import { Plannen } from './Plannen'
-import { Voorraad } from './Voorraad'
+import { KaartPaneel, Voorraad } from './Voorraad'
+import { leesTelInvoer } from '../voorraad'
 
 /** Een lid uit de tabel leden van de voorbeeldserver (verzonnen leden), met het adres voor afleveren. */
 function lid(staat: Staat, lidId: string) {
@@ -63,6 +64,9 @@ interface Formulier {
   tekst: string
   spijs: string
   drinken: string
+  /** De voorraad telt mee (VOORRAAD_TELT): hoeveel flessen Marc heeft en de prijs per fles, als tekst. */
+  flessen: string
+  prijs: string
 }
 
 type Stap = 'foto' | 'na' | 'klaar'
@@ -150,6 +154,9 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       tekst: h?.tekst ?? '',
       spijs: '',
       drinken: '',
+      // Met de schakelaar komen aantal en prijs uit het bericht op de kaart; Marc kijkt ze na.
+      flessen: VOORRAAD_TELT && h?.aantal ? String(h.aantal) : '',
+      prijs: VOORRAAD_TELT && h?.prijs ? bedrag(h.prijs) : '',
     })
     // Prijs en aantal uit het bericht gaan mee als voorstel als Marc de fles op een avond zet.
     setVoorstel({ prijs: h?.prijs ?? undefined, aantal: h?.aantal ?? undefined })
@@ -326,6 +333,9 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
     if (!form.naam.trim()) return setFout('Vul de naam van de wijn in.')
     if (OVER_WIJN && over && over.tekst.trim() && !geldigOver(over)) return setFout('De tekst over de wijn klopt niet: hij is te lang of mist zijn bronnen. Pas hem aan of haal hem weg.')
     if (jaargang !== undefined && !(Number.isInteger(jaargang) && jaargang > 1900 && jaargang < 2100)) return setFout('Het jaar klopt niet.')
+    const telling = VOORRAAD_TELT ? leesTelInvoer(form.flessen, form.prijs) : {}
+    if ('fout' in telling) return setFout(telling.fout)
+    const nu = nuUtc()
     const nieuw: Wijnkaart = {
       kaartId: `kaart-${Date.now()}`,
       naam: [form.producent.trim(), form.naam.trim()].filter(Boolean).join(' '),
@@ -334,7 +344,9 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       kleur: form.kleur || undefined, land: form.land.trim() || undefined, volheid: (KENMERKEN && form.volheid) || undefined,
       tekst: form.tekst.trim(), over: OVER_WIJN ? geldigOver(over) : undefined,
       spijs: form.spijs.trim() || undefined, drinken: form.drinken.trim() || undefined, foto,
-      aangemaakt: nuUtc(),
+      aangemaakt: nu,
+      ...(telling.flessen !== undefined && { flessen: telling.flessen, geteldOp: nu }),
+      ...(telling.prijs !== undefined && { prijs: telling.prijs }),
     }
     if (foto) bewaard.current.add(foto)
     dispatch({ type: 'nieuweKaart', kaart: nieuw })
@@ -484,6 +496,12 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
           <Segmenten label="Kleur" opties={KLEUREN} gekozen={form.kleur} onKies={zet('kleur')} twijfel={twijfel.has('kleur')} />
           <Veld label="Land" waarde={form.land} onWijzig={zet('land')} twijfel={twijfel.has('land')} />
           {KENMERKEN && <Segmenten label="Licht tot vol" opties={VOLHEDEN} gekozen={form.volheid} onKies={zet('volheid')} twijfel={twijfel.has('volheid')} />}
+          {VOORRAAD_TELT && (
+            <>
+              <Veld label="Hoeveel heb je er?" waarde={form.flessen} onWijzig={zet('flessen')} invoer="numeric" na="flessen" />
+              <Veld label="Prijs per fles" waarde={form.prijs} onWijzig={zet('prijs')} invoer="decimal" voor="€" />
+            </>
+          )}
         </div>
         <section className="sectie">
           <div className="beheer-blok-kop">
@@ -496,7 +514,11 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
             <label className="vak-veld"><span>Erbij</span><input value={form.spijs} placeholder="Wat eet je erbij?" onChange={(e) => zet('spijs')(e.target.value)} /></label>
             <label className="vak-veld"><span>Drinken</span><input value={form.drinken} placeholder="Nu tot …" onChange={(e) => zet('drinken')(e.target.value)} /></label>
           </div>
-          <p className="tekst klein gedempt">Prijs en aantal kies je als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.</p>
+          <p className="tekst klein gedempt">
+            {VOORRAAD_TELT
+              ? 'Aantal en prijs mogen leeg blijven; dan kies je ze als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.'
+              : 'Prijs en aantal kies je als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in.'}
+          </p>
         </section>
         {TEKSTVOORSTELLEN && (
           <section className="sectie tekstvoorstellen" aria-labelledby="voorstellen-kop">
@@ -620,6 +642,10 @@ function BeheerLive({ ga }: { ga: Ga }) {
   const [sluiten, setSluiten] = useState(false)
   /** Het paneel om uit de voorraad klaar te zetten, of om een klaargezette wijn te wijzigen. */
   const [paneel, setPaneel] = useState<{ wijn?: Wijn } | null>(null)
+  /** De kaart die Marc na het sluiten nakijkt: "Klopt dit nog?". */
+  const [nakijken, setNakijken] = useState<string | null>(null)
+  const kaartNakijken = nakijken ? zoekKaart(staat, nakijken) : undefined
+  const terugInVoorraad = VOORRAAD_TELT && staat.lijst.fase === 'gesloten' ? staat.lijst.terugInVoorraad ?? [] : []
   const kaartVoor = (w: Wijn): Wijnkaart => (w.kaartId && zoekKaart(staat, w.kaartId)) || kaartVan(w, w.kaartId ?? w.wijnId, '')
   const { lijst } = staat
   const t = tellers(staat)
@@ -666,6 +692,23 @@ function BeheerLive({ ga }: { ga: Ga }) {
           </div>
 
           <div className="avond-links">
+            {terugInVoorraad.length > 0 && (
+              <BeheerBlok titel="Terug in de voorraad" rechts={`${terugInVoorraad.length} ${terugInVoorraad.length === 1 ? 'WIJN' : 'WIJNEN'}`}>
+                {terugInVoorraad.map((t) => {
+                  const w = lijst.wijnen.find((x) => x.wijnId === t.wijnId)
+                  return (
+                    <div key={t.wijnId} className="beheer-wijn terug-rij">
+                      <Duim foto={w?.foto} breedte={30} hoogte={38} />
+                      <div>
+                        <strong>{w ? naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang }, { kort: true }) : t.kaartId}</strong>
+                        <span>{t.flessen} {t.flessen === 1 ? 'fles' : 'flessen'} terug in de voorraad</span>
+                        <button type="button" className="tekstlink zonder-lijn" aria-label={`Klopt dit nog? ${w ? korteNaam(w) : ''}`.trim()} onClick={() => setNakijken(t.kaartId)}>Klopt dit nog?</button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </BeheerBlok>
+            )}
             <BeheerBlok titel="Klaar om neer te zetten" rechts={`${klaarstaand.length} ${klaarstaand.length === 1 ? 'WIJN' : 'WIJNEN'}`}>
               {klaarstaand.length === 0 && <p className="tekst klein gedempt">Alles staat op tafel.</p>}
               {klaarstaand.map((w) => (
@@ -763,6 +806,7 @@ function BeheerLive({ ga }: { ga: Ga }) {
         </div>
       </div>
       {sluiten && <SluitBevestiging onSluit={() => setSluiten(false)} />}
+      {kaartNakijken && <KaartPaneel key={kaartNakijken.kaartId} kaart={kaartNakijken} ga={ga} onSluit={() => setNakijken(null)} />}
       {paneel && (
         <KlaarzetPaneel
           lijstId={lijst.lijstId}
