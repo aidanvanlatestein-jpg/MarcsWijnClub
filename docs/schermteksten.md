@@ -607,6 +607,7 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Kiezer, regel onder een gekozen kaart | Gekozen. Tik om weg te halen | Meerdere wijnen kiezen, "+ Uit de voorraad" |
 | Kiezer, veldlabels | Prijs per fles, Aantal flessen | Onder elke gekozen kaart. De groep heet "Prijs en aantal van `<wijn>`" |
 | Kiezer, hoofdknop | Kies een of meer wijnen | Nog niets gekozen, uitgeschakeld |
+| Gegevens, regel bovenaan | Overgenomen van de avond van `<weekdag en datum>`. Pas aan wat afwijkt. | Een nieuwe avond die de instellingen van de vorige overnam (roadmap 29, O3) |
 | Kiezer, hoofdknop | Zet 1 wijn klaar, Zet `<n>` wijnen klaar | Vast onderin het paneel |
 | Kiezer, melding | De prijs van de `<wijn>` klopt niet. Schrijf hem als 10,50. | |
 | Kiezer, melding | Het aantal van de `<wijn>` moet minstens 1 fles zijn. | |
