@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 
 from . import dynamo, geld, kenmerken, tijd
 from . import over as over_regels
-from .avond import AANGEKONDIGD, CONCEPT, OPEN, AvondFout
+from .avond import AANGEKONDIGD, CONCEPT, OPEN, AvondFout, controleer_bericht
 from .modelantwoord import heeft_link, jaargang
 
 VAST = "vast"
@@ -38,14 +38,14 @@ TEKSTEN: Mapping[str, Any] = {
 }
 VELDEN = (
     *TEKSTEN, "jaargang", "kleur", "land", "volheid", "kenmerkenBron", "tekstBron", "over", "prijs", "voorraad",
-    "letter",
+    "letter", "opTafelGepland", "zin",
 )
 
 # Wat Marc in beheer van een wijn ziet. Geen hoogsteBieder.
 BEHEER_VELDEN = (
     "wijnId", "lijstId", "kaartId", "volgorde", "soort", "letter", "naam", "korteNaam", "producent", "jaargang",
     "streek", "kleur", "land", "volheid", "kenmerkenBron", "druif", "tekst", "tekstBron", "over", "spijs", "drinken",
-    "foto", "prijs", "voorraad", "partij", "opTafelSinds", "opSinds",
+    "foto", "prijs", "voorraad", "partij", "opTafelSinds", "opSinds", "opTafelGepland", "zin",
     "biedingStatus", "startbod", "minimaleVerhoging", "minimaalVolgendBod", "veilingBegin", "geopend", "eindtijd",
     "herkomst", "bewaring", "spraakbericht", "hoogsteBod", "aantalBiedingen",
 )
@@ -110,11 +110,37 @@ def controleer(inhoud: Mapping[str, Any], *, nieuw: bool) -> Dict[str, Any]:
         if not isinstance(inhoud["letter"], str) or not LETTER.match(inhoud["letter"]):
             raise AvondFout("ongeldige_wijn")
         schoon["letter"] = inhoud["letter"]
+    # Een avond die vanzelf loopt (domein/avond.py): de tijd waarop de wijn op tafel komt en wat Marc erbij zegt.
+    # Of de tijd binnen de avond valt, controleert avond.controleer_gepland. Bij wijzigen haalt null ze weg.
+    if "opTafelGepland" in inhoud:
+        moment = inhoud["opTafelGepland"]
+        if moment is None and not nieuw:
+            schoon["opTafelGepland"] = None
+        elif not isinstance(moment, str) or not _is_tijd(moment):
+            raise AvondFout("ongeldige_wijn")
+        else:
+            schoon["opTafelGepland"] = moment
+    if "zin" in inhoud:
+        if inhoud["zin"] is None and not nieuw:
+            schoon["zin"] = None
+        else:
+            try:
+                schoon["zin"] = controleer_bericht(inhoud["zin"])
+            except AvondFout:
+                raise AvondFout("ongeldige_wijn") from None
     if nieuw:
         if not isinstance(inhoud["lijstId"], str) or not inhoud["lijstId"]:
             raise AvondFout("ongeldige_wijn")
         schoon["lijstId"] = inhoud["lijstId"]
     return schoon
+
+
+def _is_tijd(waarde: str) -> bool:
+    try:
+        tijd.lees(waarde)
+    except ValueError:
+        return False
+    return True
 
 
 def _letter(nummer: int) -> str:
@@ -205,7 +231,7 @@ def wijzig_stappen(
         raise AvondFout("al_op_tafel")
     if not velden:
         return []
-    # Een veld met None gaat weg (alleen `over` kan dat), de rest wordt gezet.
+    # Een veld met None gaat weg (`over`, `opTafelGepland` en `zin`), de rest wordt gezet.
     namen = {"#v{}".format(i): naam for i, naam in enumerate(velden)}
     waarden = {
         ":v{}".format(i): dynamo.waarde(waarde) for i, waarde in enumerate(velden.values()) if waarde is not None

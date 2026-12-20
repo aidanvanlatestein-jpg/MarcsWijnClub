@@ -5,6 +5,7 @@ import { Hoofdknop, Onderkant } from '../onderdelen/Knoppen'
 import { useWhatsApp } from '../onderdelen/WhatsApp'
 import { TerugLink } from '../onderdelen/Kop'
 import { terug, type Ga } from '../route'
+import { AVOND_VANZELF } from '../schakelaars'
 
 export type Pagina = 'voorwaarden' | 'privacy' | 'wissen'
 
@@ -33,6 +34,12 @@ export function Marc({ ga }: { ga: Ga }) {
             lekker vind. Vraag gerust wat je wilt weten, ik antwoord zelf.
           </p>
           <p className="uitleg-voorbeeld">Voorbeeldtekst. Marc schrijft deze tekst zelf.</p>
+          {AVOND_VANZELF && (
+            <>
+              <p className="tekst">Op een avond komen de wijnen soms op een vaste tijd op tafel, ook als ik zelf even in de keuken sta.</p>
+              <p className="uitleg-voorbeeld">Voorbeeldzin over een avond die vanzelf loopt. Marc schrijft deze zin zelf.</p>
+            </>
+          )}
           <nav className="grote-links" aria-label="Over de club">
             <Link onClick={() => setPagina('voorwaarden')}>Voorwaarden</Link>
             <Link onClick={() => setPagina('privacy')}>Privacy</Link>

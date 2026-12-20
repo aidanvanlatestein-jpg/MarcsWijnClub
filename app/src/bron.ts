@@ -13,7 +13,7 @@ import { ALGEMEEN, maakVraag, ZONDER_SESSIE, type Sessie, type Uitkomst } from '
 import { voorbeeldEtiket, voorbeeldOver, voorbeeldVoorstellen } from './voorbeeld'
 import * as server from './voorbeeldserver'
 import {
-  iso, LID, magBestellen, redenenVoorConcept, zoekConcept, zoekWijn,
+  geplandeTijden, iso, LID, magBestellen, redenenVoorConcept, tijdenBuitenAvond, zoekConcept, zoekWijn,
   type BiedingStaat, type Concept, type Fout, type FoutCode, type LidStaat, type Melding, type ServerStaat,
 } from './voorbeeldserver'
 
@@ -136,6 +136,10 @@ export interface BeheerWijn {
   partij?: number
   opTafelSinds?: string
   opSinds?: string
+  /** Alleen bij een avond die vanzelf loopt: wanneer hij vanzelf op tafel komt (roadmap 30, stap C). */
+  opTafelGepland?: string
+  /** Wat Marc erbij zegt als hij op tafel komt. */
+  zin?: string
   [veld: string]: unknown
 }
 
@@ -151,6 +155,8 @@ export interface BeheerLijst {
   aangemaakt?: string
   aangekondigdOp?: string
   geslotenOp?: string
+  /** Alleen aanwezig als de avond vanzelf loopt (roadmap 30, stap C). */
+  vanzelf?: true
   wijnen: BeheerWijn[]
   tellers?: { flessen: number; bonnen: number; betaald: number }
 }
@@ -417,6 +423,11 @@ export interface Bron {
   zetKlaar(lijstId: string, kaart: Wijnkaart, prijs: number, aantal: number): Promise<Uitkomst<BeheerWijn>>
   /** PUT /api/beheer/wijnen/{wijnId}: prijs en aantal van een wijn die nog klaarstaat. */
   wijzigKlaargezet(wijnId: string, prijs: number, aantal: number): Promise<Uitkomst<BeheerWijn>>
+  /**
+   * PUT /api/beheer/lijsten/{lijstId} met vanzelf false: "Ik doe het zelf". De avond loopt niet meer vanzelf en de
+   * wijnen die nog niet op tafel staan, verliezen hun tijd (roadmap 30, stap C).
+   */
+  doeHetZelf(lijstId: string): Promise<Uitkomst<BeheerLijst>>
 }
 
 // ---- Van de voorbeeldserver naar het contract ----
@@ -537,7 +548,7 @@ export function naarBeheerWijn(w: Wijn, lijstId: string): BeheerWijn {
     korteNaam: w.korteNaam, producent: w.producent, jaargang: w.jaargang, streek: w.streek,
     kleur: w.kleur && KLEUREN.includes(w.kleur) ? w.kleur : undefined, land: w.land, volheid: w.volheid, druif: w.druif,
     tekst: w.tekst || undefined, over: geldigOver(w.over), spijs: w.spijs, drinken: w.drinken, foto: w.foto, prijs: w.prijs, voorraad: w.voorraad,
-    partij: w.partij, opTafelSinds: w.opTafelSinds, opSinds: w.opSinds,
+    partij: w.partij, opTafelSinds: w.opTafelSinds, opSinds: w.opSinds, opTafelGepland: w.opTafelGepland, zin: w.zin,
   })
 }
 
@@ -548,7 +559,7 @@ export function naarBeheerLijst(s: ServerStaat): BeheerLijst {
   const betaald = s.bestellingen.filter((b) => b.lijstId === l.lijstId && b.status === 'betaald')
   return zonderLeeg({
     lijstId: l.lijstId, titel: l.titel, inleiding: l.inleiding, status, openVan: l.openVan, openTot: l.openTot, levering: l.levering,
-    aangekondigdOp: l.aankondigingOp, geslotenOp: l.geslotenOp,
+    aangekondigdOp: l.aankondigingOp, geslotenOp: l.geslotenOp, vanzelf: l.vanzelf ? (true as const) : undefined,
     wijnen: l.wijnen.map((w) => naarBeheerWijn(w, l.lijstId)),
     tellers: {
       flessen: betaald.reduce((som, b) => som + b.regels.reduce((x, r) => x + r.aantal, 0), 0),
@@ -564,8 +575,17 @@ function tekstOf(waarde: string | undefined, max: number): string | undefined {
   return schoon ? schoon.slice(0, max) : undefined
 }
 
-/** POST /api/beheer/wijnen (contract/wijn-aanvraag.schema.json) uit een wijn of kaart, met prijs en aantal. */
-export function wijnAanvraag(lijstId: string, w: Omit<Wijn, 'wijnId' | 'letter' | 'volgorde' | 'prijs' | 'voorraad'> & { letter?: string }, prijs: number, aantal: number) {
+/**
+ * POST /api/beheer/wijnen (contract/wijn-aanvraag.schema.json) uit een wijn of kaart, met prijs en aantal. Bij een
+ * avond die vanzelf loopt ook de tijd en de zin (roadmap 30, stap C).
+ */
+export function wijnAanvraag(
+  lijstId: string,
+  w: Omit<Wijn, 'wijnId' | 'letter' | 'volgorde' | 'prijs' | 'voorraad'> & { letter?: string },
+  prijs: number,
+  aantal: number,
+  plan: { opTafelGepland?: string; zin?: string } = {},
+) {
   return zonderLeeg({
     lijstId,
     naam: w.naam.trim().slice(0, 120),
@@ -584,6 +604,8 @@ export function wijnAanvraag(lijstId: string, w: Omit<Wijn, 'wijnId' | 'letter' 
     prijs,
     voorraad: aantal,
     letter: w.letter && /^[A-Z]{1,2}$/.test(w.letter) ? w.letter : undefined,
+    opTafelGepland: plan.opTafelGepland,
+    zin: tekstOf(plan.zin, 280),
   })
 }
 
@@ -731,6 +753,7 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
       if (!c) return { ok: false, fout: { fout: 'niet_gevonden', bericht: 'Deze avond is er niet (meer).' } }
       const redenen = redenenVoorConcept(s, c, klok())
       if (redenen.length > 0) return { ok: false, fout: { fout: 'niet_aan_te_kondigen', bericht: 'De avond is nog niet klaar om aan te kondigen.', redenen } }
+      if (tijdenBuitenAvond(c).length > 0) return { ok: false, fout: TIJD_BUITEN_AVOND }
       const na = server.kondigAan(s, c.lijstId, klok())
       winkel.schrijf(na)
       return { ok: true, waarde: naarBeheerLijst(na) }
@@ -786,6 +809,13 @@ export function maakVoorbeeldBron(winkel: Winkel, klok: () => string = nuUtc, wa
       winkel.schrijf(na)
       return { ok: true, waarde: naarBeheerWijn(zoekWijn(na, wijnId)!, na.lijst.lijstId) }
     },
+    async doeHetZelf(lijstId) {
+      const s = winkel.lees()
+      if (s.lijst.lijstId !== lijstId) return { ok: false, fout: NIET_GEVONDEN }
+      if (s.lijst.status !== 'open') return { ok: false, fout: AVOND_DICHT }
+      winkel.schrijf(server.doeHetZelf(s))
+      return { ok: true, waarde: naarBeheerLijst(winkel.lees()) }
+    },
   }
 }
 
@@ -796,6 +826,7 @@ const NIET_GEVONDEN: Fout = { fout: 'niet_gevonden', bericht: 'Dit is er niet (m
 const ANDERE_STAND: Fout = { fout: 'ongeldige_overgang', bericht: 'De avond staat al anders. Kijk hoe hij nu staat.' }
 const AVOND_DICHT: Fout = { fout: 'avond_dicht', bericht: 'De avond is niet open.' }
 const AL_OP_TAFEL: Fout = { fout: 'al_op_tafel', bericht: 'Deze wijn staat al op tafel.' }
+const TIJD_BUITEN_AVOND: Fout = { fout: 'tijd_buiten_avond', bericht: 'Die tijd valt buiten de avond.' }
 
 /** Een bon van het ingelogde lid in de vorm van het contract; van een ander lid niet_gevonden, net als de handler. */
 function eigenBestelling(s: ServerStaat, bestellingId: string): Uitkomst<Bestelling> {
@@ -877,6 +908,7 @@ export function nietGekoppeldeBron(): Bron {
     zegTegenTafel: nee,
     zetKlaar: nee,
     wijzigKlaargezet: nee,
+    doeHetZelf: nee,
   }
 }
 
@@ -991,6 +1023,8 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
     beheerAvond,
     async kondigAan(concept) {
       if (concept.veiling) return { ok: false, fout: VEILING_NOG_NIET }
+      // Bij vanzelf: de avond met vanzelf, en elke wijn met zijn tijd en zin (roadmap 30, stap C).
+      const tijden = geplandeTijden(concept)
       let stand = halfAangekondigd.get(concept.lijstId)
       if (!stand) {
         const nieuw = await vraag<BeheerLijst>('/beheer/lijsten', {
@@ -1001,6 +1035,7 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
             openVan: concept.openVan,
             openTot: concept.openTot,
             levering: concept.levering,
+            vanzelf: concept.vanzelf ? true : undefined,
           }),
         })
         if (!nieuw.ok) return nieuw
@@ -1009,7 +1044,8 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
       }
       for (const w of [...concept.wijnen].sort((a, b) => a.volgorde - b.volgorde)) {
         if (stand.wijnen.has(w.wijnId)) continue
-        const klaar = await vraag<BeheerWijn>('/beheer/wijnen', { method: 'POST', inhoud: wijnAanvraag(stand.lijstId, w, w.prijs, w.partij ?? w.voorraad) })
+        const plan = concept.vanzelf ? { opTafelGepland: tijden.get(w.wijnId), zin: w.zin } : {}
+        const klaar = await vraag<BeheerWijn>('/beheer/wijnen', { method: 'POST', inhoud: wijnAanvraag(stand.lijstId, w, w.prijs, w.partij ?? w.voorraad, plan) })
         if (!klaar.ok) return klaar
         stand.wijnen.add(w.wijnId)
       }
@@ -1023,6 +1059,7 @@ export function maakApiBron({ api, sessie, token, doeFetch, spiegel }: ApiOpties
     zegTegenTafel: async (lijstId, tekst) => naMarc(await vraag<FeedRij>(`/beheer/lijsten/${pad(lijstId)}/feed`, { method: 'POST', inhoud: { tekst: tekst.trim() } })),
     zetKlaar: async (lijstId, kaart, prijs, aantal) => naMarc(await vraag<BeheerWijn>('/beheer/wijnen', { method: 'POST', inhoud: wijnAanvraag(lijstId, kaart, prijs, aantal) })),
     wijzigKlaargezet: async (wijnId, prijs, aantal) => naMarc(await vraag<BeheerWijn>(`/beheer/wijnen/${pad(wijnId)}`, { method: 'PUT', inhoud: { prijs, voorraad: aantal } })),
+    doeHetZelf: async (lijstId) => naMarc(await vraag<BeheerLijst>(`/beheer/lijsten/${pad(lijstId)}`, { method: 'PUT', inhoud: { vanzelf: false } })),
     herken: (bericht) => vraag<HerkendBericht>('/beheer/herken', { method: 'POST', inhoud: { bericht } }),
     async leesEtiket(foto) {
       if (!(FOTO_TYPES as readonly string[]).includes(foto.type) || foto.size === 0 || foto.size > MAX_FOTO) return { ok: false, fout: ONGELDIGE_FOTO }
@@ -1125,6 +1162,7 @@ export function bronNaConfig(laad: () => Promise<Config>, maak: (soort: 'voorbee
     zegTegenTafel: async (lijstId, tekst) => (await gekozen).zegTegenTafel(lijstId, tekst),
     zetKlaar: async (lijstId, kaart, prijs, aantal) => (await gekozen).zetKlaar(lijstId, kaart, prijs, aantal),
     wijzigKlaargezet: async (wijnId, prijs, aantal) => (await gekozen).wijzigKlaargezet(wijnId, prijs, aantal),
+    doeHetZelf: async (lijstId) => (await gekozen).doeHetZelf(lijstId),
   }
 }
 
@@ -1221,6 +1259,7 @@ export const FOUTTEKSTEN: Record<FoutCode, { kop: string; tekst: string; bericht
   ongeldige_overgang: { kop: 'Dat kan nu niet', tekst: 'De avond veranderde net. Kijk hoe hij nu staat en probeer het opnieuw.' },
   ongeldige_wijn: { kop: 'Wijn klopt niet', tekst: 'Kijk naam, prijs en aantal na.', bericht: true },
   al_op_tafel: { kop: 'Staat al op tafel', tekst: 'Deze wijn staat al op tafel; wijzigen kan niet meer.' },
+  tijd_buiten_avond: { kop: 'Tijd buiten de avond', tekst: 'Kies voor elke wijn een tijd tussen het begin en het einde van de avond.' },
   ongeldig_lid: { kop: 'Uitnodigen lukte niet', tekst: 'Kijk naam en e-mailadres na.', bericht: true },
   al_lid: { kop: 'Al lid', tekst: 'Dit e-mailadres is al lid. Stuur zo nodig de uitnodiging opnieuw.', bericht: true },
   ongeldig_adres: { kop: 'Adres klopt niet', tekst: 'Kijk straat, postcode en plaats na.', bericht: true },

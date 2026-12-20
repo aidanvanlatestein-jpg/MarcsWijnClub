@@ -21,3 +21,11 @@ export const OVER_WIJN = import.meta.env.VITE_OVER_WIJN === 'aan'
  * VITE_TEKSTVOORSTELLEN=aan. Leden merken er niets van: zij zien alleen de tekst die Marc bewaart.
  */
 export const TEKSTVOORSTELLEN = import.meta.env.VITE_TEKSTVOORSTELLEN === 'aan'
+
+/**
+ * De avond loopt vanzelf (onderwerp 30 op de roadmap, stap C): bij Plannen krijgt elke wijn een tijd en wat Marc
+ * erbij zegt, en op de avond komt hij op die tijd vanzelf op tafel. Staat uit tot Marc besluit over "Zonder Marc op
+ * de avond" (pilotplan); alleen aan in een build met VITE_AVOND_VANZELF=aan. Zonder de schakelaar gedraagt een avond
+ * zich zoals altijd: Marc zet elke wijn zelf op tafel.
+ */
+export const AVOND_VANZELF = import.meta.env.VITE_AVOND_VANZELF === 'aan'

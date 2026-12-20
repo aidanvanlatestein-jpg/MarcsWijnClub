@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import gevallen from '../../tests/gedeeld/regels.json'
 import { geldigOver } from './bron'
-import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
+import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, verdeel, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'totaal', 'verdeel', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -34,6 +34,10 @@ describe('gedeelde regels', () => {
 
   it.each(gevallen.waaromNietAankondigen)('aankondigen: $redenen', ({ avond, andereOpen, nu, redenen }) => {
     expect(waaromNietAankondigen(avond, andereOpen, nu)).toEqual(redenen)
+  })
+
+  it.each(gevallen.verdeel)('verdeel: $uitleg', ({ openVan, openTot, aantal, tijden }) => {
+    expect(verdeel(openVan, openTot, aantal)).toEqual(tijden)
   })
 
   it('kent dezelfde versie van de voorwaarden', () => {

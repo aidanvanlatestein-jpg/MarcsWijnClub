@@ -14,7 +14,7 @@
         "ongeldig_bericht", "ongeldige_notitie", "model_niet_beschikbaar", "zoeken_niet_beschikbaar",
         "geen_levering_aangeboden", "ongeldige_levering", "ongeldig_moment", "geen_ophaalplek",
         "veiling_loopt", "ongeldig_bestand",
-        "ongeldige_avond", "niet_aan_te_kondigen", "ongeldige_overgang", "ongeldige_wijn", "al_op_tafel",
+        "ongeldige_avond", "niet_aan_te_kondigen", "ongeldige_overgang", "ongeldige_wijn", "al_op_tafel", "tijd_buiten_avond",
         "ongeldig_lid", "al_lid", "ongeldig_adres", "lid_is_beheer", "geen_lid", "ongeldig_profiel"
       ]
     },

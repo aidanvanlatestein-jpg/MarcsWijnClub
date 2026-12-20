@@ -997,6 +997,11 @@ main { flex: 1; display: block; }
 .velden { display: flex; flex-direction: column; gap: 12px; }
 .rij-velden.zonder-marge { padding: 0; }
 .volgorde-rij { gap: 10px; }
+/* Een avond die vanzelf loopt (roadmap 30, stap C): de tijd en de zin onder elke wijn in de stap Volgorde. */
+.plan-wijn { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+.plan-velden { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); gap: 10px; align-items: end; }
+.plan-velden > p { grid-column: 1 / -1; }
+.plan-velden .invoer { min-height: 48px; width: 100%; }
 .volgorde-letter {
   flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ink);
   font-size: 18px; font-weight: 700;

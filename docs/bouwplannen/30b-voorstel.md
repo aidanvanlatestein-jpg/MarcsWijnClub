@@ -112,7 +112,7 @@ Een eigen PR, na de poort.
 ## Niet in deze sessie
 
 - **De veilingfles.** De veiling hangt nog niet aan de API (week 6). Het voorstel is alleen de lijst.
-- Wijnen die vanzelf op tafel komen: [30C](30c-avond-loopt.md). Aankondigen zonder Marc: [30D](30d-vanzelf-plannen.md).
+- Wijnen die vanzelf op tafel komen: stap C, gebouwd op 20 december 2026 (De avond loopt vanzelf in hoofdstuk 3 van de [bouwspecificatie](../bouwspecificatie.md)). Aankondigen zonder Marc: [30D](30d-vanzelf-plannen.md).
 - Kiezen met het model, of op wat goed verkocht. Dat laatste vraagt de cijfers van onderwerp 5.
 - Het bericht voor de WhatsApp-groep. Dat is onderwerp 3.
 - Uitrollen. Geen `cdk deploy`.

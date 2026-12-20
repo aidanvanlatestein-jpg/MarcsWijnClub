@@ -89,7 +89,7 @@ Alles wat de vorm van de app bepaalt, op één plek. **Besloten** staat vast. **
 | Bovengrens op een bod | Voorlopige bouwkeuze · Marc | Een bod is hoogstens drie keer het minimum, om een tikfout op te vangen |
 | Een winnaar die niet betaalt | Open · Marc | Na 48 uur vervalt de bon en krijgt Marc bericht. Hoe de fles naar de volgende bieder gaat, regelt Marc in de pilot buiten de app |
 | Een open bon annuleren | Open · Marc | Kan nu niet; een bon vervalt vanzelf. Zie de bouwspecificatie, hoofdstuk 9 |
-| Zonder Marc op de avond | Open · Marc | Een wijn komt alleen op tafel als Marc hem neerzet. Of wijnen op de begintijd vanzelf op tafel moeten kunnen komen, is niet gekozen |
+| Zonder Marc op de avond | Open · Marc | Een wijn komt alleen op tafel als Marc hem neerzet. Of wijnen op de begintijd vanzelf op tafel moeten kunnen komen, is niet gekozen. Op 20 december 2026 is het gebouwd achter een schakelaar die uit staat tot Marc beslist (roadmap onderwerp 30, stap C); met de schakelaar uit verandert er niets aan de avond |
 
 Het plan rust daarnaast op zes aannames die nog niet bevestigd zijn:
 

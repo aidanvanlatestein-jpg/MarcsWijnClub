@@ -599,7 +599,38 @@ def test_een_wijn_in_beheer_past_bij_het_contract(past, beheeropslag, route, inh
     past("beheer-wijn.schema.json", body(uit))
 
 
+def test_een_avond_die_vanzelf_loopt_past_bij_het_contract(past, beheeropslag):
+    """Roadmap onderwerp 30, stap C: vanzelf op de avond, en opTafelGepland en zin op een wijn."""
+    from wijnclub.handlers import beheer_lijsten, beheer_wijnen
+
+    beheeropslag.lijsten["l-1"].update(status="concept", vanzelf=True)
+    inhoud = {**NIEUWE_WIJN, "opTafelGepland": "2026-12-15T19:00:00Z", "zin": "Proef maar, hij is net open."}
+    past("wijn-aanvraag.schema.json", inhoud)
+    uit = beheer_wijnen.handler(_beheer_aanvraag("POST /api/beheer/wijnen", inhoud), None)
+    assert uit["statusCode"] == 201, uit["body"]
+    past("beheer-wijn.schema.json", body(uit))
+    for wijziging in ({"opTafelGepland": "2026-12-15T19:30:00Z", "zin": "Nu de rode."}, {"opTafelGepland": None, "zin": None}):
+        past("wijn-aanvraag.schema.json#/$defs/wijziging", wijziging)
+        uit = beheer_wijnen.handler(_beheer_aanvraag("PUT /api/beheer/wijnen/{wijnId}", wijziging, wijnId="w-1"), None)
+        assert uit["statusCode"] == 200, uit["body"]
+        past("beheer-wijn.schema.json", body(uit))
+    beheeropslag.lijsten["l-1"].update(status="open")
+    past("lijst-aanvraag.schema.json", {"vanzelf": False})
+    uit = beheer_lijsten.handler(_beheer_aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"vanzelf": False}, lijstId="l-1"), None)
+    assert uit["statusCode"] == 200, uit["body"]
+    past("beheer-lijst.schema.json", body(uit))
+    beheeropslag.lijsten["l-1"].update(vanzelf=True)
+    beheeropslag.wijnen["w-1"].update(opTafelGepland="2026-12-15T19:00:00Z", zin="Proef maar.")
+    uit = beheer_lijsten.handler(_beheer_aanvraag("GET /api/beheer/lijsten/{lijstId}", lijstId="l-1"), None)
+    past("beheer-lijst.schema.json", body(uit))
+    assert body(uit)["vanzelf"] is True
+
+
 @pytest.mark.parametrize("schema, inhoud", [
+    ("lijst-aanvraag.schema.json", {"vanzelf": "ja"}),
+    ("wijn-aanvraag.schema.json#/$defs/wijziging", {"zin": "twee\nregels"}),
+    ("wijn-aanvraag.schema.json#/$defs/wijziging", {"zin": "x" * 281}),
+    ("wijn-aanvraag.schema.json#/$defs/wijziging", {"opTafelGepland": "om acht uur"}),
     ("lijst-aanvraag.schema.json", {"titel": ""}),
     ("lijst-aanvraag.schema.json", {"status": "concept"}),
     ("lijst-aanvraag.schema.json", {"lidId": "lid-1"}),

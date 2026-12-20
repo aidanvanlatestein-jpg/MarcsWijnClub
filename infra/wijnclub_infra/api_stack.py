@@ -250,9 +250,21 @@ class ApiStack(Stack):
         Elke functie krijgt alleen de acties die hij uitvoert, op alleen zijn eigen tabellen. Een transactie vraagt
         per stap het recht van die stap: PutItem, UpdateItem of ConditionCheckItem.
         """
-        # De taak: opent de avond op openVan en sluit hem op openTot. Alleen UpdateItem op lijsten.
-        taak = self._functie("Taak", "wijnclub.handlers.taak.handler", {"TABEL_LIJSTEN": tabellen["lijsten"].table_name})
-        tabellen["lijsten"].grant(taak, "dynamodb:UpdateItem")
+        # De taak: opent de avond op openVan, sluit hem op openTot (UpdateItem op lijsten) en zet bij een avond die
+        # vanzelf loopt een wijn op tafel op zijn tijd: de avond en de wijn lezen (GetItem), en de transactie van Op
+        # tafel (ConditionCheckItem op lijsten, UpdateItem op wijnen, PutItem op feed). Niets anders.
+        taak = self._functie(
+            "Taak",
+            "wijnclub.handlers.taak.handler",
+            {
+                "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
+                "TABEL_WIJNEN": tabellen["wijnen"].table_name,
+                "TABEL_FEED": tabellen["feed"].table_name,
+            },
+        )
+        tabellen["lijsten"].grant(taak, "dynamodb:UpdateItem", "dynamodb:GetItem", "dynamodb:ConditionCheckItem")
+        tabellen["wijnen"].grant(taak, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        tabellen["feed"].grant(taak, "dynamodb:PutItem")
 
         # Eén schemagroep per omgeving, en één rol die alleen deze ene functie mag aanroepen.
         groepnaam = "wijnclub-{}".format(omgeving.naam)
@@ -284,20 +296,13 @@ class ApiStack(Stack):
         tabellen["lijsten"].grant_read_data(lijsten)
         tabellen["lijsten"].grant(lijsten, "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem")
         tabellen["wijnen"].grant_read_data(lijsten)
+        # "Ik doe het zelf" wist opTafelGepland van de wijnen in dezelfde transactie als de avond.
+        tabellen["wijnen"].grant(lijsten, "dynamodb:UpdateItem")
         tabellen["feed"].grant(lijsten, "dynamodb:PutItem")
         # De tellers per avond: de bestellingen van die avond, via lijst-index.
         tabellen["bestellingen"].grant(lijsten, "dynamodb:Query")
         # Taken aanmaken en bijwerken, alleen in de eigen groep, en alleen de eigen rol doorgeven aan Scheduler.
-        lijsten.add_to_role_policy(
-            iam.PolicyStatement(actions=["scheduler:CreateSchedule", "scheduler:UpdateSchedule"], resources=[schemas])
-        )
-        lijsten.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["iam:PassRole"],
-                resources=[rol.role_arn],
-                conditions={"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}},
-            )
-        )
+        self._mag_taken_zetten(lijsten, schemas, rol)
 
         wijnen = self._functie(
             "BeheerWijnen",
@@ -306,8 +311,14 @@ class ApiStack(Stack):
                 "TABEL_LIJSTEN": tabellen["lijsten"].table_name,
                 "TABEL_WIJNEN": tabellen["wijnen"].table_name,
                 "TABEL_FEED": tabellen["feed"].table_name,
+                "TAKEN_GROEP": groepnaam,
+                "TAKEN_DOEL": taak.function_arn,
+                "TAKEN_ROL": rol.role_arn,
             },
         )
+        # Een tijd op een wijn van een avond die vanzelf loopt, zet of verschuift de taak tafel: dezelfde rechten op
+        # taken als BeheerLijsten (aanmaken en bijwerken in de eigen groep, alleen de eigen rol doorgeven).
+        self._mag_taken_zetten(wijnen, schemas, rol)
         tabellen["lijsten"].grant(wijnen, "dynamodb:GetItem", "dynamodb:ConditionCheckItem")
         tabellen["wijnen"].grant_read_data(wijnen)
         tabellen["wijnen"].grant(wijnen, "dynamodb:PutItem", "dynamodb:UpdateItem")
@@ -327,6 +338,21 @@ class ApiStack(Stack):
             ("/api/beheer/wijnen/{wijnId}/op-tafel", apigwv2.HttpMethod.POST, integratie_wijnen),
         ):
             self.api.add_routes(path=pad, methods=[methode], integration=integratie)
+
+    @staticmethod
+    def _mag_taken_zetten(functie: lambda_.Function, schemas: str, rol: iam.Role) -> None:
+        """Taken aanmaken en bijwerken, alleen in de eigen groep, en alleen de eigen rol doorgeven aan Scheduler.
+        Verwijderen mag niet: een taak waarvan de voorwaarde niet klopt, doet niets."""
+        functie.add_to_role_policy(
+            iam.PolicyStatement(actions=["scheduler:CreateSchedule", "scheduler:UpdateSchedule"], resources=[schemas])
+        )
+        functie.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["iam:PassRole"],
+                resources=[rol.role_arn],
+                conditions={"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}},
+            )
+        )
 
     def _bestellen(self, omgeving: Omgeving, tabellen: Mapping[str, dynamodb.Table], stage: apigwv2.HttpStage) -> None:
         """Bestellen en betalen, de melding van Mollie en de taak voor verlopen. Zie het bouwplan voor de avond, deel 2.

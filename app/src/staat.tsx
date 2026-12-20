@@ -34,8 +34,8 @@ import { SLEUTEL, type Sessie } from './api'
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
 export {
-  avondLoopt, bonNummer, eersteWoord, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
-  redenenVoorConcept, roepNaam, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
+  avondLoopt, bonNummer, eersteWoord, geplandeTijden, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
+  redenenVoorConcept, tijdenBuitenAvond, roepNaam, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
 } from './voorbeeldserver'
 export type { BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
 
@@ -135,7 +135,8 @@ export type Actie =
   | { type: 'nieuweKaart'; kaart: Wijnkaart }
   | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>> }
   | { type: 'nieuwConcept'; lijstId: string; nu: string }
-  | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
+  | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering; vanzelf?: boolean }
+  | { type: 'planWijn'; lijstId: string; wijnId: string; opTafelGepland?: string | null; zin?: string | null }
   | { type: 'verwijderConcept'; lijstId: string }
   | { type: 'zetKlaar'; lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }
   | ({ type: 'zetVeilingKlaar' } & VeilingInvoer)
@@ -489,6 +490,10 @@ function stap(s: Staat, a: Actie): Staat {
     case 'wijzigConcept': {
       const { type: _, lijstId, ...wijzig } = a
       return server.wijzigConcept(s, lijstId, wijzig)
+    }
+    case 'planWijn': {
+      const { type: _, lijstId, wijnId, ...plan } = a
+      return server.planWijn(s, lijstId, wijnId, plan)
     }
     case 'verwijderConcept':
       return server.verwijderConcept(s, a.lijstId)

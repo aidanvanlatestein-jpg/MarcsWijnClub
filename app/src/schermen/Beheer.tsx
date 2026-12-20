@@ -18,7 +18,7 @@ import { controleerKeuze, FotoFout, KAN_NIET_OPENEN, verklein } from '../foto'
 import { leesLetters } from '../regels'
 import { adres as routeAdres, type BeheerTab, type Ga } from '../route'
 import { avondLoopt, gesorteerd, LID, kaartVan, klaar, korteNaam, levermomenten, opTafel, roepNaam, tellers, useBron, useStaat, veilingVanAvond, zoekKaart, type Staat } from '../staat'
-import { KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN } from '../schakelaars'
+import { AVOND_VANZELF, KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN } from '../schakelaars'
 import type { Bestelling, Kleur, LeverSoort, Over, Volheid, Wijn, Wijnkaart } from '../types'
 import { voorbeeldBericht, voorbeeldBerichten, voorbeeldEtiket, voorbeeldLedenBinnen, voorbeeldSnelleZinnen } from '../voorbeeld'
 import { LEVER_WOORD } from './Bestelling'
@@ -618,6 +618,7 @@ function BeheerLive({ ga }: { ga: Ga }) {
   }, [bron])
   const [tekst, setTekst] = useState('')
   const [sluiten, setSluiten] = useState(false)
+  const [zelf, setZelf] = useState(false)
   /** Het paneel om uit de voorraad klaar te zetten, of om een klaargezette wijn te wijzigen. */
   const [paneel, setPaneel] = useState<{ wijn?: Wijn } | null>(null)
   const kaartVoor = (w: Wijn): Wijnkaart => (w.kaartId && zoekKaart(staat, w.kaartId)) || kaartVan(w, w.kaartId ?? w.wijnId, '')
@@ -628,6 +629,8 @@ function BeheerLive({ ga }: { ga: Ga }) {
   const veiling = veilingVanAvond(staat)
   const live = lijst.fase === 'live'
   const volgende = klaarstaand[0]
+  // De avond loopt vanzelf (roadmap 30, stap C): alleen met de schakelaar, en alleen tot hij sluit.
+  const vanzelf = AVOND_VANZELF && Boolean(lijst.vanzelf) && avondLoopt(staat)
 
   const stuur = async (zin: string) => {
     if (!zin.trim()) return
@@ -658,6 +661,12 @@ function BeheerLive({ ga }: { ga: Ga }) {
         </div>
         {/* Op de telefoon onder elkaar; breed twee kolommen: links de lijsten die lang worden, rechts de tellers,
             het bericht en de veiling (app.css). De volgorde hier is die van de telefoon. */}
+        {vanzelf && (
+          <BeheerBlok titel="De avond loopt vanzelf">
+            <p className="tekst klein gedempt">Elke wijn komt op zijn tijd op tafel, met wat je erbij schreef. Je kunt er altijd een eerder neerzetten.</p>
+            <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => setZelf(true)}>Ik doe het zelf</button>
+          </BeheerBlok>
+        )}
         <div className="avond-kolommen">
           <div className="tellers lijn-boven lijn-onder">
             <div><strong>{t.flessen}</strong><span>FLESSEN</span></div>
@@ -674,6 +683,7 @@ function BeheerLive({ ga }: { ga: Ga }) {
                   <div>
                     <strong>{naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang })}</strong>
                     <span>{w.partij ?? w.voorraad} flessen · {euro(w.prijs)} · {w.foto ? 'tekst en foto klaar' : 'nog geen foto'}</span>
+                    {vanzelf && w.opTafelGepland && <span className="goud">komt om {tijd(w.opTafelGepland)}</span>}
                   </div>
                   <button type="button" className="tekstlink zonder-lijn gedempt" onClick={() => setPaneel({ wijn: w })}>Wijzig</button>
                 </div>
@@ -763,6 +773,16 @@ function BeheerLive({ ga }: { ga: Ga }) {
         </div>
       </div>
       {sluiten && <SluitBevestiging onSluit={() => setSluiten(false)} />}
+      {zelf && (
+        <Blad titel="Zelf verder?" onSluit={() => setZelf(false)}>
+          <p className="tekst">
+            Daarna komt er niets meer vanzelf op tafel: je zet elke wijn zelf neer. De tijden vervallen. Dit kun je op
+            deze avond niet terugzetten.
+          </p>
+          <Hoofdknop disabled={bezig} onClick={() => void doe(() => bron.doeHetZelf(lijst.lijstId)).then(() => setZelf(false))}>Ik doe het zelf</Hoofdknop>
+          <button type="button" className="knop-grijs" onClick={() => setZelf(false)}><span>Toch niet</span></button>
+        </Blad>
+      )}
       {paneel && (
         <KlaarzetPaneel
           lijstId={lijst.lijstId}

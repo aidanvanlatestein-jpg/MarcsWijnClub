@@ -1,6 +1,6 @@
 # Bouwplan 30D: vanzelf plannen
 
-Gemaakt op 20 december 2026. Dit is het bouwplan voor stap D van onderwerp 30 op de [roadmap](../roadmap.md): de app kondigt het voorstel zelf aan, tenzij Marc het tegenhoudt. Het is bedoeld voor een eigen sessie in een eigen worktree. Het bouwt op [30A](30a-voorraad-telt.md), [30B](30b-voorstel.md) en [30C](30c-avond-loopt.md), en voegt weinig code toe: het is vooral één stand en de regels eromheen.
+Gemaakt op 20 december 2026. Dit is het bouwplan voor stap D van onderwerp 30 op de [roadmap](../roadmap.md): de app kondigt het voorstel zelf aan, tenzij Marc het tegenhoudt. Het is bedoeld voor een eigen sessie in een eigen worktree. Het bouwt op [30A](30a-voorraad-telt.md), [30B](30b-voorstel.md) en stap C (gebouwd op 20 december 2026, achter een schakelaar; zie De avond loopt vanzelf in hoofdstuk 3 van de [bouwspecificatie](../bouwspecificatie.md)), en voegt weinig code toe: het is vooral één stand en de regels eromheen.
 
 Is het gebouwd, dan staan de feiten in de bouwspecificatie en verdwijnt dit bestand in dezelfde PR.
 
@@ -120,6 +120,6 @@ Daarna in de browser, op telefoonbreedte:
 
 Dit plan raakt `handlers/taak.py`, `handlers/beheer_lijsten.py`, `domein/avond.py`, `api_stack.py`, `contract/`, `Plannen.tsx`, het scherm Huisregels, `voorbeeldserver.ts` en de vier documenten.
 
-- **Niet tegelijk met** [30B](30b-voorstel.md) deel 2 en [30C](30c-avond-loopt.md): alle drie raken de functie Taak en haar rechten.
+- **Niet tegelijk met** [30B](30b-voorstel.md) deel 2 en met wijzigingen aan stap C: alle drie raken de functie Taak en haar rechten.
 - **Niet tegelijk met** de veiling van week 6 en de meldingen van week 7.
 - **Wel tegelijk met** werk aan de ledenschermen en aan het nakijkscherm van een nieuwe fles.
