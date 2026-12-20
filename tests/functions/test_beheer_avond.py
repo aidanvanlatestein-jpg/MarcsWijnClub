@@ -327,3 +327,98 @@ def test_op_tafel_terwijl_de_avond_net_sloot(db):
     db.afbreken = [{"Code": "ConditionalCheckFailed"}, {"Code": "None"}, {"Code": "None"}]
     uit = beheer_wijnen.handler(aanvraag("POST /api/beheer/wijnen/{wijnId}/op-tafel", wijnId="w-1"), None)
     assert (uit["statusCode"], body(uit)["fout"]) == (409, "avond_dicht")
+
+
+# ---- Een avond die vanzelf loopt (roadmap onderwerp 30, stap C) ----
+
+TIJD_A = "2026-12-15T18:30:00Z"
+TIJD_B = "2026-12-15T19:30:00Z"
+
+
+def test_aankondigen_met_vanzelf_zet_een_taak_per_wijn_met_een_tijd(db, gezet):
+    concept(db, vanzelf=True)
+    wijn(db, wijnId="w-1", opTafelGepland=TIJD_A)
+    wijn(db, wijnId="w-2", letter="B", opTafelGepland=TIJD_B)
+    wijn(db, wijnId="w-3", letter="C")
+    uit = beheer_lijsten.handler(aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"status": "aangekondigd"}, lijstId="l-1"), None)
+    assert uit["statusCode"] == 200
+    assert [(t.naam, t.expressie) for t in gezet] == [
+        ("l-1-open", "at(2026-12-15T18:30:00)"), ("l-1-sluit", "at(2026-12-15T21:00:00)"),
+        ("l-1-tafel-1", "at(2026-12-15T18:30:00)"), ("l-1-tafel-2", "at(2026-12-15T19:30:00)"),
+    ]
+    assert gezet[2].invoer == {"soort": "tafel", "lijstId": "l-1", "wijnId": "w-1"}
+    assert body(uit)["vanzelf"] is True
+
+
+def test_aankondigen_met_een_tijd_buiten_de_avond(db, gezet):
+    concept(db, vanzelf=True)
+    wijn(db, opTafelGepland="2026-12-15T22:00:00Z")
+    uit = beheer_lijsten.handler(aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"status": "aangekondigd"}, lijstId="l-1"), None)
+    assert (uit["statusCode"], body(uit)["fout"]) == (400, "tijd_buiten_avond")
+    assert gezet == [] and db.transacties == []
+
+
+def test_ik_doe_het_zelf_op_een_open_avond(db, gezet):
+    concept(db, status="open", vanzelf=True)
+    wijn(db, wijnId="w-1", opTafelGepland=TIJD_A, opTafelSinds=TIJD_A)
+    wijn(db, wijnId="w-2", letter="B", opTafelGepland=TIJD_B)
+    uit = beheer_lijsten.handler(aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"vanzelf": False}, lijstId="l-1"), None)
+    assert uit["statusCode"] == 200
+    stappen = db.transacties[0]
+    assert stappen[0]["Update"]["UpdateExpression"] == "REMOVE #v0"
+    assert [s["Update"]["Key"]["wijnId"] for s in stappen[1:]] == [{"S": "w-2"}]
+    assert gezet == []
+
+
+def test_vanzelf_aanzetten_op_een_open_avond_kan_niet(db, gezet):
+    concept(db, status="open")
+    uit = beheer_lijsten.handler(aanvraag("PUT /api/beheer/lijsten/{lijstId}", {"vanzelf": True}, lijstId="l-1"), None)
+    assert (uit["statusCode"], body(uit)["fout"]) == (409, "ongeldige_overgang")
+
+
+def test_een_wijn_klaarzetten_met_een_tijd_en_een_zin(db, gezet):
+    concept(db, vanzelf=True)
+    uit = klaarzetten({"lijstId": "l-1", "naam": "Chianti", "prijs": 1600, "voorraad": 6, "opTafelGepland": TIJD_B, "zin": "Proef maar."})
+    assert uit["statusCode"] == 201
+    assert body(uit)["opTafelGepland"] == TIJD_B and body(uit)["zin"] == "Proef maar."
+    # Bij een concept nog geen taak: die komen bij aankondigen.
+    assert gezet == []
+
+
+def test_een_wijn_met_een_tijd_buiten_de_avond(db, gezet):
+    concept(db)
+    uit = klaarzetten({"lijstId": "l-1", "naam": "Chianti", "prijs": 1600, "voorraad": 6, "opTafelGepland": "2026-12-16T10:00:00Z"})
+    assert (uit["statusCode"], body(uit)["fout"]) == (400, "tijd_buiten_avond")
+
+
+@pytest.mark.parametrize("veld, waarde", [
+    ("opTafelGepland", "om acht uur"), ("zin", "een link: www.voorbeeld.nl"), ("zin", "x" * 281), ("zin", ""),
+])
+def test_een_tijd_of_zin_die_niet_klopt(db, veld, waarde):
+    concept(db)
+    wijn(db)
+    uit = beheer_wijnen.handler(aanvraag("PUT /api/beheer/wijnen/{wijnId}", {veld: waarde}, wijnId="w-1"), None)
+    assert (uit["statusCode"], body(uit)["fout"]) == (400, "ongeldige_wijn")
+
+
+def test_een_tijd_verschuiven_werkt_de_taak_bij(db, gezet):
+    concept(db, status="aangekondigd", vanzelf=True)
+    wijn(db, opTafelGepland=TIJD_A)
+    uit = beheer_wijnen.handler(aanvraag("PUT /api/beheer/wijnen/{wijnId}", {"opTafelGepland": TIJD_B}, wijnId="w-1"), None)
+    assert uit["statusCode"] == 200
+    assert [(t.naam, t.expressie) for t in gezet] == [("l-1-tafel-1", "at(2026-12-15T19:30:00)")]
+
+
+def test_een_tijd_zonder_vanzelf_zet_geen_taak(db, gezet):
+    concept(db, status="aangekondigd")
+    wijn(db)
+    uit = beheer_wijnen.handler(aanvraag("PUT /api/beheer/wijnen/{wijnId}", {"opTafelGepland": TIJD_B}, wijnId="w-1"), None)
+    assert uit["statusCode"] == 200 and gezet == []
+
+
+def test_een_tijd_weghalen_zet_geen_taak(db, gezet):
+    concept(db, status="open", vanzelf=True)
+    wijn(db, opTafelGepland=TIJD_B, zin="Proef maar.")
+    uit = beheer_wijnen.handler(aanvraag("PUT /api/beheer/wijnen/{wijnId}", {"opTafelGepland": None, "zin": None}, wijnId="w-1"), None)
+    assert uit["statusCode"] == 200 and gezet == []
+    assert db.transacties[0][1]["Update"]["UpdateExpression"] == "REMOVE #v0, #v1"

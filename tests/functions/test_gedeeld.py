@@ -9,7 +9,7 @@ from wijnclub.domein import avond, bestelling, bieding, geld, huisregels, leden,
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
 REGELS = {
     "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
-    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "stelVoor", "controleerHuisregels",
+    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "stelVoor", "controleerHuisregels", "verdeel",
 }
 
 
@@ -47,6 +47,11 @@ def test_betaal_voor(geval):
 def test_waarom_niet_aankondigen(geval):
     uit = avond.waarom_niet_aankondigen(geval["avond"], andere_open=geval["andereOpen"], nu=tijd.lees(geval["nu"]))
     assert uit == geval["redenen"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["verdeel"], ids=lambda g: g["uitleg"])
+def test_verdeel(geval):
+    assert avond.verdeel(geval["openVan"], geval["openTot"], geval["aantal"]) == geval["tijden"]
 
 
 def test_voorwaardenversie():
@@ -152,3 +157,4 @@ def test_controleer_huisregels(geval):
             huisregels.controleer_huisregels(geval["invoer"])
     else:
         assert huisregels.controleer_huisregels(geval["invoer"]) == geval["uit"]
+

@@ -3,7 +3,8 @@
 - `GET /api/beheer/lijsten` en `GET /api/beheer/lijsten/{lijstId}`: de avonden, ook in `concept`, met hun wijnen.
 - `POST /api/beheer/lijsten`: een nieuw concept.
 - `PUT /api/beheer/lijsten/{lijstId}`: wijzigen, aankondigen (`status` `aangekondigd`), eerder beginnen (`open`) en
-  eerder sluiten (`gesloten`). Aankondigen en een andere tijd zetten de taken in EventBridge Scheduler.
+  eerder sluiten (`gesloten`). Aankondigen en een andere tijd zetten de taken in EventBridge Scheduler. `vanzelf`
+  zet de avond die vanzelf loopt aan of uit; uit ("Ik doe het zelf") wist de tijden van de wijnen.
 - `POST /api/beheer/lijsten/{lijstId}/feed`: iets tegen de tafel zeggen.
 
 Alleen voor de groep `beheer`. In het logboek staat alleen de soort fout.
@@ -17,7 +18,7 @@ from wijnclub import antwoord, beheer, opslag, taken
 from wijnclub.domein import avond, dynamo, tijd
 from wijnclub.domein.avond import AvondFout
 
-TABELLEN = ("lijsten", "feed")
+TABELLEN = ("lijsten", "wijnen", "feed")
 
 
 def _lijst(event: Mapping[str, Any]) -> Dict[str, Any]:
@@ -64,13 +65,22 @@ def wijzig(event: Mapping[str, Any]) -> Dict[str, Any]:
     aantal, veiling_eindtijd = avond.telling(wijnen)
     nu = tijd.nu()
     andere_open = inhoud.get("status") == avond.AANGEKONDIGD and opslag.andere_avond_open(lijst["lijstId"])
+    geplande = [
+        wijn["opTafelGepland"]
+        for wijn in wijnen
+        if wijn.get("soort") == "vast" and wijn.get("opTafelGepland") and not wijn.get("opTafelSinds")
+    ]
     wijziging = avond.beoordeel_wijziging(
-        lijst, inhoud, andere_open=andere_open, aantal_wijnen=aantal, nu=nu, veiling_eindtijd=veiling_eindtijd
+        lijst, inhoud, andere_open=andere_open, aantal_wijnen=aantal, nu=nu, veiling_eindtijd=veiling_eindtijd,
+        geplande=geplande,
     )
     if wijziging.taken:
-        # Eerst de taken, dan de avond. Mislukt de avond daarna, dan doet een taak niets: zijn voorwaarde is de status.
-        taken.zet(avond.taken_voor({**lijst, **wijziging.velden}, wijziging.taken))
-    stappen = avond.wijziging_stappen(tabellen=opslag.tabelnamen(*TABELLEN), lijst=lijst, wijziging=wijziging, nu=nu)
+        # Eerst de taken, dan de avond. Mislukt de avond daarna, dan doet een taak niets: zijn voorwaarde is de status,
+        # en bij een taak `tafel` ook `vanzelf` op de avond.
+        taken.zet(avond.taken_voor({**lijst, **wijziging.velden}, wijziging.taken, wijnen))
+    stappen = avond.wijziging_stappen(
+        tabellen=opslag.tabelnamen(*TABELLEN), lijst=lijst, wijziging=wijziging, nu=nu, wijnen=wijnen
+    )
     if stappen:
         try:
             opslag.schrijf(stappen)

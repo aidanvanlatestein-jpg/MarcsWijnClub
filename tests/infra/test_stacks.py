@@ -867,18 +867,29 @@ LEZEN = {
 
 
 @pytest.mark.parametrize("naam", ["test", "prod"])
-def test_de_taak_mag_alleen_de_status_van_een_avond_bijwerken(naam, test, prod):
+def test_de_taak_mag_alleen_de_avond_bijwerken_en_een_wijn_op_tafel_zetten(naam, test, prod):
+    """Openen en sluiten (UpdateItem op lijsten), en bij een avond die vanzelf loopt de transactie van Op tafel:
+    de avond en de wijn lezen, de avond controleren, de wijn bijwerken en een rij in de feed. Niets anders."""
     regels = _beleid_van({"test": test, "prod": prod}[naam]["api"], TAAK)
-    assert _dynamo(regels) == {"Lijsten": {"dynamodb:UpdateItem"}}
-    assert {a for regel in regels for a in _acties(regel)} == {"dynamodb:UpdateItem"}
-    assert set(_functie({"test": test, "prod": prod}[naam]["api"], TAAK)["Properties"]["Environment"]["Variables"]) == {"TABEL_LIJSTEN"}
+    assert _dynamo(regels) == {
+        "Lijsten": {"dynamodb:UpdateItem", "dynamodb:GetItem", "dynamodb:ConditionCheckItem"},
+        "Wijnen": {"dynamodb:GetItem", "dynamodb:UpdateItem"},
+        "Feed": {"dynamodb:PutItem"},
+    }
+    assert {a for regel in regels for a in _acties(regel)} == {
+        "dynamodb:UpdateItem", "dynamodb:GetItem", "dynamodb:ConditionCheckItem", "dynamodb:PutItem",
+    }
+    assert set(_functie({"test": test, "prod": prod}[naam]["api"], TAAK)["Properties"]["Environment"]["Variables"]) == {
+        "TABEL_LIJSTEN", "TABEL_WIJNEN", "TABEL_FEED",
+    }
 
 
 def test_beheer_lijsten_mag_alleen_wat_hij_doet(test):
     regels = _beleid_van(test["api"], BEHEER_LIJSTEN)
     assert _dynamo(regels) == {
         "Lijsten": LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"},
-        "Wijnen": LEZEN,
+        # UpdateItem: "Ik doe het zelf" wist opTafelGepland van de wijnen.
+        "Wijnen": LEZEN | {"dynamodb:UpdateItem"},
         "Feed": {"dynamodb:PutItem"},
         "Bestellingen": {"dynamodb:Query"},
     }
@@ -893,7 +904,10 @@ def test_beheer_wijnen_mag_alleen_wat_hij_doet(test):
         "Wijnen": LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"},
         "Feed": {"dynamodb:PutItem"},
     }
-    assert {a for regel in regels for a in _acties(regel)} <= LEZEN | {"dynamodb:PutItem", "dynamodb:UpdateItem"}
+    # Taken zetten voor een avond die vanzelf loopt, zoals BeheerLijsten; geen verwijderen.
+    assert {a for regel in regels for a in _acties(regel)} <= LEZEN | {
+        "dynamodb:PutItem", "dynamodb:UpdateItem", "scheduler:CreateSchedule", "scheduler:UpdateSchedule", "iam:PassRole",
+    }
 
 
 def test_het_aanbod_leest_ook_de_feed(test):
@@ -906,10 +920,11 @@ def test_een_schemagroep_per_omgeving(naam, test, prod):
     assert [groep["Properties"]["Name"] for groep in groepen.values()] == ["wijnclub-{}".format(naam)]
 
 
+@pytest.mark.parametrize("functie", [BEHEER_LIJSTEN, BEHEER_WIJNEN])
 @pytest.mark.parametrize("naam", ["test", "prod"])
-def test_taken_zetten_alleen_in_de_eigen_groep_met_de_eigen_rol(naam, test, prod):
+def test_taken_zetten_alleen_in_de_eigen_groep_met_de_eigen_rol(naam, functie, test, prod):
     sjabloon = {"test": test, "prod": prod}[naam]["api"]
-    regels = _beleid_van(sjabloon, BEHEER_LIJSTEN)
+    regels = _beleid_van(sjabloon, functie)
     scheduler = [regel for regel in regels if any(a.startswith("scheduler:") for a in _acties(regel))]
     assert len(scheduler) == 1
     assert sorted(_acties(scheduler[0])) == ["scheduler:CreateSchedule", "scheduler:UpdateSchedule"]
@@ -921,7 +936,7 @@ def test_taken_zetten_alleen_in_de_eigen_groep_met_de_eigen_rol(naam, test, prod
     assert doorgeven[0]["Resource"] == {"Fn::GetAtt": [rol, "Arn"]}
     assert doorgeven[0]["Condition"] == {"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}}
 
-    variabelen = _functie(sjabloon, BEHEER_LIJSTEN)["Properties"]["Environment"]["Variables"]
+    variabelen = _functie(sjabloon, functie)["Properties"]["Environment"]["Variables"]
     assert variabelen["TAKEN_GROEP"] == "wijnclub-{}".format(naam)
     assert variabelen["TAKEN_ROL"] == {"Fn::GetAtt": [rol, "Arn"]}
 

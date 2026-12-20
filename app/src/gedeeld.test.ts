@@ -5,13 +5,13 @@ import { geldigOver } from './bron'
 import { controleerHuisregels, type Huisregels } from './huisregels'
 import { controleerTelling, magKlaarzetten, naKlaarzetten, naSluiten, naWeghalen, naWijzigen, vrij, type Telling } from './voorraad'
 import { drinkvenster, stelVoor, type VoorstelKaart, type VorigeAvond } from './voorstel'
-import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
+import { betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEuro, leesPostcode, nieuweEindtijd, totaal, verdeel, VOORWAARDEN_VERSIE, waaromNietAankondigen } from './regels'
 
 describe('gedeelde regels', () => {
   it('elke regel in het bestand heeft een test', () => {
     const { uitleg: _, ...regels } = gevallen
     expect(Object.keys(regels).sort()).toEqual([
-      'betaalVoor', 'bronAdres', 'controleerAdres', 'controleerHuisregels', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'stelVoor', 'totaal', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
+      'betaalVoor', 'bronAdres', 'controleerAdres', 'controleerHuisregels', 'hoogsteToegestaneBod', 'leesEuro', 'nieuweEindtijd', 'postcode', 'stelVoor', 'totaal', 'verdeel', 'voorraad', 'voorwaardenVersie', 'waaromNietAankondigen',
     ])
   })
 
@@ -37,6 +37,10 @@ describe('gedeelde regels', () => {
 
   it.each(gevallen.waaromNietAankondigen)('aankondigen: $redenen', ({ avond, andereOpen, nu, redenen }) => {
     expect(waaromNietAankondigen(avond, andereOpen, nu)).toEqual(redenen)
+  })
+
+  it.each(gevallen.verdeel)('verdeel: $uitleg', ({ openVan, openTot, aantal, tijden }) => {
+    expect(verdeel(openVan, openTot, aantal)).toEqual(tijden)
   })
 
   it('kent dezelfde versie van de voorwaarden', () => {

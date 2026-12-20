@@ -73,7 +73,7 @@ Onderwerp 30 is een idee van Aidan van 20 december 2026: een agent plant de avon
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 | 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
-| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C en D: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
+| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C: gebouwd op 20 december 2026, achter een schakelaar die uit staat tot Marcs besluit "Zonder Marc op de avond". Stap D, en stap C aanzetten voor voorstellen: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
 
 ## 1. Van spraak naar tekst
 
@@ -1102,13 +1102,13 @@ Drie besluiten stonden dit in de weg. Het eerste is op 20 december 2026 genomen;
 
 - **De voorraad telt geen flessen. Besloten op 20 december 2026: dat mag wel.** Aidan koos dat de kaart flessen mag tellen en een prijs mag dragen. Marc moet het nog bevestigen: hij is degene die de telling bijhoudt. Stap A is daarom alleen in het prototype gebouwd, achter een schakelaar die standaard uit staat. `wijnkaarten` was een kaartenbak zonder prijs, aantal of avond; zie hoofdstuk 2 van de [bouwspecificatie](bouwspecificatie.md). Een agent die uit de voorraad kiest, moet weten wat er ligt. De kaart krijgt daarom `flessen` en `prijs`. De tabel wordt uitgebreid, de sleutel blijft.
 - **De app neemt prijs en aantal nooit over. Veranderd op 20 december 2026, met stap A.** De prijs komt wel van Marc: hij vult hem één keer in op de kaart, en klaarzetten (en later de agent) gebruikt dat getal. De agent bedenkt zelf nooit een prijs. De regel in onderwerp 26 is mee veranderd, en O2 van onderwerp 29 vervalt.
-- **Zonder Marc op de avond.** In het plan is dit een open besluit van Marc: een wijn komt alleen op tafel als hij hem neerzet. Een geplande tijd per wijn bestaat niet; er is alleen `volgorde`. Stap C vraagt die tijd en dat besluit.
+- **Zonder Marc op de avond.** In het plan is dit een open besluit van Marc: een wijn komt alleen op tafel als hij hem neerzet. Op 20 december 2026 liet Aidan stap C toch bouwen, achter de schakelaar `VITE_AVOND_VANZELF` die uit blijft tot Marc beslist. De geplande tijd per wijn (`opTafelGepland`) bestaat nu in de API; in de web-app is hij niet te zien zolang de schakelaar uit staat.
 
 ### Vier stappen
 
 Elke stap is zonder de volgende bruikbaar. De schattingen zijn grof en niet met een ontwerp onderbouwd.
 
-Elke stap heeft sinds 20 december 2026 een eigen bouwplan: [30A](bouwplannen/30a-voorraad-telt.md), [30B](bouwplannen/30b-voorstel.md), [30C](bouwplannen/30c-avond-loopt.md) en [30D](bouwplannen/30d-vanzelf-plannen.md). Elk plan begint met een poort: wat Marc of Aidan eerst moet beslissen en wat er eerst gebouwd moet zijn.
+Elke stap heeft sinds 20 december 2026 een eigen bouwplan: [30A](bouwplannen/30a-voorraad-telt.md), [30B](bouwplannen/30b-voorstel.md) en [30D](bouwplannen/30d-vanzelf-plannen.md). Stap C is gebouwd; zijn plan is opgegaan in De avond loopt vanzelf in hoofdstuk 3 van de [bouwspecificatie](bouwspecificatie.md). Elk plan begint met een poort: wat Marc of Aidan eerst moet beslissen en wat er eerst gebouwd moet zijn.
 
 | Stap | Wat Marc merkt | Wat Marc nog doet per avond | Schatting |
 | --- | --- | --- | --- |
@@ -1151,6 +1151,8 @@ Verder:
 - **De huisregels** staan als één rij in een nieuwe tabel `instellingen`, met `GET` en `PUT /api/beheer/huisregels` en het schema in `contract/`.
 
 ### Stap C: de avond loopt vanzelf
+
+**Gebouwd op 20 december 2026, achter een schakelaar die uit staat** (`VITE_AVOND_VANZELF`). Hij blijft uit tot Marc besluit over "Zonder Marc op de avond". De feiten staan in De avond loopt vanzelf in hoofdstuk 3 van de [bouwspecificatie](bouwspecificatie.md). Wat er gebouwd is, gaat iets verder dan de agent: ook een avond die Marc zelf plant, kan vanzelf lopen. Niet gebouwd: de melding "Je avond loopt" (met de meldingen van week 7), en de zin op Marcs pagina in zijn eigen woorden (er staat een gemarkeerd voorbeeld).
 
 - **Een tijd per wijn.** Bij het aankondigen verdeelt de agent de wijnen gelijk over de avond, en komt er per wijn een eenmalige taak in EventBridge Scheduler, zoals nu voor openen en sluiten. De taak doet dezelfde transactie als Marcs knop Op tafel, met dezelfde voorwaarden: een taak die te laat of twee keer afgaat, doet niets.
 - **Marc houdt de hand erop.** Hij kan een wijn eerder neerzetten, een tijd verschuiven of "Ik doe het zelf" kiezen voor de hele avond. Dan vervallen de taken.

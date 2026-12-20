@@ -433,6 +433,8 @@ Bron: `app/src/schermen/Marc.tsx`. Route: `#/marc`. De drie panelen openen ook v
 | Kop over het portret | In de stem van Marc; niet hier overgenomen. Twee regels waarin hij zich voorstelt (`Marc.tsx:26-27`) | |
 | Tekst | Voorbeeldtekst in de stem van Marc; niet hier overgenomen. Een korte tekst over wie hij is en wat de club is (`Marc.tsx:32-33`) | |
 | Uitleg bij het voorbeeld | Voorbeeldtekst. Marc schrijft deze tekst zelf. | Alleen in het prototype |
+| Tekst | Voorbeeldzin in de stem van Marc; niet hier overgenomen. Eén zin dat wijnen op een avond soms op een vaste tijd op tafel komen | Alleen met de schakelaar `VITE_AVOND_VANZELF` |
+| Uitleg bij het voorbeeld | Voorbeeldzin over een avond die vanzelf loopt. Marc schrijft deze zin zelf. | Alleen met de schakelaar `VITE_AVOND_VANZELF` |
 | aria-label van de links | Over de club | |
 | Link | Voorwaarden | Opent het paneel voorwaarden |
 | Link | Privacy | Opent het paneel privacy |
@@ -525,6 +527,44 @@ Bron: `app/src/schermen/Beheer.tsx` (`BeheerLive`, `BeheerBlok`, `SluitBevestigi
 | Paneel, tekst | Daarna kan niemand meer bestellen; wijnen die nog klaarstaan, komen niet op tafel. Wie net besteld heeft, kan nog betalen tot zijn bon verloopt. Een lopende veiling gaat door tot de hamer. Dit kun je niet terugdraaien. | |
 | Paneel, hoofdknop | Sluit de avond | |
 | Paneel, knop | Toch niet | |
+
+### De avond loopt vanzelf
+
+Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`, en alleen bij een avond die vanzelf loopt en nog niet gesloten is. Bron: `BeheerLive` in `app/src/schermen/Beheer.tsx`.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Blokkop | De avond loopt vanzelf | |
+| Tekst | Elke wijn komt op zijn tijd op tafel, met wat je erbij schreef. Je kunt er altijd een eerder neerzetten. | |
+| Tekstlink | Ik doe het zelf | |
+| Regel van een klaarstaande wijn, eronder | komt om `<tijd>` | De wijn heeft een tijd |
+| Paneel, titel | Zelf verder? | Na een tik op Ik doe het zelf |
+| Paneel, tekst | Daarna komt er niets meer vanzelf op tafel: je zet elke wijn zelf neer. De tijden vervallen. Dit kun je op deze avond niet terugzetten. | |
+| Paneel, hoofdknop | Ik doe het zelf | |
+| Paneel, knop | Toch niet | |
+
+## Beheer: plannen, de avond loopt vanzelf
+
+Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`. Bron: `Volgorde`, `PlanVanWijn` en `planPunten` in `app/src/schermen/Plannen.tsx`; de foutmelding in `FOUTTEKSTEN` in `app/src/bron.ts`. De andere teksten van Plannen staan hier (nog) niet.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Blokkop in de stap Volgorde | Op tafel | |
+| aria-label van de keuze | Wie zet de wijnen op tafel | |
+| Keuze | Ik zet ze zelf op tafel | Standaard |
+| Keuze | Zet ze op tijd op tafel | |
+| Uitleg | Elke wijn komt op zijn tijd vanzelf op tafel; de laatste uiterlijk een halfuur voor het einde. Je kunt er altijd een eerder neerzetten. | Zet ze op tijd op tafel, met begin en einde |
+| Uitleg | Kies eerst bij Gegevens wanneer de avond begint en eindigt; dan krijgt elke wijn een tijd. | Zet ze op tijd op tafel, zonder begin of einde |
+| Label onder een wijn | Komt om | Zet ze op tijd op tafel |
+| aria-label van de tijd | Tijd van de `<korte naam>` | |
+| Label onder een wijn | Wat zeg je erbij? | Zet ze op tijd op tafel |
+| aria-label van de zin | Wat zeg je bij de `<korte naam>`? | |
+| Plaatshouder van de zin | Mag leeg blijven | |
+| Melding onder een wijn | Deze tijd valt buiten de avond. | |
+| Nog te doen (Controle) | Een wijn staat op een tijd buiten de avond. | Met de link Volgorde → |
+| Nog te doen (Controle) | Een zin is te lang of heeft een link. | Met de link Volgorde → |
+| Foutmelding, kop | Tijd buiten de avond | De API geeft `tijd_buiten_avond` |
+| Foutmelding, tekst | Kies voor elke wijn een tijd tussen het begin en het einde van de avond. | |
 
 ## Beheer: nieuwe fles
 

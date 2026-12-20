@@ -11,7 +11,7 @@
 import type { Bestelling, Bieding, Fase, FeedItem, Levering, LeverSoort, Lijst, LogItem, Regel, Wijn, Wijnkaart } from './types'
 import { euro, tijd, tijdvak } from './opmaak'
 import {
-  betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, VOORWAARDEN_VERSIE, waaromNietAankondigen,
+  betaalVoor, controleerAdres, hoogsteToegestaneBod, leesEmail, leesNaam, nieuweEindtijd, plus, totaal, verdeel, VOORWAARDEN_VERSIE, waaromNietAankondigen,
   type Adres, type Reden,
 } from './regels'
 import { leveringVoor, VOORBEELD_HUISREGELS, volgendeAvond, type Huisregels } from './huisregels'
@@ -53,6 +53,8 @@ export interface LijstStaat extends Lijst {
   voorstel?: AvondVoorstel
   /** Hoeveel kaarten bij het aankondigen anders waren dan het voorstel. Alleen bij een avond met een voorstel. */
   gewisseld?: number
+  /** De avond loopt vanzelf (roadmap 30, stap C): de wijnen komen op hun opTafelGepland op tafel. */
+  vanzelf?: boolean
 }
 
 /**
@@ -112,6 +114,8 @@ export interface Concept {
   aangemaakt: string
   /** Gemaakt met Stel een avond voor (onderwerp 30, stap B). */
   voorstel?: AvondVoorstel
+  /** "Zet ze op tijd op tafel" (roadmap 30, stap C). Zonder: Marc zet ze zelf op tafel, zoals altijd. */
+  vanzelf?: boolean
 }
 
 /** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
@@ -165,7 +169,7 @@ export const FOUTCODES = [
   'uitverkocht', 'niet_op_tafel', 'avond_dicht',
   'niet_open', 'niet_betaald', 'al_afgeleverd',
   'bod_te_laag', 'bod_te_hoog', 'al_hoogste', 'bieding_gesloten',
-  'ongeldig_bericht',
+  'ongeldig_bericht', 'tijd_buiten_avond',
   'ongeldig_lid', 'al_lid', 'ongeldig_adres', 'lid_is_beheer', 'geen_lid', 'ongeldig_profiel',
 ] as const
 
@@ -430,6 +434,22 @@ export function waarStaatKaart(s: ServerStaat, kaartId: string): { lijstId: stri
     if (c.wijnen.some((w) => w.kaartId === kaartId) || c.veiling?.kaartId === kaartId) uit.push({ lijstId: c.lijstId, titel: c.titel, openVan: c.openVan, lopend: false })
   }
   return uit
+}
+
+/**
+ * Bij een concept dat vanzelf loopt: de tijd van elke wijn, in de volgorde van de avond. Wat Marc zelf koos, blijft;
+ * de rest komt uit verdeel (regels.ts). Zonder vanzelf, of zonder begin en einde: leeg.
+ */
+export function geplandeTijden(c: Pick<Concept, 'vanzelf' | 'openVan' | 'openTot' | 'wijnen'>): Map<string, string> {
+  if (!c.vanzelf || !c.openVan || !c.openTot) return new Map()
+  const rij = herletter(c.wijnen)
+  const verdeeld = verdeel(c.openVan, c.openTot, rij.length)
+  return new Map(rij.map((w, i) => [w.wijnId, w.opTafelGepland ?? verdeeld[i]] as const))
+}
+
+/** Een tijd die niet binnen de avond valt (domein/avond.py: tijd_buiten_avond). Dan kan aankondigen niet. */
+export function tijdenBuitenAvond(c: Concept): string[] {
+  return [...geplandeTijden(c)].filter(([, t]) => t < c.openVan! || t > c.openTot!).map(([wijnId]) => wijnId)
 }
 
 /** Waarom dit concept nog niet aangekondigd kan worden; leeg als het mag. De regel staat in regels.ts. */
@@ -723,6 +743,10 @@ function sluit<S extends ServerStaat>(s: S, wijnId: string, nu: string): [S, Mel
  */
 export function tik<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined, S> {
   let [na, melding] = verloop(s, nu)
+  // Een avond die vanzelf loopt: de taak op openVan opent hem, de taken tafel zetten de wijnen neer (roadmap 30, C).
+  const [vanzelf, beginMelding] = loopVanzelf(na, nu)
+  na = vanzelf
+  melding = beginMelding ?? melding
   for (const b of s.biedingen) {
     if (b.biedingStatus !== 'open') continue
     if (!b.geopend && s.lijst.fase === 'live' && nu >= s.lijst.veilingBegin) na = openZaal(na, b.wijnId, nu)
@@ -739,9 +763,56 @@ export function tik<S extends ServerStaat>(s: S, nu: string): Uitvoer<undefined,
 /** Moet de klok iets doen? Zo hoeft niet elke seconde de hele app opnieuw te tekenen. */
 export function teDoen(s: ServerStaat, nu: string): boolean {
   if (s.bestellingen.some((b) => b.status === 'open' && nu >= b.betaalVoor)) return true
+  if (vanzelfTeDoen(s, nu)) return true
   return s.biedingen.some(
     (b) => b.biedingStatus === 'open' && ((!b.geopend && s.lijst.fase === 'live' && nu >= s.lijst.veilingBegin) || (b.geopend && nu >= b.eindtijd)),
   )
+}
+
+// ---- De avond loopt vanzelf (roadmap 30, stap C) ----
+// Wat in AWS de taken open en tafel doen. Alleen bij een avond met vanzelf; een andere avond verandert niet.
+
+/** Een wijn die nu vanzelf op tafel moet: tijd voorbij, nog niet op tafel, en met flessen. */
+function wijnenTeZetten(s: ServerStaat, nu: string): Wijn[] {
+  if (!s.lijst.vanzelf || s.lijst.status !== 'open' || s.lijst.fase !== 'live') return []
+  return s.lijst.wijnen
+    .filter((w) => w.opTafelGepland && w.opTafelGepland <= nu && !w.opTafelSinds && w.voorraad > 0)
+    .sort((a, b) => (a.opTafelGepland! < b.opTafelGepland! ? -1 : a.opTafelGepland! > b.opTafelGepland! ? 1 : a.volgorde - b.volgorde))
+}
+
+function vanzelfTeDoen(s: ServerStaat, nu: string): boolean {
+  if (s.lijst.vanzelf && s.lijst.fase === 'aangekondigd' && s.lijst.status === 'open' && nu >= s.lijst.openVan) return true
+  return wijnenTeZetten(s, nu).length > 0
+}
+
+function loopVanzelf<S extends ServerStaat>(s: S, nu: string): [S, Melding | undefined] {
+  if (!s.lijst.vanzelf) return [s, undefined]
+  let na = s
+  let melding: Melding | undefined
+  if (na.lijst.fase === 'aangekondigd' && na.lijst.status === 'open' && nu >= na.lijst.openVan) {
+    // Zoals de taak op openVan: de avond gaat open op zijn begin, niet op het moment van de tik.
+    const begonnen = beginAvond(na, na.lijst.openVan)
+    na = begonnen.staat
+    melding = begonnen.melding
+  }
+  for (const w of wijnenTeZetten(na, nu)) na = zetOpTafel(na, w.wijnId, w.opTafelGepland!)
+  return [na, melding]
+}
+
+/**
+ * "Ik doe het zelf": de avond loopt niet meer vanzelf en de wijnen die nog niet op tafel staan, verliezen hun tijd
+ * (PUT /api/beheer/lijsten/{lijstId} met vanzelf false). Een gesloten avond verandert niet.
+ */
+export function doeHetZelf<S extends ServerStaat>(s: S): S {
+  if (!s.lijst.vanzelf || s.lijst.status !== 'open') return s
+  return {
+    ...s,
+    lijst: {
+      ...s.lijst,
+      vanzelf: undefined,
+      wijnen: s.lijst.wijnen.map((w) => (w.opTafelSinds || !w.opTafelGepland ? w : { ...w, opTafelGepland: undefined })),
+    },
+  }
 }
 
 // ---- Wat Marc doet ----
@@ -763,8 +834,12 @@ export function beginAvond<S extends ServerStaat>(s: S, nu: string): Uitvoer<und
 export function zetOpTafel<S extends ServerStaat>(s: S, wijnId: string, nu: string): S {
   const w = zoekWijn(s, wijnId)
   if (!w || w.opTafelSinds || s.lijst.fase !== 'live') return s
-  const na = { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? { ...x, opTafelSinds: nu } : x)) } }
-  return metFeed(na, { soort: 'wijn', op: nu, wijnId })
+  const na = metFeed(
+    { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((x) => (x.wijnId === wijnId ? { ...x, opTafelSinds: nu } : x)) } },
+    { soort: 'wijn', op: nu, wijnId },
+  )
+  // Wat Marc vooraf bij de wijn schreef, komt een seconde later als bericht, zoals in domein/avond.py.
+  return w.zin ? metFeed(na, { soort: 'bericht', op: plus(nu, 1000), tekst: w.zin }) : na
 }
 
 /** Iets tegen de tafel zeggen. Loopt de veiling, dan staat het bericht ook in de biedlog. */
@@ -934,16 +1009,43 @@ export function nieuwConcept<S extends ServerStaat>(s: S, a: { lijstId: string; 
 export function wijzigConcept<S extends ServerStaat>(
   s: S,
   lijstId: string,
-  w: { titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering },
+  w: { titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering; vanzelf?: boolean },
 ): S {
   return metConcept(s, lijstId, (c) => {
     const na = { ...c }
+    if (w.vanzelf !== undefined) {
+      na.vanzelf = w.vanzelf || undefined
+      // "Ik zet ze zelf op tafel": de tijden die Marc koos, gaan weg; de zinnen blijven.
+      if (!w.vanzelf) na.wijnen = c.wijnen.map((x) => ({ ...x, opTafelGepland: undefined }))
+    }
     if (w.titel !== undefined) na.titel = w.titel
     if (w.inleiding !== undefined) na.inleiding = w.inleiding || undefined
     if (w.openVan !== undefined) na.openVan = w.openVan || undefined
     if (w.openTot !== undefined) na.openTot = w.openTot || undefined
     if (w.levering !== undefined) na.levering = w.levering
     return na
+  })
+}
+
+/**
+ * De tijd en de zin van een wijn in een concept dat vanzelf loopt. Een lege tijd gaat terug naar die uit verdeel; een
+ * lege zin gaat weg. De zin staat er zoals Marc hem typt; bij aankondigen gaat hij opgeschoond mee, en Plannen houdt
+ * aankondigen tegen zolang een zin niet klopt (één regel van hoogstens 280 tekens, zonder link).
+ */
+export function planWijn<S extends ServerStaat>(s: S, lijstId: string, wijnId: string, a: { opTafelGepland?: string | null; zin?: string | null }): S {
+  return metConcept(s, lijstId, (c) => {
+    if (!c.wijnen.some((w) => w.wijnId === wijnId)) return null
+    const zin = a.zin === undefined ? undefined : a.zin?.trim() ? a.zin : ''
+    return {
+      ...c,
+      wijnen: c.wijnen.map((w) => {
+        if (w.wijnId !== wijnId) return w
+        const na = { ...w }
+        if (a.opTafelGepland !== undefined) na.opTafelGepland = a.opTafelGepland || undefined
+        if (zin !== undefined) na.zin = zin || undefined
+        return na
+      }),
+    }
   })
 }
 
@@ -1076,12 +1178,16 @@ export function wijzigKlaargezet<S extends ServerStaat>(s: S, lijstId: string, w
  */
 export function kondigAan<S extends ServerStaat>(s: S, lijstId: string, nu: string): S {
   const c = zoekConcept(s, lijstId)
-  if (!c || redenenVoorConcept(s, c, nu).length > 0) return s
+  if (!c || redenenVoorConcept(s, c, nu).length > 0 || tijdenBuitenAvond(c).length > 0) return s
   const begin = c.openVan!
+  // Bij vanzelf krijgt elke wijn zijn tijd vast; zonder vanzelf heeft geen wijn een tijd.
+  const tijden = geplandeTijden(c)
   const lijst: LijstStaat = {
     lijstId: c.lijstId, titel: c.titel.trim(), inleiding: c.inleiding, openVan: begin, openTot: c.openTot!, levering: c.levering,
-    wijnen: herletter(c.wijnen), status: 'open', fase: 'aangekondigd', begin, veilingBegin: plus(begin, VEILING_NA_BEGIN), aankondigingOp: nu,
+    wijnen: herletter(c.wijnen).map((w) => ({ ...w, opTafelGepland: tijden.get(w.wijnId), zin: w.zin?.trim() || undefined })),
+    status: 'open', fase: 'aangekondigd', begin, veilingBegin: plus(begin, VEILING_NA_BEGIN), aankondigingOp: nu,
     ...(c.voorstel && { voorstel: c.voorstel, gewisseld: gewisseld(c.voorstel, c.wijnen) }),
+    ...(c.vanzelf ? { vanzelf: true } : {}),
   }
   // "Deze wil ik erop" gaat uit voor elke kaart die nu op een avond staat.
   const erop = new Set(c.wijnen.map((w) => w.kaartId))

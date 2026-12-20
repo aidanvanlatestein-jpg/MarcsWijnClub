@@ -95,3 +95,91 @@ def test_een_taak_met_vreemde_invoer_faalt_zonder_iets_te_schrijven(bijgewerkt):
     with pytest.raises(ValueError):
         taak.handler({"soort": "verwijder", "lijstId": "l-1"}, None)
     assert gezien == []
+
+
+# ---- De taak tafel: een wijn op tafel op zijn tijd (roadmap onderwerp 30, stap C) ----
+
+TAFEL = {"soort": "tafel", "lijstId": "l-1", "wijnId": "w-1"}
+OPEN_VANZELF = {"lijstId": "l-1", "status": "open", "vanzelf": True, "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z"}
+GEPLANDE_WIJN = {
+    "wijnId": "w-1", "lijstId": "l-1", "soort": "vast", "naam": "Verdejo", "prijs": 975, "voorraad": 12,
+    "opTafelGepland": "2026-12-15T18:30:00Z",
+}
+
+
+@pytest.fixture
+def tafel(monkeypatch):
+    staat = {"lijsten": {"l-1": dict(OPEN_VANZELF)}, "wijnen": {"w-1": dict(GEPLANDE_WIJN)}, "geschreven": [], "afbreken": False}
+
+    def schrijf(stappen):
+        if staat["afbreken"]:
+            raise opslag.Afgebroken([{"Code": "ConditionalCheckFailed"}])
+        staat["geschreven"].append(stappen)
+
+    monkeypatch.setattr(opslag, "tabelnamen", lambda *namen: {naam: "t-{}".format(naam) for naam in namen})
+    monkeypatch.setattr(opslag, "lees", lambda naam, **sleutel: staat[naam].get(next(iter(sleutel.values()))))
+    monkeypatch.setattr(opslag, "schrijf", schrijf)
+    monkeypatch.setattr(tijd, "nu", lambda: NU)
+    return staat
+
+
+def test_de_taak_zet_de_wijn_op_tafel(tafel):
+    assert taak.handler(TAFEL, None) == {"soort": "tafel", "gedaan": True}
+    [stappen] = tafel["geschreven"]
+    assert [list(s)[0] for s in stappen] == ["ConditionCheck", "Update", "Put"]
+    assert stappen[1]["Update"]["TableName"] == "t-wijnen"
+
+
+def test_de_taak_schrijft_de_zin_mee(tafel):
+    tafel["wijnen"]["w-1"]["zin"] = "Hier begint het."
+    taak.handler(TAFEL, None)
+    assert tafel["geschreven"][0][-1]["Put"]["Item"]["tekst"] == {"S": "Hier begint het."}
+
+
+@pytest.mark.parametrize("wijziging", [
+    {"wijnen": {"opTafelSinds": "2026-12-15T18:29:00Z"}},
+    {"wijnen": {"opTafelGepland": "2026-12-15T19:30:00Z"}},
+    {"lijsten": {"vanzelf": None}},
+    {"lijsten": {"status": "gesloten"}},
+    {"wijnen": {"voorraad": 0}},
+])
+def test_niets_te_doen_is_geen_fout(tafel, wijziging):
+    for tabel, velden in wijziging.items():
+        tafel[tabel][next(iter(tafel[tabel]))].update(velden)
+    assert taak.handler(TAFEL, None) == {"soort": "tafel", "gedaan": False}
+    assert tafel["geschreven"] == []
+
+
+def test_een_wijn_die_er_niet_meer_is(tafel):
+    tafel["wijnen"].clear()
+    assert taak.handler(TAFEL, None) == {"soort": "tafel", "gedaan": False}
+
+
+def test_marc_was_net_eerder(tafel):
+    tafel["afbreken"] = True
+    assert taak.handler(TAFEL, None) == {"soort": "tafel", "gedaan": False}
+
+
+def test_een_andere_fout_gaat_terug_naar_scheduler(tafel, monkeypatch):
+    def storing(stappen):
+        raise RuntimeError("storing")
+
+    monkeypatch.setattr(opslag, "schrijf", storing)
+    with pytest.raises(RuntimeError):
+        taak.handler(TAFEL, None)
+
+
+def test_een_taak_tafel_zonder_wijnid_faalt(tafel):
+    with pytest.raises(ValueError):
+        taak.handler({"soort": "tafel", "lijstId": "l-1"}, None)
+
+
+def test_de_taak_tafel_in_scheduler(scheduler):
+    wijn = {**GEPLANDE_WIJN, "wijnId": "w-" + "f" * 32}
+    naam = "l-1-tafel-" + "f" * 16
+    invoer = {"soort": "tafel", "lijstId": "l-1", "wijnId": wijn["wijnId"]}
+    scheduler.add_response("update_schedule", {"ScheduleArn": "arn:x"}, expected_params={
+        **definitie(naam, "2026-12-15T18:30:00", "tafel"),
+        "Target": {"Arn": DOEL, "RoleArn": ROL, "Input": json.dumps(invoer)},
+    })
+    taken.zet(avond.taken_voor(LIJST, ("tafel",), [wijn]))

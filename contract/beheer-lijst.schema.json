@@ -15,6 +15,7 @@
     "aangemaakt": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "aangekondigdOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "geslotenOp": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "vanzelf": { "description": "Alleen aanwezig als de avond vanzelf loopt (roadmap 30, stap C).", "const": true },
     "wijnen": { "type": "array", "items": { "$ref": "beheer-wijn.schema.json" } },
     "tellers": {
       "description": "Alleen de betaalde bonnen van deze avond: verkochte flessen, aantal bonnen en het betaalde bedrag.",

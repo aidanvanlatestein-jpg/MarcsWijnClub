@@ -137,6 +137,23 @@ export function leesCode(invoer: string): string {
   return los ? los[0] : invoer.replace(/\D/g, '').slice(0, CODELENGTE)
 }
 
+// ---- Een avond die vanzelf loopt (domein/avond.py: verdeel) ----
+
+/** De laatste wijn komt uiterlijk een halfuur voor het einde op tafel, zodat leden hem nog kunnen bestellen. */
+export const LAATSTE_VOOR_EINDE = 30 * MINUUT
+
+/**
+ * De tijden waarop `aantal` wijnen op tafel komen: de eerste op `openVan`, de rest op gelijke afstand in hele minuten,
+ * de laatste uiterlijk een halfuur voor `openTot`. Is de avond daarvoor te kort, dan allemaal op `openVan`.
+ */
+export function verdeel(openVan: string, openTot: string, aantal: number): string[] {
+  if (aantal < 1) return []
+  const ruimte = new Date(openTot).getTime() - LAATSTE_VOOR_EINDE - new Date(openVan).getTime()
+  const minuten = ruimte > 0 ? Math.floor(ruimte / MINUUT) : 0
+  const stap = aantal > 1 ? Math.floor(minuten / (aantal - 1)) : 0
+  return Array.from({ length: aantal }, (_, i) => plus(openVan, stap * i * MINUUT))
+}
+
 // ---- Een avond aankondigen (domein/avond.py: waarom_niet_aankondigen) ----
 
 /** Waarom een concept nog niet aangekondigd kan worden, in de volgorde waarin het scherm ze toont. */

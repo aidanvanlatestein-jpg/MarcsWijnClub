@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contract.wijnclub.invalid/lijst-aanvraag.schema.json",
   "title": "Aanvraag van POST /api/beheer/lijsten en PUT /api/beheer/lijsten/{lijstId}",
-  "description": "Elk veld is optioneel: een concept mag onvolledig zijn. status alleen bij PUT: aangekondigd (aankondigen), open (eerder beginnen) of gesloten (eerder sluiten); bij open en gesloten zonder andere velden.",
+  "description": "Elk veld is optioneel: een concept mag onvolledig zijn. status alleen bij PUT: aangekondigd (aankondigen), open (eerder beginnen) of gesloten (eerder sluiten); bij open en gesloten zonder andere velden. vanzelf (roadmap 30, stap C): true laat de wijnen op hun opTafelGepland vanzelf op tafel komen, alleen bij concept en aangekondigd; false (\"Ik doe het zelf\") kan tot de avond sluit en wist opTafelGepland van de wijnen die nog niet op tafel staan.",
   "type": "object",
   "properties": {
     "titel": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -10,7 +10,8 @@
     "openVan": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "openTot": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "levering": { "$ref": "gedeeld.schema.json#/$defs/levering" },
-    "status": { "enum": ["aangekondigd", "open", "gesloten"] }
+    "status": { "enum": ["aangekondigd", "open", "gesloten"] },
+    "vanzelf": { "type": "boolean" }
   },
   "additionalProperties": false
 }

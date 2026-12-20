@@ -524,3 +524,214 @@ def test_elke_foutcode_heeft_een_status_en_een_melding():
     for code, (status, bericht) in a.FOUTEN.items():
         assert status in (400, 404, 409), code
         assert bericht and "lid" not in bericht.lower()
+
+
+# ---- Een avond die vanzelf loopt (roadmap onderwerp 30, stap C) ----
+
+ZES = ["2026-12-15T18:30:00Z", "2026-12-15T18:54:00Z", "2026-12-15T19:18:00Z", "2026-12-15T19:42:00Z",
+       "2026-12-15T20:06:00Z", "2026-12-15T20:30:00Z"]
+
+
+def test_zes_wijnen_in_tweeenhalf_uur():
+    assert a.verdeel("2026-12-15T18:30:00Z", "2026-12-15T21:00:00Z", 6) == ZES
+
+
+def test_een_wijn_komt_op_het_begin():
+    assert a.verdeel("2026-12-15T18:30:00Z", "2026-12-15T21:00:00Z", 1) == ["2026-12-15T18:30:00Z"]
+
+
+def test_een_avond_korter_dan_een_halfuur():
+    assert a.verdeel("2026-12-15T18:30:00Z", "2026-12-15T18:55:00Z", 2) == ["2026-12-15T18:30:00Z"] * 2
+
+
+def test_vanzelf_is_waar_of_weg():
+    assert a.controleer_velden({"vanzelf": True}) == {"vanzelf": True}
+    assert a.controleer_velden({"vanzelf": False}) == {"vanzelf": None}
+    assert fout_van(a.controleer_velden, {"vanzelf": "ja"}).code == "ongeldige_avond"
+    assert "vanzelf" not in a.nieuwe_lijst({"vanzelf": False}, lijst_id="l-9", nu=NU)
+    assert a.nieuwe_lijst({"vanzelf": True}, lijst_id="l-9", nu=NU)["vanzelf"] is True
+
+
+def test_een_tijd_binnen_de_avond():
+    assert a.controleer_gepland(lijst(), "2026-12-15T21:00:00Z", nu=NU) == "2026-12-15T21:00:00Z"
+    assert fout_van(a.controleer_gepland, lijst(), "2026-12-15T18:29:00Z", nu=NU).code == "tijd_buiten_avond"
+    assert fout_van(a.controleer_gepland, lijst(), "2026-12-15T21:01:00Z", nu=NU).code == "tijd_buiten_avond"
+    assert fout_van(a.controleer_gepland, lijst(), "straks", nu=NU).code == "ongeldige_wijn"
+
+
+def test_een_tijd_op_een_open_avond_ligt_in_de_toekomst():
+    nu = tijd.lees("2026-12-15T19:00:00Z")
+    assert fout_van(a.controleer_gepland, lijst(status="open"), "2026-12-15T19:00:30Z", nu=nu).code == "ongeldig_moment"
+    assert a.controleer_gepland(lijst(status="open"), "2026-12-15T19:10:00Z", nu=nu)
+
+
+def test_aankondigen_met_vanzelf_zet_ook_de_taken_tafel():
+    uit = a.beoordeel_wijziging(
+        lijst(vanzelf=True), {"status": "aangekondigd"}, andere_open=False, aantal_wijnen=6, nu=NU, geplande=ZES
+    )
+    assert uit.taken == ("open", "sluit", "tafel")
+
+
+def test_aankondigen_met_een_tijd_buiten_de_avond():
+    fout = fout_van(
+        a.beoordeel_wijziging, lijst(vanzelf=True), {"status": "aangekondigd"}, andere_open=False, aantal_wijnen=1,
+        nu=NU, geplande=["2026-12-15T21:30:00Z"],
+    )
+    assert fout.code == "tijd_buiten_avond"
+
+
+def test_zonder_vanzelf_tellen_de_tijden_niet():
+    uit = a.beoordeel_wijziging(
+        lijst(), {"status": "aangekondigd"}, andere_open=False, aantal_wijnen=1, nu=NU, geplande=["2026-12-15T21:30:00Z"]
+    )
+    assert uit.taken == ("open", "sluit")
+
+
+def test_vanzelf_aanzetten_na_aankondigen_zet_de_taken_tafel():
+    uit = a.beoordeel_wijziging(lijst(status="aangekondigd"), {"vanzelf": True}, andere_open=False, aantal_wijnen=6, nu=NU, geplande=ZES)
+    assert uit.taken == ("tafel",)
+
+
+def test_vanzelf_aanzetten_op_een_open_avond_kan_niet():
+    fout = fout_van(a.beoordeel_wijziging, lijst(status="open"), {"vanzelf": True}, andere_open=False, aantal_wijnen=1, nu=NU)
+    assert fout.code == "ongeldige_overgang"
+
+
+def test_een_vanzelf_avond_verzetten_buiten_de_tijden_kan_niet():
+    fout = fout_van(
+        a.beoordeel_wijziging, lijst(status="aangekondigd", vanzelf=True), {"openVan": "2026-12-15T19:00:00Z"},
+        andere_open=False, aantal_wijnen=6, nu=NU, geplande=ZES,
+    )
+    assert fout.code == "tijd_buiten_avond"
+
+
+def test_ik_doe_het_zelf_wist_de_tijden():
+    huidig = lijst(status="open", vanzelf=True)
+    wijziging = a.beoordeel_wijziging(huidig, {"vanzelf": False}, andere_open=False, aantal_wijnen=2, nu=NU)
+    assert wijziging.wis_gepland and wijziging.taken == ()
+    wijnen = [
+        wijn(wijnId="w-1", opTafelGepland=ZES[0], opTafelSinds=ZES[0]),
+        wijn(wijnId="w-2", opTafelGepland=ZES[1]),
+        wijn(wijnId="w-3"),
+    ]
+    stappen = a.wijziging_stappen(tabellen=TABELLEN, lijst=huidig, wijziging=wijziging, nu=NU, wijnen=wijnen)
+    assert stappen[0]["Update"]["UpdateExpression"] == "REMOVE #v0"
+    assert stappen[0]["Update"]["ExpressionAttributeNames"]["#v0"] == "vanzelf"
+    assert [s["Update"]["Key"] for s in stappen[1:]] == [{"wijnId": {"S": "w-2"}}]
+    assert stappen[1]["Update"]["UpdateExpression"] == "REMOVE opTafelGepland"
+
+
+def test_de_taak_tafel_heeft_een_naam_die_in_scheduler_past():
+    lijst_id = "l-" + "a" * 32
+    wijn_id = "w-" + "0123456789abcdef" * 2
+    lang = "{}-tafel-{}".format(lijst_id, wijn_id)
+    assert len(lang) > a.MAX_TAAKNAAM
+    [taak] = a.taken_voor({"lijstId": lijst_id}, ("tafel",), [wijn(wijnId=wijn_id, lijstId=lijst_id, opTafelGepland=ZES[2])])
+    assert taak.naam == lijst_id + "-tafel-0123456789abcdef"
+    assert len(taak.naam) <= a.MAX_TAAKNAAM
+    assert taak.expressie == "at(2026-12-15T19:18:00)"
+    assert taak.invoer == {"soort": "tafel", "lijstId": lijst_id, "wijnId": wijn_id}
+
+
+def test_geen_taak_tafel_voor_een_wijn_zonder_tijd_op_tafel_of_de_veiling():
+    wijnen = [wijn(wijnId="w-1"), wijn(wijnId="w-2", opTafelGepland=ZES[0], opTafelSinds=ZES[0]),
+              wijn(wijnId="w-3", soort="bieding", opTafelGepland=ZES[1])]
+    assert a.taken_voor(lijst(), ("tafel",), wijnen) == []
+
+
+def test_een_te_lange_naam_faalt():
+    with pytest.raises(ValueError):
+        a.taaknaam_tafel("l-" + "a" * 60, "w-1")
+
+
+VANZELF = dict(status="open", vanzelf=True)
+NA_BEGIN = tijd.lees("2026-12-15T18:30:20Z")
+
+
+def test_de_taak_zet_de_wijn_op_tafel_met_de_voorwaarden_erbij():
+    stappen = a.tafel_stappen(
+        tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=wijn(opTafelGepland=ZES[0]), nu=NA_BEGIN, kenmerk="abcdef"
+    )
+    assert [list(s)[0] for s in stappen] == ["ConditionCheck", "Update", "Put"]
+    assert stappen[0]["ConditionCheck"]["ConditionExpression"] == "#status = :open AND vanzelf = :waar"
+    update = stappen[1]["Update"]
+    assert update["ConditionExpression"].endswith("AND opTafelGepland <= :grens")
+    assert update["ExpressionAttributeValues"][":grens"] == {"S": "2026-12-15T18:31:20Z"}
+
+
+def test_de_zin_komt_direct_na_de_wijn_in_de_feed():
+    stappen = a.tafel_stappen(
+        tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=wijn(opTafelGepland=ZES[0], zin="Hier begint het."), nu=NA_BEGIN,
+        kenmerk="abcdef",
+    )
+    wijnrij, zinrij = stappen[2]["Put"]["Item"], stappen[3]["Put"]["Item"]
+    assert wijnrij["soort"] == {"S": "wijn"}
+    assert zinrij["soort"] == {"S": "bericht"} and zinrij["tekst"] == {"S": "Hier begint het."}
+    assert zinrij["tijdstipId"]["S"] > wijnrij["tijdstipId"]["S"]
+    assert zinrij["tijdstip"] == {"S": "2026-12-15T18:30:21Z"}
+
+
+def test_marcs_knop_schrijft_de_zin_ook():
+    stappen = a.op_tafel_stappen(tabellen=TABELLEN, lijst=lijst(status="open"), wijn=wijn(zin="Proef maar."), nu=NU)
+    assert stappen[-1]["Put"]["Item"]["tekst"] == {"S": "Proef maar."}
+
+
+def test_een_taak_die_te_vroeg_afgaat_doet_niets():
+    vroeg = tijd.lees("2026-12-15T18:52:00Z")
+    fout = fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=wijn(opTafelGepland=ZES[1]), nu=vroeg)
+    assert fout.code == a.TE_VROEG
+
+
+def test_een_taak_een_minuut_te_vroeg_mag():
+    bijna = tijd.lees("2026-12-15T18:53:10Z")
+    assert a.tafel_stappen(tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=wijn(opTafelGepland=ZES[1]), nu=bijna)
+
+
+def test_een_taak_voor_een_wijn_die_al_op_tafel_staat_doet_niets():
+    staat = wijn(opTafelGepland=ZES[0], opTafelSinds="2026-12-15T18:29:00Z")
+    assert fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=staat, nu=NA_BEGIN).code == "al_op_tafel"
+
+
+def test_een_taak_nadat_de_tijd_verschoven_is_doet_niets():
+    later = wijn(opTafelGepland="2026-12-15T19:30:00Z")
+    assert fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=later, nu=NA_BEGIN).code == a.TE_VROEG
+
+
+def test_een_taak_na_ik_doe_het_zelf_doet_niets():
+    assert fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(status="open"), wijn=wijn(), nu=NA_BEGIN).code == a.NIET_VANZELF
+    assert fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=wijn(), nu=NA_BEGIN).code == a.NIET_GEPLAND
+
+
+def test_een_wijn_zonder_flessen_komt_niet_op_tafel():
+    leeg = wijn(opTafelGepland=ZES[0], voorraad=0)
+    assert fout_van(a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(**VANZELF), wijn=leeg, nu=NA_BEGIN).code == a.GEEN_VOORRAAD
+
+
+def test_een_taak_bij_een_avond_die_nog_niet_open_is():
+    fout = fout_van(
+        a.tafel_stappen, tabellen=TABELLEN, lijst=lijst(status="aangekondigd", vanzelf=True), wijn=wijn(opTafelGepland=ZES[0]),
+        nu=NA_BEGIN,
+    )
+    assert fout.code == "avond_dicht"
+
+
+@pytest.mark.parametrize("invoer", [
+    {"soort": "tafel", "lijstId": "l-1"}, {"soort": "tafel", "wijnId": "w-1"}, {"soort": "tafel", "lijstId": "", "wijnId": "w-1"},
+    {"soort": "open", "lijstId": "l-1", "wijnId": "w-1"}, "tafel",
+])
+def test_een_taak_tafel_met_vreemde_invoer(invoer):
+    with pytest.raises(ValueError):
+        a.tafel_invoer(invoer)
+
+
+def test_leden_zien_geen_tijd_of_zin():
+    klaar = wijn(wijnId="w-klaar", opTafelGepland=ZES[0], zin="Geheim tot het zover is.")
+    uit = a.bouw_aanbod(lijst(status="aangekondigd", vanzelf=True), [klaar], [], "lid-1")
+    assert "opTafelGepland" not in uit["wijnen"][0] and "zin" not in uit["wijnen"][0]
+    assert "vanzelf" not in uit["avond"]
+
+
+def test_marc_ziet_de_tijd_de_zin_en_vanzelf():
+    uit = a.beheer_lijst(lijst(vanzelf=True), [wijn(opTafelGepland=ZES[0], zin="Proef maar.")])
+    assert uit["vanzelf"] is True
+    assert uit["wijnen"][0]["opTafelGepland"] == ZES[0] and uit["wijnen"][0]["zin"] == "Proef maar."
