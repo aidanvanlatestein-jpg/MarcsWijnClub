@@ -81,11 +81,17 @@ In de pilot herkent de app al naam, jaargang, aantal, prijs en tekst in Marcs Wh
 1. **Van spraak naar tekst.** Marc spreekt in de app ongeveer 30 seconden in over de fles. De app schrijft de opname uit, Marc ziet de uitgeschreven tekst en kan hem verbeteren, en die tekst gaat als notitie naar dezelfde regels als zijn steekwoorden. Er komen dezelfde drie voorstellen uit. Wat hij zegt over wanneer je de fles drinkt en wat je erbij eet, komt in de voorstellen. De opname gaat alleen over de omschrijving: naam, prijs en aantal blijven uit het etiket en het bericht komen. In de pilot spreekt Marc al in via de microfoon van zijn toetsenbord; deze stap neemt een langere opname op in de app zelf.
 2. **Zijn stijl leren.** In de pilot gaan vaste voorbeelden mee: teksten van Marc uit WhatsApp, die Aidan aanlevert. Na de pilot komen daar de teksten bij die Marc in de app ongewijzigd koos of zelf schreef, zodat de voorbeelden vanzelf aangroeien en bij de wijnen van dat moment passen.
 
+Op 20 december 2026 kregen de voorstellen een plek in de web-app: het blok Laat een tekst voorstellen op het nakijkscherm, achter een schakelaar en in een voorlopige indeling. Heeft Marc Over deze wijn al laten opzoeken, dan gaat die tekst mee als stof voor het verhaal van de maker. Wat daarna nog open is:
+
+- `tekstBron` bij het bewaren: of Marc een voorstel ongewijzigd koos, aanpaste of zelf schreef. Zonder dat veld is de telling hierboven niet te maken.
+- De proef met het echte model, ook met `overTekst`: neemt het geen smaak of gerecht over uit Over deze wijn?
+- Het ontwerp van het blok in V5, en Marcs ja om de schakelaar in productie aan te zetten.
+
 Vier regels gelden daarbij:
 
 - Marc keurt elke tekst goed voordat een lid hem ziet.
 - Herkomst, bewaring en gerechten worden nooit verzonnen. Noemt Marc ze in zijn steekwoorden of zijn opname, dan werkt het model ze uit tot volzinnen. Anders blijven ze uit de tekst. De velden voor herkomst, bewaring, `spijs` en `drinken` vult Marc zelf in.
-- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Stap B van onderwerp 26 verandert dat niet: wat de app op het web opzoekt, komt in een eigen tekst naast die van Marc en niet in zijn voorstellen. Smaken en gerechten komen in Marcs tekst altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
+- Het model verzint geen scores, prijzen of smaken die Marc niet noemde. Stap B van onderwerp 26 verandert dat niet: wat de app op het web opzoekt, komt in een eigen tekst naast die van Marc. Sinds 20 december 2026 mogen de voorstellen daar wel feiten over de maker, het domein en de streek uit halen, op verzoek van Aidan; die woorden zijn gemarkeerd, zodat Marc ziet dat ze niet van hem komen. Smaken en gerechten komen in Marcs tekst altijd van Marc en nooit van het web. Die regel gaat over de tekst in Marcs stem. Licht tot vol bij onderwerp 16 is een schatting die Marc nakijkt, en staat los van zijn woorden.
 - We meten hoeveel tijd een fles Marc kost en welk deel van het concept hij ongewijzigd laat. In de pilot legt elke wijn vast waar de tekst vandaan komt.
 
 Voor de spraak blijft Amazon Transcribe de kandidaat, naast de microfoon van het toetsenbord die Marc in de pilot al gebruikt. Of Transcribe Nederlands goed genoeg herkent, moet een proef met Marcs eigen opnames uitwijzen. Of Claude via Bedrock zelf geluid aanneemt, is niet nagezocht. Transcribe draait net als Bedrock in het eigen AWS-account, in de EU. De opname is iets anders dan het spraakbericht bij een veiling: dat blijft een aparte opname die leden horen.

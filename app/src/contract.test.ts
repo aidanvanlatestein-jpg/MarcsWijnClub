@@ -5,7 +5,7 @@ import Ajv2020 from 'ajv/dist/2020'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   betaalpagina, bronNaConfig, FOUTTEKSTEN, geldigOver, huidigeAvond, kiesBron, maakApiBron, maakVoorbeeldBron, MAX_BERICHT, MAX_FOTO, meldingVoor, naarAanbod, naarBeheerLijst,
-  naarBeheerWijn, naarBestelling, nieuweSleutel, nietGekoppeldeBron, overAanvraag, VOORBEELD_LEESTIJD, wijnAanvraag, type BeheerLijst, type Bron, type Spiegel,
+  geldigeVoorstellen, markeerNieuw, naarBeheerWijn, naarBestelling, nieuweSleutel, nietGekoppeldeBron, overAanvraag, tekstenAanvraag, VOORBEELD_LEESTIJD, wijnAanvraag, type BeheerLijst, type Bron, type Spiegel,
 } from './bron'
 import { plus } from './regels'
 import { voorbeeldOver } from './voorbeeld'
@@ -1246,5 +1246,56 @@ describe('de avond via de voorbeeldbron', () => {
     past('aanbod.schema.json', sinds)
     expect(sinds.feed).toEqual(alles.feed!.filter((r) => r.tijdstip >= laatste.tijdstip))
     expect((await bron.aanbod('2099-01-01T00:00:00Z')).feed).toBeUndefined()
+  })
+})
+
+describe('tekstvoorstellen via de voorbeeldbron', () => {
+  const AANVRAAG = { notitie: 'kers, roos, stoof van rund', naam: 'Barolo', producent: 'Cantina Voorbeeld', jaargang: 2020 }
+
+  it.each([false, true])('wacht even en geeft drie voorbeeldvoorstellen in de vorm van het contract (met over: %s)', async (metOver) => {
+    const { bron } = opzet(avond())
+    const aanvraag = metOver ? { ...AANVRAAG, overTekst: 'Cantina Voorbeeld begon in 1962.' } : AANVRAAG
+    past('teksten-aanvraag.schema.json', tekstenAanvraag(aanvraag))
+    const belofte = bron.stelTekstenVoor(aanvraag)
+    await vi.advanceTimersByTimeAsync(VOORBEELD_LEESTIJD)
+    const uit = await belofte
+    expect(uit.ok).toBe(true)
+    if (!uit.ok) return
+    past('teksten.schema.json', { voorstellen: uit.waarde })
+    expect(uit.waarde).toHaveLength(3)
+    // Geen tekst in Marcs stem zonder dat ze als voorbeeld gemarkeerd is.
+    expect(uit.waarde.every((v) => v.tekst.startsWith('Voorbeeld:'))).toBe(true)
+    expect(uit.waarde[1].tekst.includes('Over deze wijn')).toBe(metOver)
+  })
+
+  it.each([{ notitie: '  ' }, { notitie: 'x'.repeat(501) }, { notitie: 'kers', overTekst: ' ' }, { notitie: 'kers', overTekst: 'x'.repeat(1501) }])(
+    'weigert %j zoals de handler', async (aanvraag) => {
+      expect(fouten('teksten-aanvraag.schema.json', aanvraag)).not.toEqual([])
+      const uit = await opzet(avond()).bron.stelTekstenVoor(aanvraag)
+      expect(uit).toEqual({ ok: false, fout: { fout: 'ongeldige_notitie', bericht: 'De invoer klopt niet.' } })
+      if (!uit.ok) past('fout.schema.json', uit.fout)
+    },
+  )
+
+  it('zet de velden om naar de aanvraag, zonder lege velden en zonder prijs', () => {
+    const aanvraag = tekstenAanvraag({ notitie: ' kers ', overTekst: '  ', naam: 'Barolo', producent: '', jaargang: 1800, streek: 'Piemonte' })
+    expect(aanvraag).toEqual({ notitie: 'kers', naam: 'Barolo', streek: 'Piemonte' })
+    past('teksten-aanvraag.schema.json', aanvraag)
+    expect(fouten('teksten-aanvraag.schema.json', { ...aanvraag, prijs: 2450 })).not.toEqual([])
+  })
+
+  it('houdt alleen voorstellen in de vorm van het contract over', () => {
+    const goed = { tekst: 'Kers en roos.', nieuw: ['roos'] }
+    expect(geldigeVoorstellen({ voorstellen: [goed, { tekst: '' }, { tekst: 'x'.repeat(601), nieuw: [] }, 'los', { tekst: 'Zonder lijst.' }, goed, goed] }))
+      .toEqual([goed, { tekst: 'Zonder lijst.', nieuw: [] }, goed])
+    for (const niets of [undefined, null, {}, { voorstellen: 'los' }]) expect(geldigeVoorstellen(niets as never)).toEqual([])
+  })
+
+  it('markeert de nieuwe woorden zoals de server ze telt', () => {
+    expect(markeerNieuw('Karaktervolle Barolo, met KERS.', ['karaktervolle', 'kers'])).toEqual([
+      { tekst: 'Karaktervolle', nieuw: true }, { tekst: ' Barolo, met ', nieuw: false }, { tekst: 'KERS', nieuw: true }, { tekst: '.', nieuw: false },
+    ])
+    expect(markeerNieuw('Rosé uit de Rhône', ['rhône']).filter((s) => s.nieuw).map((s) => s.tekst)).toEqual(['Rhône'])
+    expect(markeerNieuw('Geen nieuwe woorden.', []).map((s) => s.tekst).join('')).toBe('Geen nieuwe woorden.')
   })
 })

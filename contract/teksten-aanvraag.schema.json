@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/teksten-aanvraag.schema.json",
+  "title": "Aanvraag van POST /api/beheer/teksten",
+  "description": "Marcs steekwoorden en de velden van de wijn; optioneel de tekst van Over deze wijn, waaruit het model alleen feiten over de maker haalt. Alleen de groep beheer. Geen notitie, of een notitie of overTekst die niet klopt, geeft 400 met ongeldige_notitie. Prijs en aantal gaan niet mee; de handler negeert velden die hij niet kent.",
+  "type": "object",
+  "properties": {
+    "notitie": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
+    "overTekst": { "type": "string", "minLength": 1, "maxLength": 1500, "pattern": "\\S" },
+    "naam": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "producent": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "jaargang": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+    "streek": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "druif": { "type": "string", "minLength": 1, "maxLength": 120 }
+  },
+  "required": ["notitie"],
+  "additionalProperties": false
+}

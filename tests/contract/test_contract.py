@@ -611,3 +611,42 @@ def test_een_wijn_in_beheer_past_bij_het_contract(past, beheeropslag, route, inh
 ])
 def test_een_aanvraag_buiten_het_contract_faalt(fouten, schema, inhoud):
     assert fouten(schema, inhoud)
+
+
+# ---- Tekstvoorstellen ----
+
+TEKSTEN_AANVRAAG = {
+    "notitie": "kers, roos, stoof van rund", "naam": "Barolo", "producent": "Cantina Voorbeeld", "jaargang": 2020,
+    "overTekst": "Cantina Voorbeeld begon in 1962.",
+}
+
+
+@pytest.mark.parametrize("voorstellen", [
+    ["Karaktervolle Barolo met kers en roos.\nLekker bij de stoof van rund.", "Begonnen in 1962.", "Een Barolo van 99 punten."],
+    [],
+])
+def test_teksten_past_bij_het_contract(past, monkeypatch, voorstellen):
+    from wijnclub import model
+    from wijnclub.handlers import teksten
+
+    past("teksten-aanvraag.schema.json", TEKSTEN_AANVRAAG)
+    past("teksten-aanvraag.schema.json", {"notitie": "kers"})
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    monkeypatch.setattr(model, "vraag_model", lambda schema: lambda *_: json.dumps({"voorstellen": voorstellen}))
+    uit = teksten.handler(_beheer(TEKSTEN_AANVRAAG), None)
+    assert uit["statusCode"] == 200
+    past("teksten.schema.json", body(uit))
+
+
+@pytest.mark.parametrize("anders", [
+    {"notitie": ""}, {"notitie": "   "}, {"notitie": "x" * 501}, {"overTekst": ""}, {"overTekst": "x" * 1501}, {"overTekst": 12},
+])
+def test_een_aanvraag_voor_teksten_buiten_het_contract_faalt_ook_in_de_regels(fouten, monkeypatch, anders):
+    from wijnclub.handlers import teksten
+
+    inhoud = {**TEKSTEN_AANVRAAG, **anders}
+    assert fouten("teksten-aanvraag.schema.json", inhoud)
+    monkeypatch.setattr(opslag, "tel_modelaanroep", lambda argumenten: True)
+    uit = teksten.handler(_beheer(inhoud), None)
+    assert uit["statusCode"] == 400
+    assert body(uit)["fout"] == "ongeldige_notitie"

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contract.wijnclub.invalid/teksten.schema.json",
+  "title": "Antwoord 200 van POST /api/beheer/teksten",
+  "description": "Nul tot drie tekstvoorstellen in Marcs stijl. Een voorstel dat een getal verzint of een link bevat, viel al weg. `nieuw` zijn de woorden die niet in Marcs notitie of de velden staan, ook die uit overTekst; de web-app markeert ze.",
+  "type": "object",
+  "properties": {
+    "voorstellen": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "tekst": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "nieuw": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        },
+        "required": ["tekst", "nieuw"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["voorstellen"],
+  "additionalProperties": false
+}

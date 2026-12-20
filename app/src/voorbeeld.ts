@@ -147,3 +147,27 @@ export const voorbeeldOver: Over = {
     { titel: 'Voorbeeldbron: een proefnotitie', url: 'https://example.org/proefnotitie' },
   ],
 }
+
+/**
+ * Wat de app in het voorbeeld "voorstelt" uit Marcs steekwoorden. In de echte app schrijft een taalmodel drie
+ * teksten in Marcs stijl (domein/tekst.py). Verzonnen en als voorbeeld gemarkeerd: het is niet Marcs tekst en er staat
+ * geen feit over een echte maker in. De gemarkeerde woorden laten zien hoe Marc ziet wat niet van hem komt.
+ */
+export function voorbeeldVoorstellen(metOver: boolean): { tekst: string; nieuw: string[] }[] {
+  return [
+    {
+      tekst: 'Voorbeeld: zo begint een voorstel over de wijn, met de aroma\'s uit je steekwoorden.\nLekker bij wat je in je steekwoorden noemde.',
+      nieuw: ['zo', 'begint'],
+    },
+    {
+      tekst: metOver
+        ? 'Voorbeeld: hier vertelt het voorstel over de maker, met feiten uit Over deze wijn.\nDe smaak blijft uit je steekwoorden komen.'
+        : 'Voorbeeld: een kortere versie van het eerste voorstel. Over de maker staat er niets in je steekwoorden.',
+      nieuw: metOver ? ['vertelt', 'feiten'] : ['kortere'],
+    },
+    {
+      tekst: 'Voorbeeld: hier vertel jij in de ik-vorm waarom je deze fles koos.',
+      nieuw: ['vorm', 'koos'],
+    },
+  ]
+}

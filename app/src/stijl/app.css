@@ -1179,3 +1179,15 @@ main { flex: 1; display: block; }
 .over-beheer .knop-grijs:disabled { color: #c8c8c8; }
 .invoer-groot.wit.hoog { min-height: 260px; }
 .beheer-links.links { justify-content: flex-start; }
+
+/* Tekstvoorstellen: Marcs steekwoorden en drie voorstellen; gemarkeerd is wat niet van hem komt */
+.tekstvoorstellen .vak-veld textarea {
+  background: transparent; border: 0; padding: 4px 0; min-height: 52px; font-size: 16px; line-height: 21px;
+  color: var(--ink); resize: vertical;
+}
+.tekstvoorstellen .knop-grijs:disabled { color: #c8c8c8; }
+.voorstellen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.voorstel { border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.voorstel-tekst { white-space: pre-line; font-size: 17px; line-height: 23px; color: var(--ink); }
+.tekstvoorstellen mark { background: transparent; color: var(--gold); text-decoration: underline dotted; text-underline-offset: 3px; }
+.voorstel .tekstlink { align-self: flex-start; min-height: 44px; }
