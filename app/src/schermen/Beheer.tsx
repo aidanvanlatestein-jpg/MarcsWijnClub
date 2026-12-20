@@ -137,7 +137,7 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
       producent: h?.producent ?? etiket?.producent ?? '',
       naam: h?.naam ?? etiket?.naam ?? '',
       jaar: String(h?.jaargang ?? etiket?.jaargang ?? ''),
-      druif: '',
+      druif: etiket?.druif ?? '',
       streek: etiket?.streek ?? '',
       kleur: etiket?.kleur ?? '',
       land: etiket?.land ?? '',
@@ -207,7 +207,7 @@ function NieuweFles({ ga, lijstId }: { ga: Ga; lijstId?: string }) {
     if (!uit.ok) return setFout(uit.fout.bericht)
     const e = uit.waarde
     const gelezen: Partial<Formulier> = {
-      producent: e.producent ?? '', naam: e.naam ?? '', jaar: String(e.jaargang ?? ''), streek: e.streek ?? '',
+      producent: e.producent ?? '', naam: e.naam ?? '', jaar: String(e.jaargang ?? ''), druif: e.druif ?? '', streek: e.streek ?? '',
       kleur: e.kleur ?? '', land: e.land ?? '', volheid: KENMERKEN ? e.volheid ?? '' : '',
     }
     const nieuw = (Object.keys(gelezen) as (keyof Formulier)[]).filter((v) => gelezen[v] && !form[v].trim())
