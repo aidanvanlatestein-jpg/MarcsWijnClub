@@ -1,7 +1,7 @@
 """Een etiket lezen van een foto. Zie docs/bouwspecificatie.md, hoofdstuk 5.
 
-Een taalmodel kijkt naar de foto van de fles en geeft zes velden terug: naam, producent, jaargang, streek, kleur
-en land. Deze module maakt de vraag en controleert het antwoord; het model zelf zit in de handler.
+Een taalmodel kijkt naar de foto van de fles en geeft zeven velden terug: naam, producent, jaargang, druif,
+streek, kleur en land. Deze module maakt de vraag en controleert het antwoord; het model zelf zit in de handler.
 
 Anders dan bij herkennen is er geen bericht om het antwoord tegen te vergelijken. Daarom gelden harde grenzen
 per veld, en vraagt de instructie het model een veld leeg te laten in plaats van te raden. Marc kijkt elk veld
@@ -16,11 +16,13 @@ from typing import Any, Callable, List, Optional
 from .modelantwoord import MAX_NAAM, MAX_PRODUCENT, jaargang, korte_tekst, lees_json
 
 MAX_STREEK = 60
+# Zelfde grens als druif in domein/wijnen.py: een blend kan meerdere druiven noemen.
+MAX_DRUIF = 120
 MAX_LAND = 40
 KLEUREN = ("rood", "wit", "rosé", "bubbels", "zoet")
 FORMATEN = ("image/jpeg", "image/png", "image/webp")
 
-VELDEN = ("naam", "producent", "jaargang", "streek", "kleur", "land")
+VELDEN = ("naam", "producent", "jaargang", "druif", "streek", "kleur", "land")
 
 
 def _of_leeg(soort: str) -> dict:
@@ -35,6 +37,7 @@ SCHEMA = {
         "naam": _of_leeg("string"),
         "producent": _of_leeg("string"),
         "jaargang": _of_leeg("integer"),
+        "druif": _of_leeg("string"),
         "streek": _of_leeg("string"),
         "kleur": {"anyOf": [{"type": "string", "enum": list(KLEUREN)}, {"type": "null"}]},
         "land": _of_leeg("string"),
@@ -48,6 +51,8 @@ Geef alleen een JSON-object terug met precies deze sleutels:
 - "naam": de naam van de wijn of cuvée, zonder producent en zonder jaargang
 - "producent": de maker: het domein, château, wijnhuis of bedrijf dat de wijn maakt
 - "jaargang": het oogstjaar als getal; een jaartal in Romeinse cijfers zet je om
+- "druif": de druif of druiven die op het etiket staan, zoals Chardonnay of Syrah, Grenache.
+  Is de naam van de wijn een druif, zoals bij een Chardonnay, dan zet je die druif ook hier
 - "streek": de herkomstbenaming of streek, zoals Soave Classico, Rioja of Côtes du Rhône. Dit is niet de maker
 - "kleur": één van "rood", "wit", "rosé", "bubbels" of "zoet"
 - "land": het land in het Nederlands, zoals Frankrijk, Italië of Spanje
@@ -64,6 +69,7 @@ class Etiket:
     naam: Optional[str] = None
     producent: Optional[str] = None
     jaargang: Optional[int] = None
+    druif: Optional[str] = None
     streek: Optional[str] = None
     kleur: Optional[str] = None
     land: Optional[str] = None
@@ -74,6 +80,7 @@ class Etiket:
             "naam": self.naam,
             "producent": self.producent,
             "jaargang": self.jaargang,
+            "druif": self.druif,
             "streek": self.streek,
             "kleur": self.kleur,
             "land": self.land,
@@ -111,6 +118,7 @@ def lees_antwoord(antwoord: str) -> Etiket:
         naam=korte_tekst(gegevens.get("naam"), MAX_NAAM),
         producent=korte_tekst(gegevens.get("producent"), MAX_PRODUCENT),
         jaargang=jaargang(gegevens.get("jaargang")),
+        druif=korte_tekst(gegevens.get("druif"), MAX_DRUIF),
         streek=korte_tekst(gegevens.get("streek"), MAX_STREEK),
         kleur=_kleur(gegevens.get("kleur")),
         land=korte_tekst(gegevens.get("land"), MAX_LAND),
