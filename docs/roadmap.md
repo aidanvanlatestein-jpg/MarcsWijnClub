@@ -40,6 +40,8 @@ Onderwerp 28 is een verbeterpunt van Aidan van 16 december 2026: een lid blijft 
 
 Onderwerp 29 komt uit een review van de bruikbaarheid van het beheer op 17 december 2026, op verzoek van Aidan: hoe snel voegt Marc een fles toe, plant hij een avond en kiest hij uit de voorraad. De tellingen en de bevindingen staan in [usability-beheer.md](usability-beheer.md). Het zijn verbeterpunten aan beheerschermen die er al zijn, gebundeld in één onderwerp, zoals onderwerp 25 dat voor het lid doet. De drie fouten in de nieuwe-fles-stroom moeten af voordat Marc flessen invoert; welke van de overige punten in de pilot komen, is nog niet besloten. Het is nog niet met Marc besproken.
 
+Onderwerp 30 is een idee van Aidan van 20 december 2026: een agent plant de avond voor Marc. Marc voert alleen nog zijn voorraad in; de agent kiest de wijnen, zet de avond klaar en laat hem lopen. Het gaat verder dan onderwerp 29, dat het plannen sneller maakt maar bij Marc laat. Het raakt drie besluiten die nu anders zijn: de voorraad telt geen flessen, de app neemt prijs en aantal nooit over, en een wijn komt alleen op tafel als Marc hem neerzet. Het eerste besluit is dezelfde dag omgekeerd: Aidan koos dat de voorraad flessen mag tellen en een prijs mag dragen. Het is nog niet met Marc besproken en hoort niet in de pilot.
+
 | Onderwerp | Wat het oplevert | Start als |
 | --- | --- | --- |
 | 1. Van spraak naar tekst | Marc zet een fles in enkele minuten online, in zijn eigen woorden. Het etiket lezen en tekstvoorstellen uit steekwoorden in zijn stijl, met echte teksten van Marc als voorbeeld, zitten al in de pilot. Hier volgen een opname in de app die tekstvoorstellen wordt, en het leren van zijn stijl uit de teksten die hij in de app goedkeurt. De route naar het model is op 30 november 2026 gewisseld naar Claude via Bedrock en dezelfde dag gebouwd | De route: nu, vóór bouwweek 4 van het plan. Spraak en stijl: de pilot geslaagd is en Marc in de pilot geregeld een voorstel koos |
@@ -71,6 +73,7 @@ Onderwerp 29 komt uit een review van de bruikbaarheid van het beheer op 17 decem
 | 27. Een inlogmail waaruit je de code makkelijk overneemt | Een lid neemt de code met één tik over, of ziet hem al in de melding, in plaats van acht cijfers over te typen. Gmail en iOS bieden zelf aan de code te kopiëren of in te vullen | Nu, vóór de eerste uitnodiging. Week 8 van het plan, samen met de afzender van onderwerp 13 |
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 | 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
+| 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: Marc wil zijn flessen in de app tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C en D: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen |
 
 ## 1. Van spraak naar tekst
 
@@ -1058,7 +1061,7 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 ### Wat het niet doet
 
-- **Geen flessentelling.** De voorraad blijft een lijst van kaarten; het aantal hoort bij een avond. Hoeveel Marc nog heeft, is onderwerp 5.
+- **Geen flessentelling.** De voorraad blijft een lijst van kaarten; het aantal hoort bij een avond. Hoeveel Marc nog heeft, is onderwerp 5. Op 20 december 2026 koos Aidan dat de kaart later wel flessen en een prijs mag krijgen: dat is stap A van onderwerp 30, niet dit onderwerp.
 - **Geen herkenning van een fles die al een kaart heeft.** Dat is onderwerp 26, stap A. B4 maakt alleen dat een dubbele kaart weg kan.
 - Geen wijzigingen aan Afleveren, Namens een lid, Leden of de veiling: die zijn niet nagelopen.
 
@@ -1070,6 +1073,144 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 - Heb je je WhatsApp-tekst al als je de foto maakt, of schrijf je hem daarna?
 
 **Start als:** B1 tot en met B3 nu, vóór Marc flessen invoert. O1 en O3 vóór Marc zijn eerste avond zelf plant. De rest per punt, liefst nadat Aidan tien minuten heeft meegekeken terwijl Marc één avond plant: dat zegt meer dan de telling.
+
+## 30. De avond vanzelf: een agent plant uit de voorraad
+
+Nu plant Marc elke avond zelf: een avond aanmaken, wijnen kiezen, prijs en aantal per wijn invullen, de volgorde zetten, aankondigen, en op de avond elke wijn op tafel zetten. Onderwerp 29 brengt dat terug van 26 tikken naar ongeveer 12. Dit onderwerp haalt het werk bij Marc weg: hij houdt zijn voorraad bij, en de rest stelt de agent voor of doet de agent zelf. Vastgesteld op 20 december 2026, op verzoek van Aidan. Het is nog niet met Marc besproken.
+
+**Wat Marc nog doet.**
+
+- Een fles invoeren zoals nu, met foto en tekst, en daarbij voortaan ook hoeveel flessen hij heeft en wat een fles kost.
+- Eén keer zijn huisregels invullen: de vaste dag en tijd, brengen en halen, hoeveel wijnen op een avond.
+- Ja zeggen op het voorstel, of een wijn wisselen. In stap D ook dat niet meer.
+- Het bericht in de WhatsApp-groep plaatsen, en de flessen brengen of klaarzetten. Dat kan geen software overnemen.
+
+**Wat de agent doet.**
+
+| Moment | Wat | Bestaat al |
+| --- | --- | --- |
+| Enkele dagen vooraf | De avond aanmaken als `concept`, met de instellingen uit de huisregels | Het concept, en O3 van onderwerp 29 |
+| Daarna | De wijnen kiezen uit de voorraad, met prijs en aantal van de kaart, en de volgorde zetten | Klaarzetten; kiezen en tellen niet |
+| Daarna | De aankondiging als concept schrijven en aan Marc voorleggen, met per wijn één regel waarom hij gekozen is | De tekstvoorstellen van onderwerp 1 |
+| Na Marcs ja | Aankondigen, en het bericht voor de WhatsApp-groep klaarzetten | Aankondigen; het klaarzetten is onderwerp 3 |
+| Op de avond | Elke wijn op zijn geplande tijd op tafel zetten | Op tafel, maar alleen door Marc |
+| Voor het sluiten | "Nog beschikbaar" versturen, en de avond sluiten op de eindtijd | Ja |
+| Na afloop | Marc één overzicht geven: wat er verkocht is, wat hij moet brengen en wat er terug de voorraad in gaat | Afleveren; het overzicht niet |
+
+### Wat er eerst moet veranderen
+
+Drie besluiten stonden dit in de weg. Het eerste is op 20 december 2026 genomen; de andere twee vragen nog een ja voordat er iets gebouwd wordt.
+
+- **De voorraad telt geen flessen. Besloten op 20 december 2026: dat mag wel.** Aidan koos dat de kaart flessen mag tellen en een prijs mag dragen. Marc moet het nog bevestigen: hij is degene die de telling bijhoudt. Tot stap A gebouwd is, blijft de voorraad zoals hij was. `wijnkaarten` was een kaartenbak zonder prijs, aantal of avond; zie onderwerp 29, Wat het niet doet, en hoofdstuk 2 van de [bouwspecificatie](bouwspecificatie.md). Een agent die uit de voorraad kiest, moet weten wat er ligt. De kaart krijgt daarom `flessen` en `prijs`. De tabel wordt uitgebreid, de sleutel blijft.
+- **De app neemt prijs en aantal nooit over.** Dat zegt onderwerp 26, en O2 van onderwerp 29 wacht er al op. Hier komt de prijs wel van Marc: hij vult hem één keer in op de kaart, en de agent gebruikt dat getal. De agent bedenkt zelf nooit een prijs. De regel in onderwerp 26 verandert mee in dezelfde PR.
+- **Zonder Marc op de avond.** In het plan is dit een open besluit van Marc: een wijn komt alleen op tafel als hij hem neerzet. Een geplande tijd per wijn bestaat niet; er is alleen `volgorde`. Stap C vraagt die tijd en dat besluit.
+
+### Vier stappen
+
+Elke stap is zonder de volgende bruikbaar. De schattingen zijn grof en niet met een ontwerp onderbouwd.
+
+Elke stap heeft sinds 20 december 2026 een eigen bouwplan: [30A](bouwplannen/30a-voorraad-telt.md), [30B](bouwplannen/30b-voorstel.md), [30C](bouwplannen/30c-avond-loopt.md) en [30D](bouwplannen/30d-vanzelf-plannen.md). Elk plan begint met een poort: wat Marc of Aidan eerst moet beslissen en wat er eerst gebouwd moet zijn.
+
+| Stap | Wat Marc merkt | Wat Marc nog doet per avond | Schatting |
+| --- | --- | --- | --- |
+| A. De voorraad telt mee | Bij elke kaart staat hoeveel flessen er liggen en wat een fles kost. Klaarzetten vult prijs en aantal al in | Plannen zoals nu, zonder prijs en aantal te typen | 3 tot 4 dagen |
+| B. Het voorstel | Een melding: "De avond van donderdag staat klaar. Kijk hem na." Zes wijnen, de volgorde en de aankondiging als concept | Nakijken en één tik op Kondig aan | 4 dagen |
+| C. De avond loopt vanzelf | De wijnen komen op hun tijd op tafel. Marc kan meekijken, iets zeggen of een wijn eerder neerzetten | Niets, of meepraten in de feed | 2 dagen |
+| D. Vanzelf plannen | De agent kondigt zelf aan. Marc krijgt een dag vooraf bericht en kan tot de aankondiging tegenhouden | Niets, tenzij hij wil ingrijpen | 2 dagen |
+
+### Stap A: de voorraad telt mee
+
+- **Twee velden op de kaart:** `flessen` (een heel getal) en `prijs` (hele centen). Beide mogen leeg blijven; een kaart zonder prijs of zonder flessen kiest de agent nooit.
+- **Het bericht geeft ze al.** De app herkent in Marcs WhatsApp-bericht nu al aantal en prijs. Die komen op het nakijkscherm bij de kaart te staan, en Marc kijkt ze na zoals de rest.
+- **Tellen.** Klaarzetten op een avond haalt het aantal van de kaart af. Sluit de avond, dan gaat wat niet verkocht is terug naar de kaart. Een bon die vervalt, geeft zijn flessen al terug aan de avond. De regel staat in `domein/`, met een integratietest voor de transactie.
+- **De telling loopt uit de pas.** Marc verkoopt ook buiten de app: aan tafel, in de groep, of een fles breekt. Op de kaart staat daarom een knop om het aantal recht te zetten, en het overzicht na de avond vraagt "Klopt dit nog?". Dit is het grootste risico van het hele onderwerp: kiest de agent een wijn die er niet meer ligt, dan verkoopt Marc iets wat hij niet heeft.
+- **Voor de inkoop.** Hetzelfde aantal is wat onderwerp 5 en het voorraadoverzicht van onderwerp 21 nodig hebben.
+
+### Stap B: het voorstel
+
+**Kiezen gaat met regels, niet met een taalmodel.** De keuze staat in `domein/voorstel.py`, zonder AWS en met tests in `tests/gedeeld/regels.json`: dezelfde voorraad geeft altijd hetzelfde voorstel, en bij elke wijn staat de reden. Een model dat vrij kiest, is niet te testen en kan een wijn noemen die niet bestaat. Het model schrijft alleen de aankondiging.
+
+De regels, in deze volgorde:
+
+1. **Wat mag.** Een kaart met prijs, foto, tekst en genoeg flessen (de grens staat in de huisregels, bijvoorbeeld zes), niet verborgen, en binnen "drinken van en tot" als Marc dat invulde.
+2. **Wat voorgaat.** Wat het langst ligt, en een restant van een eerdere avond. Een wijn die op de vorige avond uitverkocht raakte en nog voorraad heeft, mag terugkomen; een wijn die bleef staan niet meteen opnieuw.
+3. **De mix.** Het aantal wijnen en de verdeling over kleuren uit de huisregels, bijvoorbeeld één bubbels, twee wit, drie rood. Niet twee wijnen van dezelfde producent, tenzij er te weinig keus is.
+4. **De prijzen.** Gespreid: minstens één wijn onder en één boven een bedrag dat Marc kiest.
+5. **De volgorde.** Bubbels, wit, rosé, rood, zoet; daarbinnen van licht naar vol als `volheid` er is, anders van goedkoop naar duur.
+6. **Te weinig.** Haalt de voorraad het aantal niet, dan komt er een korter voorstel met de reden erbij, en onder een minimum geen voorstel maar een bericht: "Er liggen maar drie wijnen klaar."
+
+Verder:
+
+- **De veiling.** De agent kiest alleen een veilingfles als Marc een kaart zelf als bijzonder heeft gemarkeerd. Startbod, herkomst en bewaring komen altijd van Marc; zie onderwerp 6.
+- **De aankondiging.** Het model schrijft een concept uit de titels en Marcs goedgekeurde teksten van de gekozen kaarten, in zijn stijl, met de regels van onderwerp 1. Het is gemarkeerd als voorstel tot Marc het bewaart.
+- **Wanneer.** Een vaste taak in EventBridge Scheduler, enkele dagen voor de vaste dag uit de huisregels. Marc kan het voorstel ook zelf vragen met een knop "Stel een avond voor" op Plannen.
+- **Nakijken.** Het voorstel is een gewoon `concept`. Marc wisselt een wijn in de kiezer van O1, past een prijs aan of gooit het weg. Wat hij wisselt, legt de app vast: dat is de meting voor stap D.
+- **De huisregels** staan als één rij in een nieuwe tabel `instellingen`, met `GET` en `PUT /api/beheer/huisregels` en het schema in `contract/`.
+
+### Stap C: de avond loopt vanzelf
+
+- **Een tijd per wijn.** Bij het aankondigen verdeelt de agent de wijnen gelijk over de avond, en komt er per wijn een eenmalige taak in EventBridge Scheduler, zoals nu voor openen en sluiten. De taak doet dezelfde transactie als Marcs knop Op tafel, met dezelfde voorwaarden: een taak die te laat of twee keer afgaat, doet niets.
+- **Marc houdt de hand erop.** Hij kan een wijn eerder neerzetten, een tijd verschuiven of "Ik doe het zelf" kiezen voor de hele avond. Dan vervallen de taken.
+- **De agent zegt niets in de feed.** Een bericht in de feed leest als Marc. Vaste gebeurtenissen blijven, zoals "de laatste fles is weg". Wil Marc een zin bij een wijn, dan schrijft hij die vooraf bij het nakijken, en gaat hij mee op het moment dat de wijn op tafel komt.
+- **Leden weten het.** Op de pagina van Marc staat dat de wijnen volgens een schema op tafel komen. Dat het lijkt alsof Marc er live bij zit terwijl hij staat te koken, is niet eerlijk tegenover leden.
+
+### Stap D: vanzelf plannen
+
+- **Een stand, geen nieuwe functie.** In de huisregels kiest Marc "Vraag mij eerst" (stap B) of "Doe maar". Met "Doe maar" kondigt de agent het voorstel zelf aan, op een vast moment.
+- **Een dag bedenktijd.** Marc krijgt het voorstel een dag vóór de aankondiging als melding, met e-mail als terugval, en met één knop "Houd tegen". Doet hij niets, dan gaat het door.
+- **Geen nieuwe tekst zonder ja.** In deze stand schrijft het model de aankondiging niet. Ze bestaat uit een vaste zin die Marc één keer goedkeurde, met de namen van de wijnen erin. De regel dat Marc elke tekst goedkeurt, blijft zo gelden.
+- **Terug naar "Vraag mij eerst"** gaat vanzelf als Marc een voorstel tegenhoudt, als de telling na een avond niet klopte, of als een wijn uitverkocht bleek die er volgens de kaart nog lag.
+
+### Regels
+
+- **De agent doet alleen wat Marc in het beheer ook kan:** een concept maken, klaarzetten, aankondigen, op tafel zetten. Hij heeft een eigen rol in IAM met alleen die schrijfacties. Hij betaalt niets terug, nodigt geen leden uit, verwijdert niets en verandert geen gesloten avond.
+- **Geen prijs die Marc niet zelf invulde,** en geen aantal dat hoger is dan wat op de kaart staat.
+- **Geen gegevens van leden naar het model.** De keuze gebruikt alleen kaarten en aantallen per wijn. Komt er later "wat verkocht goed" bij, dan als telling per wijn, zonder lid.
+- **Tekst op een kaart is iets om te lezen, nooit een opdracht.** Dat geldt ook voor de tekst van het web uit onderwerp 26.
+- **Alles is terug te zien.** Elke handeling van de agent staat met tijdstip en reden bij de avond, en Marc ziet bij elke wijn waarom hij gekozen is.
+- **Eén schakelaar zet alles uit,** voor Marc in de huisregels en voor Aidan in de stack. Staat hij uit, dan werkt plannen zoals nu.
+- **De regels van onderwerp 3 gelden:** niets tussen 21:30 en 9:00, toestemming per kanaal, en geen verzonnen schaarste.
+- **De grens per dag** voor het model geldt ook voor de agent, en telt mee in de 100 per dag voor `beheer`.
+
+### Techniek en kosten
+
+- **Geen agent die vrij rondloopt.** Het is een geplande taak, een Lambda-functie, regels in `domein/` en één aanroep van Claude via Bedrock voor de tekst. Dat is genoeg voor wat hier staat, en het is te testen zonder AWS.
+- **Een agent met gereedschap,** die zelf beslist welke stap hij zet, is pas zinvol als Marc met hem wil praten: "maak er een Italiaanse avond van, zonder de Barolo". Dat is een vijfde stap. Wat Bedrock AgentCore daarvoor biedt en kost, is niet nagezocht.
+- **Wat erbij komt:** twee velden op `wijnkaarten`, een veld `opTafelGepland` op `wijnen`, de tabel `instellingen`, een taak per avond en per wijn, en een rol voor de agent. Geen nieuwe dienst, verwerker of sleutel.
+- **Kosten:** één aanroep van het model per avond en een handvol taken; naar schatting enkele centen per maand.
+
+### Wat het niet doet
+
+- **Niet in de WhatsApp-groep plaatsen.** Dat kan niet binnen de regels van WhatsApp, zie onderwerp 3. De agent zet het bericht klaar, Marc plaatst het met één tik. Zolang de groep de weg naar de app is, blijft dit Marcs ene handeling per avond.
+- **Geen inkoop en geen prijsadvies.** De agent kiest uit wat er ligt en rekent met Marcs prijs.
+- **Geen flessen invoeren.** Dat blijft de foto en het bericht van Marc.
+- **Niet kiezen per lid.** De avond is voor iedereen dezelfde; persoonlijk is onderwerp 16.
+- **Niets wat om geld gaat:** geen terugbetaling, geen betaallink en geen korting.
+
+### Risico's
+
+- **De telling klopt niet.** Zie stap A. Zonder een voorraad die Marc bijhoudt, werkt niets van dit onderwerp, en dat bijhouden is precies het werk dat nu ontbreekt. Meet in stap A eerst of hij het doet.
+- **De club verliest Marc.** Wat een lid koopt, is zijn keuze als chef. Een avond die een regel samenstelt, is een webwinkel. Daarom staat bij elke wijn Marcs eigen tekst, kiest de agent alleen uit flessen die Marc zelf inkocht, en blijft "Vraag mij eerst" de gewone stand.
+- **Niemand kijkt.** Gaat er op een avond zonder Marc iets mis, dan merkt niemand het. De signalen van onderwerp 19 moeten er zijn, en Marc krijgt bij het begin van de avond een melding dat hij loopt.
+- **Het voorstel is saai.** Regels geven een nette mix, geen verrassing. Marc kan een kaart "Deze wil ik erop" geven; die gaat voor alles.
+
+### Open keuzes voor Aidan
+
+1. ~~Mag de voorraad flessen tellen en een prijs dragen?~~ Besloten op 20 december 2026: ja. Het keert het besluit van 8 december 2026 om. De documenten die de kaartenbak beschrijven, veranderen in de PR die stap A bouwt.
+2. Is stap D het doel, of is één tik per avond genoeg? Stap B geeft het grootste deel van de winst met het kleinste risico.
+3. Kiezen met regels of met het model? Hier staat regels; met het model wordt de keuze verrassender en moeilijker te testen.
+
+### Vragen voor Marc
+
+- Wil je in de app bijhouden hoeveel flessen je van een wijn hebt, ook als je er een buiten de app verkoopt?
+- Hoe kies je nu de wijnen voor een avond: op wat er net binnen is, op een thema, of op wat weg moet?
+- Zou je een avond aankondigen die je niet zelf samenstelde, als je hem eerst nakijkt?
+- Mogen de wijnen op een avond volgens een schema op tafel komen, of wil je dat zelf blijven doen?
+- Is de avond bij jou elke week op dezelfde dag en tijd?
+
+**Start als:** stap A zodra Marc zegt dat hij zijn flessen in de app wil tellen; vraag het bij zijn oordeel over het prototype. Stap B als hij drie avonden zelf plande en de telling daarna klopte. Stap C en D als hij vijf voorstellen achter elkaar goedkeurde en per voorstel hoogstens één wijn wisselde.
+
+Dit onderwerp is geslaagd als een avond Marc minder dan een minuut kost naast het invoeren van flessen, hij in een kwartaal geen avond aankondigt met een wijn die er niet meer lag, en leden in de gesprekken niet zeggen dat de avonden minder van Marc zijn geworden.
 
 ## Bewust niet
 
