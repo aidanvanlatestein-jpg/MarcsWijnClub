@@ -91,6 +91,8 @@ Plakken kost nu vier tikken, en "Plak tekst" staat alleen op het camerascherm. M
 
 ### O5. Vier stappen worden twee
 
+**Gebouwd op 20 december 2026.** De telling hierboven is van vóór die dag.
+
 - Wijnen en Volgorde zijn aparte stappen, maar de volgorde is die van het toevoegen en klopt dus meestal al. De pijlen kunnen in de lijst van Wijnen staan.
 - "Kondig aan" staat alleen op stap 4. Is het concept compleet, dan kan de knop op elk scherm staan, met de controle als bevestiging in een paneel.
 - De veiling krijgt een eigen regel onder de wijnen in plaats van een eigen stap.

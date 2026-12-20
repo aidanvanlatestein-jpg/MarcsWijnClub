@@ -202,7 +202,7 @@ V4 tekende geen weg tussen de beheerschermen. **Ontwerp die navigatie** (bijvoor
 | # | Scherm | Wat erop staat | Hoofdknop |
 | --- | --- | --- | --- |
 | 50 | **Nieuw:** Beheer: overzicht | Waar Marc binnenkomt: de volgende avond en zijn status, wat aandacht vraagt, de weg naar de andere schermen | – |
-| 51 | **Nieuw:** Een avond plannen | Overzicht: de avond die loopt en de concepten. Een concept in vier stappen: titel, aankondiging, datum, begin- en eindtijd, brengen en/of halen met moment, bij halen de plek; wijnen uit de voorraad met prijs en aantal; volgorde en veiling; controleren met wat nog ontbreekt. Daarna aankondigen (leden krijgen een melding; Marc deelt de link in de groep) | KONDIG AAN |
+| 51 | **Nieuw:** Een avond plannen | Overzicht: de avond die loopt en de concepten. Een concept in twee stappen (sinds 20 december 2026, roadmap onderwerp 29, O5): de gegevens (titel, aankondiging, datum, begin- en eindtijd, brengen en/of halen met moment, bij halen de plek), en de wijnen uit de voorraad met prijs en aantal, hun volgorde en de veiling. De controle, met wat nog ontbreekt, is een paneel dat opent voor het aankondigen. Daarna aankondigen (leden krijgen een melding; Marc deelt de link in de groep) | KONDIG AAN |
 | 51b | **Nieuw:** Voorraad | Alle wijnkaarten, zoeken, "Niet gepland". Een kaart bekijken, wijzigen en op een avond zetten: welke avond, lijst of veiling, prijs en aantal | NIEUWE FLES |
 | 52 | Nieuwe fles 1: fotografeer | Camera met kader, fotorol, of WhatsApp-tekst plakken | De sluiter |
 | 53 | Nieuwe fles 2: kijk het na | Rij-velden uit etiket en bericht: naam, korte naam, producent, jaargang, streek, kleur, land, partij, aantal, prijs, tekst. Twijfel in lichtgeel met KLOPT DIT? | KLOPT, VERDER |

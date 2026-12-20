@@ -1032,7 +1032,7 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 - [x] **O1. Meerdere wijnen in één keer kiezen.** Gebouwd op 18 december 2026, voor de lijst van een concept en van de avond van nu; de veiling blijft één fles. De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
 - [x] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Gebouwd op 20 december 2026. Titel, begintijd, duur, brengen, halen en "Waar" komen van de avond met het laatste begin, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. De inleiding, de wijnen en de veiling gaan niet mee. Verzet Marc het begin, dan schuiven het einde, brengen en halen mee. Nog open: "Kopieer deze avond", met de wijnen erbij, en de vraag aan Marc of zijn avonden elke week hetzelfde zijn.
-- [ ] **O5. Van vier stappen naar twee.** De pijlen voor de volgorde en de veiling komen in de lijst van Wijnen. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging.
+- [x] **O5. Van vier stappen naar twee.** Gebouwd op 20 december 2026. De pijlen voor de volgorde staan in de lijst van Wijnen, de veiling in een blok eronder. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging in een paneel. Een tik op een wijn wijzigt prijs en aantal; "Gooi deze avond weg" staat onder Gegevens. Het ontwerp tekent dit niet: het volgt de onderdelen die er al waren.
 - [ ] **O2. De laatste prijs en het laatste aantal als voorstel.** Toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij. **Eerst een ja van Aidan en Marc:** onderwerp 26 zegt dat de app prijs en aantal nooit overneemt. Een voorstel dat Marc ziet en overschrijft is iets anders, maar het raakt die regel. Komt er een ja, dan verandert de regel in onderwerp 26 in dezelfde PR.
 
 ### Daarna: sneller een fles invoeren
@@ -1053,7 +1053,6 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 - Elke wijziging aan een scherm krijgt een browsertest in `tests/web` en wordt nagelopen met `/verify`. `test_nieuwe_fles` verandert mee met B1 tot en met B3.
 - Wat het ontwerp niet tekent (meerdere wijnen kiezen, twee stappen in plaats van vier), levert Aidan als scherm, of het volgt de onderdelen die er al zijn.
-- De bouwspecificatie beschrijft plannen nu als vier stappen (hoofdstuk over de levensloop van een avond, bij `concept`). O5 past die tekst aan in dezelfde PR.
 - Eén onderwerp per PR: B1 tot en met B3 samen, daarna elk punt of groepje apart.
 
 ### Wat het niet doet
