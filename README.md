@@ -224,7 +224,19 @@ Doe dit na de stappen onder "Voor de eerste uitrol".
     aws cognito-idp admin-add-user-to-group --profile wijnclub --user-pool-id <pool> --username <e-mailadres> --group-name beheer
     ```
 
-    Dit is niet geoefend: of een gebruiker zonder wachtwoord daarna met de code per e-mail kan inloggen, staat als open punt in hoofdstuk 9 van de bouwspecificatie, en de web-app logt nog niet in via Cognito.
+    Zet de beheerder daarna in de tabel `leden`. Elke aanroep van de API zoekt het lid op met de `sub` uit het token; zonder die rij kan de beheerder wel inloggen, maar toont de app "Geen lid" en gaat het beheer niet open. Een lid dat Marc in de app uitnodigt, krijgt die rij vanzelf; alleen de eerste beheerder niet. Haal eerst de `sub` op:
+
+    ```bash
+    aws cognito-idp admin-get-user --profile wijnclub --user-pool-id <pool> --username <e-mailadres> --query "UserAttributes[?Name=='sub'].Value" --output text
+    ```
+
+    De tabel heeft een gegenereerde naam die begint met `Wijnclub-<omgeving>-Data-Leden`; je vindt hem in de console van DynamoDB of bij de stack `Wijnclub-<omgeving>-Data`. Zet het tijdstip in UTC, zoals `2026-12-20T13:00:00Z`. De voorwaarde zorgt dat een bestaande rij niet wordt overschreven.
+
+    ```bash
+    aws dynamodb put-item --profile wijnclub --table-name <ledentabel> --item '{"lidId":{"S":"<sub>"},"naam":{"S":"<naam>"},"email":{"S":"<e-mailadres>"},"uitgenodigdOp":{"S":"<tijdstip>"},"volwassenVolgensMarc":{"BOOL":true}}' --condition-expression "attribute_not_exists(lidId)"
+    ```
+
+    Log daarna opnieuw in, zodat het token de groep `beheer` meekrijgt. De app vraagt dan nog één keer of je 18 of ouder bent. Geoefend in `test` op 20 december 2026.
 6. De instellingen van de repository die de pipeline beschermen (regels voor `main` en voor tags, toegestane Actions, Dependabot, het scannen op geheimen) staan nog als open punten A2, A3 en D1 tot en met D5 in [docs/beveiliging.md](docs/beveiliging.md). Ze zijn geen deel van deze stappen tot ze daar zijn afgehandeld.
 
 **Een nieuwe of hernoemde repository.** De rollen laten alleen deze repository toe, op de vaste nummers in `github_repo`. Bij een andere repository lees je het nieuwe voorvoegsel met de opdracht `gh api` hierboven, zet je het in `infra/cdk.json` en rol je `Wijnclub-GitHub` opnieuw uit.

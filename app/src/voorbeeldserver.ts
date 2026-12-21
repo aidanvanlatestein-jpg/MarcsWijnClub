@@ -129,6 +129,8 @@ export interface Concept {
   tegengehouden?: string
   /** De klok mocht dit voorstel niet aankondigen: wanneer, en waarom. */
   nietVanzelf?: { op: string; redenen: NietVanzelf[] }
+  /** Het begin van de avond waarvan dit concept zijn instellingen overnam (roadmap 29, O3). Alleen voor het scherm. */
+  overgenomenVan?: string
 }
 
 /** Wat de server bewaart. Het mandje, de keuze voor brengen of halen en de meldingen horen bij het scherm. */
@@ -1025,10 +1027,72 @@ export function wijzigKaart<S extends ServerStaat>(s: S, kaartId: string, w: Par
   return 'geteldOp' in geteld && naAvond ? metTerug(na, 'telling_klopte_niet', nu!) : na
 }
 
-/** POST /api/beheer/lijsten: een nieuwe avond als concept, nog leeg. */
-export function nieuwConcept<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string }): S {
+const WEEK = 7
+/** Een avond duurt hoogstens zo lang; een vorige avond die langer lijkt, geeft geen duur door. */
+const LANGSTE_AVOND = 12 * 3_600_000
+const GEWONE_AVOND = 150 * 60_000
+
+/** Een tijd zoveel dagen later, op hetzelfde uur op de klok van het apparaat: ook over de wissel van zomer- en wintertijd. */
+function dagenLater(utc: string, dagen: number): string {
+  const d = new Date(utc)
+  d.setDate(d.getDate() + dagen)
+  return d.toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+
+/**
+ * Wat een nieuwe avond overneemt van de vorige (roadmap 29, O3): de titel, het begin en de duur, en brengen en
+ * halen met hun tijden en de plek. De vorige is de avond met het laatste begin: de avond van nu of een concept met
+ * een datum. Alles schuift een heel aantal weken op, tot het begin in de toekomst ligt: dezelfde weekdag, dezelfde
+ * tijd. De inleiding, de wijnen, de prijzen en de veiling gaan niet mee; die horen bij één avond.
+ */
+export function voorstelNieuweAvond(s: ServerStaat, nu: string): Pick<Concept, 'titel' | 'openVan' | 'openTot' | 'levering' | 'overgenomenVan'> | undefined {
+  const avonden = [
+    { titel: s.lijst.titel, begin: s.lijst.begin, einde: s.lijst.openTot, levering: s.lijst.levering },
+    ...s.concepten.flatMap((c) => (c.openVan ? [{ titel: c.titel, begin: c.openVan, einde: c.openTot, levering: c.levering }] : [])),
+  ].filter((a) => a.begin && !Number.isNaN(new Date(a.begin).getTime()))
+  const vorige = avonden.sort((a, b) => (a.begin < b.begin ? 1 : -1))[0]
+  if (!vorige) return undefined
+  let weken = 1
+  while (dagenLater(vorige.begin, weken * WEEK) <= nu && weken < 520) weken += 1
+  const later = (utc: string) => dagenLater(utc, weken * WEEK)
+  const openVan = later(vorige.begin)
+  const duur = vorige.einde ? new Date(vorige.einde).getTime() - new Date(vorige.begin).getTime() : NaN
+  const { brengen, halen } = vorige.levering
+  return {
+    titel: vorige.titel.trim(),
+    openVan,
+    openTot: plus(openVan, duur > 0 && duur <= LANGSTE_AVOND ? duur : GEWONE_AVOND),
+    levering: {
+      ...(brengen ? { brengen: { van: later(brengen.van), tot: later(brengen.tot) } } : {}),
+      ...(halen ? { halen: { van: later(halen.van), tot: later(halen.tot), waar: halen.waar } } : {}),
+    },
+    overgenomenVan: vorige.begin,
+  }
+}
+
+/**
+ * De instellingen uit de huisregels (onderwerp 30, stap B): de titel, de eerstvolgende vaste avond na nu (en na de
+ * avond die loopt), de duur, en brengen en halen zoals de huisregels ze zetten.
+ */
+export function instellingenUitHuisregels(s: ServerStaat, nu: string): Pick<Concept, 'titel' | 'openVan' | 'openTot' | 'levering'> {
+  const regels = huisregelsVan(s)
+  const na = avondLoopt(s) && s.lijst.begin > nu ? s.lijst.begin : nu
+  const openVan = volgendeAvond(regels, na)
+  return { titel: regels.titel, openVan, openTot: plus(openVan, regels.duurMinuten * MINUUT), levering: leveringVoor(regels, openVan) }
+}
+
+/**
+ * POST /api/beheer/lijsten: een nieuwe avond als concept. Hij begint met de instellingen van de vorige avond
+ * (voorstelNieuweAvond); Marc past aan wat afwijkt. Zonder vorige avond is hij leeg.
+ *
+ * Met `huisregels` (in het prototype alleen met de schakelaar VOORSTEL) en de huisregels aan komen de instellingen uit
+ * de huisregels in plaats van van de vorige avond: wat Marc als vaste avond instelde, gaat voor wat hij de vorige keer
+ * deed. Staan de huisregels uit, dan geldt de vorige avond zoals altijd (roadmap 29, O3).
+ */
+export function nieuwConcept<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string; huisregels?: boolean }): S {
   if (zoekConcept(s, a.lijstId) || s.lijst.lijstId === a.lijstId) return s
-  return { ...s, concepten: [...s.concepten, { lijstId: a.lijstId, titel: '', levering: {}, wijnen: [], aangemaakt: a.nu }] }
+  const voorstel = (a.huisregels && huisregelsVan(s).aan ? instellingenUitHuisregels(s, a.nu) : voorstelNieuweAvond(s, a.nu)) ?? { titel: '', levering: {} }
+  return { ...s, concepten: [...s.concepten, { lijstId: a.lijstId, ...voorstel, wijnen: [], aangemaakt: a.nu }] }
 }
 
 /** PUT /api/beheer/lijsten/{lijstId} zolang de avond een concept is. Een veld dat ontbreekt, blijft zoals het was. */
@@ -1284,8 +1348,8 @@ export type VoorstelUitvoer<S extends ServerStaat> =
   | { staat: S; lijstId?: undefined; tekort: Tekort | null; uit: boolean }
 
 /**
- * Stel een avond voor (POST /api/beheer/voorstel in deel 2): een nieuw concept met de huisregels, de eerstvolgende
- * vaste avond na nu (en na de avond die loopt), en de wijnen die voorstel.ts kiest, klaargezet met zetKlaar zodat de
+ * Stel een avond voor (POST /api/beheer/voorstel in deel 2): een nieuw concept met de instellingen uit de huisregels
+ * (instellingenUitHuisregels), en de wijnen die voorstel.ts kiest, klaargezet met zetKlaar zodat de
  * kaarten aftellen. De vorige avond is de avond die leden het laatst zagen. Het concept onthoudt het voorstel.
  */
 export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: string; vanzelf?: boolean }): VoorstelUitvoer<S> {
@@ -1296,12 +1360,8 @@ export function stelVoor<S extends ServerStaat>(s: S, a: { lijstId: string; nu: 
   const keuze = kiesWijnen(s.voorraad, regels, vorige, a.nu)
   if (keuze.wijnen.length === 0) return { staat: s, tekort: keuze.tekort, uit: false }
 
-  const na = avondLoopt(s) && s.lijst.begin > a.nu ? s.lijst.begin : a.nu
-  const openVan = volgendeAvond(regels, na)
-  let staat = nieuwConcept(s, { lijstId: a.lijstId, nu: a.nu })
-  staat = wijzigConcept(staat, a.lijstId, {
-    titel: regels.titel, openVan, openTot: plus(openVan, regels.duurMinuten * MINUUT), levering: leveringVoor(regels, openVan),
-  })
+  // De instellingen komen uit de huisregels, niet van de vorige avond (dus ook geen overgenomenVan).
+  let staat = nieuwConcept(s, { lijstId: a.lijstId, nu: a.nu, huisregels: true })
   for (const w of keuze.wijnen) {
     staat = zetKlaar(staat, { lijstId: a.lijstId, kaartId: w.kaartId, wijnId: `wijn-${a.lijstId}-${w.volgorde}`, prijs: w.prijs, aantal: w.aantal })
   }

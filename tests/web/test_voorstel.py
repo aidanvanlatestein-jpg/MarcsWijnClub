@@ -93,6 +93,9 @@ def test_een_voorstel_vragen_nakijken_wisselen_en_aankondigen(gewone_telefoon):
     vraag_voorstel(pagina)
     expect(pagina).to_have_url(re.compile(r"#/beheer/plannen/lijst-\d+$"))
     expect(pagina.get_by_label("Titel", exact=True)).to_have_value("Lijst van de week")
+    # De instellingen komen uit de huisregels, niet van de vorige avond (roadmap 29, O3).
+    expect(pagina.locator("main")).not_to_contain_text("Overgenomen van")
+    expect(pagina.get_by_text("Stap 1 van 2")).to_be_visible()
     pagina.get_by_role("tab", name="Wijnen").click()
     main = pagina.locator("main")
     expect(main).to_contain_text("Voorstel van de app")
@@ -108,7 +111,8 @@ def test_een_voorstel_vragen_nakijken_wisselen_en_aankondigen(gewone_telefoon):
 
     # Marc wisselt de laatste rode wijn voor de Verdejo.
     laatste = rijen.nth(4)
-    laatste.get_by_role("button", name="Wijzig").click()
+    # De wijn zelf is de knop "Wijzig …", naast de pijlen voor de volgorde (onderwerp 29, O5).
+    laatste.get_by_role("button", name=re.compile("^Wijzig ")).click()
     pagina.get_by_role("dialog").get_by_role("button", name="Haal van de avond").click()
     expect(rijen).to_have_count(4)
     pagina.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
@@ -124,8 +128,10 @@ def test_een_voorstel_vragen_nakijken_wisselen_en_aankondigen(gewone_telefoon):
     expect(rijen.filter(has_text="Primitivo")).to_contain_text("Jij wilde deze erop")
 
     # Aankondigen zoals altijd. De app telt dat Marc één wijn wisselde, en het vinkje van de Primitivo gaat uit.
-    pagina.get_by_role("tab", name="Controle").click()
-    pagina.get_by_role("button", name=re.compile("Kondig aan", re.I)).click()
+    # Sinds O5 van onderwerp 29: Kondig aan opent de controle als paneel, en pas de knop daarin kondigt aan.
+    pagina.get_by_role("button", name=re.compile("^Kondig aan$", re.I)).click()
+    controle = pagina.get_by_role("dialog", name=re.compile("Kondig deze avond aan", re.I))
+    controle.get_by_role("button", name=re.compile("^Kondig aan$", re.I)).click()
     expect(pagina).to_have_url(re.compile(r"#/beheer$"))
     staat = server(pagina)
     assert staat["lijst"]["gewisseld"] == 1
@@ -149,6 +155,26 @@ def test_bij_een_bijna_lege_voorraad_de_reden(telefoon):
     assert geen_overtredingen(scherm_klopt(telefoon)) == {}
     status.get_by_role("button", name=re.compile("Naar de voorraad", re.I)).click()
     expect(telefoon).to_have_url(re.compile(r"#/beheer/voorraad$"))
+
+
+def test_nieuwe_avond_volgt_de_huisregels_als_ze_aan_staan(telefoon):
+    """Met het voorstel aan gaan de huisregels voor de vorige avond (roadmap 29, O3); staan ze uit, dan de vorige."""
+    if not voorstel_aan(telefoon):
+        return
+    telefoon.goto(telefoon.adres + "/#/beheer/plannen")
+    telefoon.get_by_role("button", name="Nieuwe avond").click()
+    expect(telefoon.locator("main")).to_contain_text("Overgenomen van de avond van")
+
+    huisregels_aan(telefoon)
+    telefoon.goto(telefoon.adres + "/#/beheer/plannen")
+    telefoon.get_by_role("button", name="Nieuwe avond").click()
+    expect(telefoon).to_have_url(re.compile(r"#/beheer/plannen/lijst-\d+$"))
+    expect(telefoon.get_by_label("Titel", exact=True)).to_have_value("Lijst van de week")
+    expect(telefoon.locator("main")).not_to_contain_text("Overgenomen van")
+    lijst_id = telefoon.url.rsplit("/", 1)[1]
+    nieuw = next(c for c in server(telefoon)["concepten"] if c["lijstId"] == lijst_id)
+    assert nieuw["wijnen"] == [] and "voorstel" not in nieuw and "overgenomenVan" not in nieuw
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
 
 
 def test_huisregels_controleren_wat_marc_typt(telefoon):

@@ -109,16 +109,17 @@ class ApiStack(Stack):
                 integration=HttpLambdaIntegration("{}Integratie".format(naam), functie),
             )
 
-        # Over deze wijn: zoeken op het web en er een tekst van laten schrijven (Sonnet, zoals de tekstvoorstellen).
+        # Over deze wijn: zoeken op het web en er een tekst van laten schrijven, met Haiku zoals het etiket: Sonnet
+        # haalde in test de 30 seconden van de aanroep niet (20 december 2026).
         # Zoeken gaat via de Web Search API van Bedrock AgentCore: geen sleutel, alleen het ene beheerde
         # gereedschap in de eigen regio. De functie haalt zelf geen pagina's op.
         over = self._functie(
             "Over",
             "wijnclub.handlers.over.handler",
-            {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": omgeving.taalmodel_teksten},
+            {"TABEL_TELLERS": tabellen["tellers"].table_name, "TAALMODEL": omgeving.taalmodel},
             tijdslimiet=Duration.seconds(30),
         )
-        for recht in self._modelrechten(omgeving, omgeving.taalmodel_teksten):
+        for recht in self._modelrechten(omgeving, omgeving.taalmodel):
             over.add_to_role_policy(recht)
         over.add_to_role_policy(
             iam.PolicyStatement(
