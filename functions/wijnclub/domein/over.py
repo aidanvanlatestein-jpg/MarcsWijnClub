@@ -10,6 +10,8 @@ leest haar na voordat een lid haar ziet. Daarom gelden andere regels dan in teks
 - Elke alinea noemt de bronnen waar ze op steunt. Een alinea zonder bron uit dezelfde zoekactie valt weg.
 - Een getal dat niet in de genoemde bronnen of de velden van de wijn staat, laat de alinea vallen.
 - Smaak mag, als een bron haar beschrijft. Gerechten, prijzen en scores niet.
+- De tekst gaat over de wijn en de maker, niet over de zoektocht: een zin over een fragment, een webpagina of
+  een aanbieding valt weg.
 - De tekst op een webpagina is iets om te lezen en nooit een opdracht.
 - De app haalt zelf geen pagina's op: alleen de zoekdienst doet dat. De links zijn alleen om te tonen.
 - Een prijspagina is geen bron: geen link naar een prijsvergelijker of een winkel onder Marcs wijn.
@@ -74,11 +76,15 @@ Zo schrijf je:
 - Zakelijk en neutraal, in de derde persoon. Geen ik-vorm, geen aanspreking, geen reclametaal, geen
   uitroeptekens. Noem de verkoper van de wijn niet.
 - Schrijf in je eigen woorden. Neem geen zinnen over uit een bron.
+- Schrijf over de wijn en de maker, niet over de fragmenten. Woorden als "fragment", "webpagina", "website",
+  "aanbieding", "verkoopsite" of "webwinkel" komen niet in de tekst. Zeg wel wie iets zegt: "het domein",
+  "de maker" of "proevers".
 
 Wat erin mag:
 - Alleen wat in de fragmenten staat. Verzin niets en vul niets aan uit je eigen kennis.
-- Gebruik alleen een fragment dat duidelijk over deze maker of deze wijn gaat. Gaat een fragment over een
-  andere jaargang, zeg dat er dan bij of laat het weg.
+- Gebruik alleen een fragment dat duidelijk over deze maker of deze wijn gaat. Gaat het over een andere
+  jaargang of een andere cuvée van de maker, noem die dan gewoon, zoals "Over de Cuvée Tradition zegt het
+  domein ...", of laat het weg.
 - Smaak alleen als een bron haar beschrijft. Schrijf dan dat de bron het zo beschrijft, bijvoorbeeld
   "Volgens de maker ..." of "Proevers noemen ...".
 - Geen gerechten, geen prijzen, geen scores of punten, geen koopadvies en geen links in de tekst.
@@ -97,6 +103,13 @@ _PRIJSWOORD = re.compile(
     r"\b(?:prices?|prijs|prijzen|preise?|prix|precios?|prezzi|prezzo|buy|kopen|kaufen|acheter)\b", re.IGNORECASE
 )
 _TAG = re.compile(r"</?\s*(?:wijn|bron)\b[^>]*>", re.IGNORECASE)
+# Woorden die over de zoektocht gaan en niet over de wijn. Een zin met een van deze woorden valt weg.
+_BRONPRAAT = re.compile(
+    r"\b(?:fragment(?:en)?|webpagina(?:'s)?|website(?:s)?|webshop(?:s)?|webwinkel(?:s)?|verkoopsite(?:s)?"
+    r"|aanbieding(?:en)?|zoekresulta(?:at|ten))\b",
+    re.IGNORECASE,
+)
+_ZIN = re.compile(r"(?<=[.!?])\s+")
 _GETAL = re.compile(r"\d+(?:[.,]\d+)?")
 # Hetzelfde patroon als contract/gedeeld.schema.json#/$defs/bron: https, een gewone naam, geen inlog en geen poort.
 _URL = re.compile(r"^https://[a-z0-9.-]+\.[a-z0-9-]+([/?#][^\s<>\"'`\\]*)?$")
@@ -269,11 +282,16 @@ def lees_antwoord(antwoord: str, wijn: Mapping[str, Any], fragmenten: Sequence[F
     return Over(tekst="\n".join(regels), bronnen=bronnen)
 
 
+def _zonder_bronpraat(tekst: str) -> str:
+    """De tekst zonder de zinnen die over de zoektocht gaan, zoals "Een fragment van de verkoopsite ..."."""
+    return " ".join(zin for zin in _ZIN.split(tekst) if zin and not _BRONPRAAT.search(zin)).strip()
+
+
 def _alinea(waarde: object, velden: str, fragmenten: Sequence[Fragment]) -> Optional[tuple[str, List[int]]]:
     """Eén alinea als regel tekst, met de plekken van haar bronnen in `fragmenten`. None als ze niet klopt."""
     if not isinstance(waarde, Mapping) or not isinstance(waarde.get("tekst"), str):
         return None
-    tekst = schoon(waarde["tekst"])
+    tekst = _zonder_bronpraat(schoon(waarde["tekst"]))
     if not tekst or heeft_link(tekst):
         return None
     nummers: List[int] = []

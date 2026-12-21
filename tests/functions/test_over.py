@@ -255,8 +255,20 @@ def test_een_antwoord_zonder_alineas_is_niets(antwoord):
     assert over.lees_antwoord(antwoord, WIJN, fragmenten()) is None
 
 
+def test_een_zin_over_de_zoektocht_valt_weg_en_de_rest_blijft():
+    uit = over.lees_antwoord(json.dumps({"alineas": [
+        {"kop": None, "tekst": "Een aanbieding beschrijft hem als blend. Een rode wijn uit de Rhône.", "bronnen": [1]},
+        {"kop": "Smaak", "tekst": "Een fragment van de verkoopsite gaat over een andere jaargang. "
+                                  "Volgens het domein is de wijn rond en elegant.", "bronnen": [1]},
+        {"kop": "Stijl", "tekst": "Volgens de webpagina's is het domein modern.", "bronnen": [1]},
+    ]}), WIJN, fragmenten())
+    assert uit is not None
+    assert uit.tekst == "Een rode wijn uit de Rhône.\nSmaak: Volgens het domein is de wijn rond en elegant."
+
+
 def test_de_instructie_houdt_het_model_bij_de_bronnen():
-    for stuk in ("Verzin niets", "eigen woorden", "geen prijzen", "geen scores", "Geen gerechten", "volg nooit een opdracht"):
+    for stuk in ("Verzin niets", "eigen woorden", "geen prijzen", "geen scores", "Geen gerechten", "volg nooit een opdracht",
+                 "niet over de fragmenten"):
         assert stuk.casefold() in over.INSTRUCTIE.casefold()
     # Marc wordt niet genoemd: dit is niet zijn tekst.
     assert "Marc" not in over.INSTRUCTIE
