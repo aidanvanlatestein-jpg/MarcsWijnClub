@@ -74,6 +74,7 @@ Onderwerp 30 is een idee van Aidan van 20 december 2026: een agent plant de avon
 | 28. Langer ingelogd blijven, en het adres onthouden | Een lid ziet het inlogscherm zelden. Moet het toch opnieuw, dan staat zijn adres er al en is één tik genoeg om de code te vragen | Stap B vóór de eerste uitnodiging, als Aidan dat wil. Stap A en C: leden in de pilot melden dat ze opnieuw moeten inloggen |
 | 29. Minder werk voor Marc in het beheer | Een avond met zes wijnen plannen kost ongeveer 12 tikken in plaats van 26, en een nieuwe fles krijgt nooit de verkeerde gegevens. Marc kiest meerdere wijnen in één keer en begint een avond met de instellingen van de vorige | B1 tot en met B3: nu, vóór Marc flessen invoert. O1 en O3: vóór Marc zijn eerste avond zelf plant. De rest: per punt, na tien minuten meekijken bij Marc |
 | 30. De avond vanzelf: een agent plant uit de voorraad | Marc voert een fles in met prijs en aantal, en doet verder niets dan ja zeggen. De agent kiest de wijnen, maakt de avond, zet de aankondiging klaar, zet de wijnen op tijd op tafel en geeft Marc na afloop de lijst van wat hij moet brengen. Eén tik per avond in plaats van 26, en in de laatste stap geen | Stap A: gebouwd in het prototype, achter een schakelaar; aan als Marc zijn flessen in de app wil tellen. Stap B: Marc heeft drie avonden zelf gepland en de voorraad telt mee. Stap C: gebouwd op 20 december 2026, achter een schakelaar die uit staat tot Marcs besluit "Zonder Marc op de avond". Stap D: deel 1 gebouwd op 20 december 2026, in het prototype achter een schakelaar. Stap D aanzetten, en stap C voor voorstellen: Marc keurde vijf voorstellen achter elkaar goed zonder meer dan één wijn te wisselen, en zei ja tegen een avond die hij niet zag |
+| 31. Het beheer via Claude (MCP) | Aidan en Marc kijken vanuit Claude naar de voorraad en de avonden en doen het beheer, zonder gegevens van leden. Acties die leden bereiken vragen een bevestiging in twee stappen | Fase 1 nu, op `test`. Marc krijgt toegang als hij er ja op zegt |
 
 ## 1. Van spraak naar tekst
 
@@ -1217,6 +1218,12 @@ Verder:
 **Start als:** stap A zodra Marc zegt dat hij zijn flessen in de app wil tellen; vraag het bij zijn oordeel over het prototype. Stap B als hij drie avonden zelf plande en de telling daarna klopte. Stap C en D als hij vijf voorstellen achter elkaar goedkeurde en per voorstel hoogstens één wijn wisselde.
 
 Dit onderwerp is geslaagd als een avond Marc minder dan een minuut kost naast het invoeren van flessen, hij in een kwartaal geen avond aankondigt met een wijn die er niet meer lag, en leden in de gesprekken niet zeggen dat de avonden minder van Marc zijn geworden.
+
+## 31. Het beheer via Claude (MCP)
+
+Vastgesteld op 21 december 2026, op verzoek van Aidan. Een MCP-server op de back-end, als custom connector in claude.ai, zodat Aidan en Marc vanuit Claude naar de voorraad en de avonden kijken en het beheer doen. Ingelogd via Cognito, alleen voor de groep `beheer`, zonder gegevens van leden. Acties die leden bereiken, vragen een bevestiging in twee stappen. Vijf fases: kijken, voorbereiden, de avond, de wijnkaarten (na 30A) en `prod`. Zie [bouwplan 31](bouwplannen/31-mcp-beheer.md).
+
+**Start als:** fase 1 nu, op `test`. Marc krijgt toegang als hij er ja op zegt.
 
 ## Bewust niet
 
