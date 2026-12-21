@@ -288,8 +288,8 @@ function wordtAangekondigd(op: string): string {
 }
 
 /**
- * Bij een voorstel dat de app vanzelf aankondigt: wanneer, met welke tekst, en de knop Houd tegen. Kondig aan blijft
- * onderaan, voor wie niet wil wachten. Hield Marc het tegen, of mocht de app het niet, dan staat dat er.
+ * Bij een voorstel dat de app vanzelf aankondigt: wanneer, met welke tekst, en de knop Houd tegen. Kondig aan blijft in
+ * het paneel Controle, voor wie niet wil wachten. Hield Marc het tegen, of mocht de app het niet, dan staat dat er.
  */
 function Vanzelf({ concept: c }: { concept: Concept }) {
   const [staat, dispatch] = useStaat()

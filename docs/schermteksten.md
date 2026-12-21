@@ -757,7 +757,7 @@ Bron: `app/src/schermen/Huisregels.tsx` (`Aankondigen`), `app/src/schermen/Plann
 | Huisregels, foutmelding | Schrijf eerst je vaste zin. Zonder zin kan Doe maar niet. | Doe maar zonder zin |
 | Huisregels, foutmelding | Met Doe maar komt het voorstel minstens 2 dagen vooraf. | Doe maar met Dagen vooraf 1 |
 | Huisregels, foutmelding | De zin klopt niet: hoogstens 500 tekens, zonder link, en {wijnen} hoogstens één keer. | |
-| Plannen, regel bij een concept | Wordt `<dag datum>` om `<tijd>` aangekondigd | In het overzicht en bovenaan het concept, bij een voorstel dat vanzelf gaat |
+| Plannen, regel bij een concept | Wordt `<dag datum>` om `<tijd>` aangekondigd | In het overzicht en bovenaan het concept, boven de stappen Gegevens en Wijnen, bij een voorstel dat vanzelf gaat |
 | Concept, toelichting | Zoals het nu staat. Doe je niets, dan kondigt de app hem aan met deze tekst: | Met daaronder de tekst |
 | Concept, knop | Houd tegen | |
 | Concept, melding | Je hield dit voorstel tegen. Pas het aan en kondig zelf aan als je wilt. | Na Houd tegen |

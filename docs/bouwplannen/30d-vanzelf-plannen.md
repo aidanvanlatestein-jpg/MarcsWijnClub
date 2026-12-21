@@ -68,7 +68,7 @@ Een integratietest in `tests/integratie`: de taak en Marcs "Houd tegen" tegelijk
 ## 4. Schermen
 
 - **Huisregels:** de keuze "Vraag mij eerst" of "Doe maar", met onder de tweede in één zin wat er dan gebeurt en wanneer Marc bericht krijgt. Daaronder het veld voor zijn vaste zin, met een voorbeeld van hoe de aankondiging eruitziet met de wijnen van nu erin. Ging de app zelf terug naar "Vraag mij eerst", dan staat de reden erbij.
-- **Plannen:** een voorstel dat vanzelf aangekondigd wordt, toont "Wordt donderdag om 10:00 aangekondigd" en de knop "Houd tegen". Kondig aan blijft, voor wie niet wil wachten.
+- **Plannen:** een voorstel dat vanzelf aangekondigd wordt, toont bovenaan het concept, boven de stappen Gegevens en Wijnen, "Wordt donderdag om 10:00 aangekondigd" en de knop "Houd tegen". Kondig aan in het paneel Controle blijft, voor wie niet wil wachten.
 - **De melding** een dag vooraf: "Donderdag kondig ik deze avond aan: zes wijnen. Kijk hem na of houd hem tegen." Met e-mail als terugval. Een tik opent het concept in Plannen; de melding zelf doet niets.
 - **Na het aankondigen:** "Je avond van donderdag is aangekondigd", met de link naar het bericht dat Marc in de WhatsApp-groep plaatst. Dat blijft zijn handeling; zie onderwerp 3.
 - Het ontwerp tekent dit niet. Aidan levert de huisregels en de regel in Plannen.

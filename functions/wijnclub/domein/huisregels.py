@@ -108,7 +108,7 @@ def _vanzelf_velden(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
     if "stand" in inhoud:
         if inhoud["stand"] not in vanzelf.STANDEN:
             raise ValueError("stand klopt niet")
-        uit["stand"] = inhoud["stand"]
+        uit["stand"] = str(inhoud["stand"])
     if "aankondiging" in inhoud:
         uit["aankondiging"] = vanzelf.controleer_zin(inhoud["aankondiging"])
     if "terugGezet" in inhoud:
@@ -121,10 +121,10 @@ def _vanzelf_velden(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
         ):
             raise ValueError("terugGezet klopt niet")
         tijd.lees(terug["op"])
-        uit["terugGezet"] = {"reden": terug["reden"], "op": terug["op"]}
+        uit["terugGezet"] = {"reden": str(terug["reden"]), "op": str(terug["op"])}
     if uit.get("stand") == vanzelf.DOE_MAAR:
         if "aankondiging" not in uit:
             raise ValueError("doe maar kan niet zonder zin")
-        if inhoud["dagenVooraf"] < vanzelf.MIN_DAGEN_VOORAF:
+        if int(inhoud["dagenVooraf"]) < vanzelf.MIN_DAGEN_VOORAF:
             raise ValueError("doe maar vraagt minstens twee dagen vooraf")
     return uit

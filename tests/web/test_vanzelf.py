@@ -135,9 +135,13 @@ def test_houd_tegen(gewone_telefoon):
     blok.get_by_role("button", name="Houd tegen").click()
     expect(pagina.locator("main")).to_contain_text("Je hield dit voorstel tegen")
     # Kondig aan blijft, voor als Marc het toch zelf wil.
-    pagina.get_by_role("tab", name="Controle").click()
-    expect(pagina.get_by_role("button", name=re.compile("Kondig aan", re.I))).to_be_enabled()
+    # De controle is een paneel (roadmap 29, O5): de hoofdknop opent het, met Kondig aan onderaan.
+    pagina.get_by_role("button", name=re.compile("^(Kondig aan|Bekijk de controle)$", re.I)).click()
+    controle = pagina.get_by_role("dialog")
+    expect(controle.get_by_role("button", name=re.compile("^Kondig aan$", re.I))).to_be_enabled()
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
+    controle.get_by_role("button", name=re.compile("^(Terug|Nog niet)$")).click()
+    expect(pagina.get_by_role("dialog")).to_have_count(0)
 
     pagina.clock.fast_forward(DAG_EN_MINUUT)
     pagina.clock.run_for(3000)

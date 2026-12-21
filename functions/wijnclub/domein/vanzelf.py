@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
 from . import tijd
@@ -39,8 +39,8 @@ BEDENKTIJD = timedelta(hours=24)
 
 # De rust, in de tijd van Nederland: van 21:30 tot 9:00 gaat er geen melding uit en kondigt de app niets aan.
 ZONE = ZoneInfo("Europe/Amsterdam")
-RUST_VAN = (21, 30)
-RUST_TOT = (9, 0)
+RUST_VAN: Tuple[int, int] = (21, 30)
+RUST_TOT: Tuple[int, int] = (9, 0)
 
 # Waarom de app niet zelf aankondigt, in deze volgorde; daarachter de redenen van waarom_niet_aankondigen.
 STAND_VRAAG = "stand_vraag"  # de stand is niet doe-maar, de huisregels staan uit, of de schakelaar staat uit
@@ -89,7 +89,7 @@ def in_rust(moment: datetime) -> bool:
     """Valt dit moment tussen 21:30 en 9:00 in Nederland?"""
     nl = moment.astimezone(ZONE)
     hm = (nl.hour, nl.minute)
-    return hm >= RUST_VAN or hm < RUST_TOT
+    return bool(hm >= RUST_VAN or hm < RUST_TOT)
 
 
 def buiten_rust(moment: datetime) -> datetime:
@@ -117,9 +117,9 @@ def _kaart_veranderd(wijn: Mapping[str, Any], kaart: Optional[Mapping[str, Any]]
     if kaart is None or not kaart.get("prijs") or kaart.get("flessen") is None:
         return True
     geteld = kaart.get("geteldOp")
-    if geteld and gemaakt_op and geteld > gemaakt_op:
+    if geteld and gemaakt_op and str(geteld) > gemaakt_op:
         return True
-    return int(wijn.get("voorraad") or 0) < min_flessen
+    return bool(int(wijn.get("voorraad") or 0) < min_flessen)
 
 
 def mag_vanzelf(
@@ -150,11 +150,11 @@ def mag_vanzelf(
         controleer_zin(huisregels.get("aankondiging"))
     except ValueError:
         redenen.append(GEEN_ZIN)
-    wijnen = list(avond.get("wijnen") or [])
+    wijnen: List[Mapping[str, Any]] = list(avond.get("wijnen") or [])
     if len(wijnen) < int(huisregels.get("aantalWijnen") or 0):
         redenen.append(TEKORT)
-    per_kaart = {k.get("kaartId"): k for k in kaarten}
-    gemaakt_op = (voorstel or {}).get("gemaaktOp") or ""
+    per_kaart: Dict[Any, Mapping[str, Any]] = {k.get("kaartId"): k for k in kaarten}
+    gemaakt_op = str((voorstel or {}).get("gemaaktOp") or "")
     min_flessen = int(huisregels.get("minFlessen") or 1)
     if any(
         _kaart_veranderd(w, per_kaart.get(w["kaartId"]), gemaakt_op, min_flessen) for w in wijnen if w.get("kaartId")
