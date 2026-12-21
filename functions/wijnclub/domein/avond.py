@@ -294,8 +294,8 @@ def beoordeel_wijziging(
         if verzet and (not van or van <= grens):
             raise AvondFout("ongeldig_moment")
         binnen_de_avond()
-        taken = (TAAK_OPEN, TAAK_SLUIT) if verzet else ()
-        return Wijziging(velden, None, taken + ((TAAK_TAFEL,) if aangezet else ()), wis)
+        opnieuw: Tuple[str, ...] = (TAAK_OPEN, TAAK_SLUIT) if verzet else ()
+        return Wijziging(velden, None, opnieuw + ((TAAK_TAFEL,) if aangezet else ()), wis)
     if huidig == OPEN and "openTot" in velden:
         if not tot or tot <= grens:
             raise AvondFout("ongeldig_moment")
