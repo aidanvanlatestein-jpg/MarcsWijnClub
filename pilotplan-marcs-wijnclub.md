@@ -18,7 +18,7 @@ Spreken ze elkaar tegen, of staat iets nergens: vraag het na en pas het document
 
 Daarnaast, niet nodig voor de bouw van de pilot:
 
-- [docs/roadmap.md](docs/roadmap.md): wat er na de pilot kan komen, onderwerp 1 tot en met 29. Alleen onderwerp 13 (eigen domein), 15 (beveiliging) en 27 (de inlogmail) moeten vóór de eerste uitnodiging af; ze staan in week 8. Stap A van onderwerp 19, de tijdlijn per bestelling, zit sinds 21 november 2026 in de pilot en staat in week 7.
+- [docs/roadmap.md](docs/roadmap.md): wat er na de pilot kan komen, onderwerp 1 tot en met 30. Alleen onderwerp 13 (eigen domein), 15 (beveiliging) en 27 (de inlogmail) moeten vóór de eerste uitnodiging af; ze staan in week 8. Stap A van onderwerp 19, de tijdlijn per bestelling, zit sinds 21 november 2026 in de pilot en staat in week 7.
 - [docs/beveiliging.md](docs/beveiliging.md): de verbeterpunten uit de beveiligingsscan van 20 november 2026, A1 tot en met E10.
 - [docs/marktonderzoek.md](docs/marktonderzoek.md): wie hetzelfde doet en wat dat betekent, van 19 november 2026.
 - [docs/bouwplannen/](docs/bouwplannen/): één plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie.
@@ -47,7 +47,7 @@ Eén woord per ding. In schermteksten en in dit plan staat het woord voor leden;
 | Avond | Wat leden meemaken: aankondiging, de avond zelf met de lijst en de veiling, en de terugblik | `lijsten`, één rij per avond |
 | Aanbod | De startpagina van een lid. Toont de aankondiging, de avond of de terugblik, afhankelijk van de status van de avond | – |
 | De lijst | De wijnen van een avond tegen vaste prijs | `wijnen` met `soort` `vast` |
-| Voorraad, wijnkaart | Marcs kaartenbak: elke wijn die hij invoerde, met foto, naam, tekst en kenmerken, los van een avond. Geen prijs of aantal; die horen bij de avond. Een kaart klaarzetten maakt er een wijn op die avond van | `wijnkaarten` |
+| Voorraad, wijnkaart | Marcs kaartenbak: elke wijn die hij invoerde, met foto, naam, tekst en kenmerken, los van een avond. Geen prijs of aantal; die horen bij de avond. Een kaart klaarzetten maakt er een wijn op die avond van. Na de pilot mag de kaart flessen tellen en een prijs dragen (besloten op 20 december 2026, roadmap onderwerp 30) | `wijnkaarten` |
 | Concept | Een avond die Marc nog plant. Leden zien hem niet. Er mogen meerdere concepten zijn | `status` `concept` |
 | Op tafel | Een wijn die Marc op tafel zette, is te koop en staat in de feed. Daarvoor staat hij klaar en is hij niet te koop | `opTafelSinds` |
 | Feed | Wat er tijdens de avond gebeurt: wijnen op tafel, berichten van Marc, gebeurtenissen zonder namen | `feed` |
