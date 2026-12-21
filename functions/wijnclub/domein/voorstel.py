@@ -108,7 +108,7 @@ def _producent(kaart: Mapping[str, Any]) -> Optional[str]:
 
 
 def _onder(kaart: Mapping[str, Any], grens: int) -> bool:
-    return kaart["prijs"] < grens
+    return bool(kaart["prijs"] < grens)
 
 
 def stel_voor(
