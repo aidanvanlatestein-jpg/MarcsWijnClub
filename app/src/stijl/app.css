@@ -1009,8 +1009,14 @@ main { flex: 1; display: block; }
 }
 .knop-pijl { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); }
 .knop-pijl:disabled { opacity: 0.3; }
+/* Plannen, de lijst (roadmap 29, O5): de wijn zelf is de knop om prijs en aantal te wijzigen, naast de pijlen. */
+.rij-knop { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: left; }
+.rij-knop span { font-size: 16px; color: var(--muted); }
+.rij-knop:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nog-te-doen { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .nog-te-doen li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; color: var(--gold); }
+/* In het paneel van de controle is de regel smal: de link houdt zijn tikvlak (M2). */
+.nog-te-doen .tekstlink { flex: none; min-width: 64px; justify-content: flex-end; }
 .controle-regel { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .controle-regel span { flex: none; font-size: 14px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
 .controle-regel strong { font-size: 16px; font-weight: 600; text-align: right; }
@@ -1084,7 +1090,7 @@ main { flex: 1; display: block; }
   }
   .zij-paneel .blad { max-width: 440px; height: 100%; max-height: none; border: 0; border-left: 1px solid var(--line); }
 
-  /* Plannen, één avond: de stappen links onder elkaar, de stap zelf rechts. De laatste stap is de controle. */
+  /* Plannen, één avond: de stappen links onder elkaar, de stap zelf rechts. De controle is een paneel. */
   main.plan-concept {
     display: grid; grid-template-columns: 200px minmax(0, 640px); grid-auto-rows: max-content; column-gap: var(--marge);
     align-items: start;

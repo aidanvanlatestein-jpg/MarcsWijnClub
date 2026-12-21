@@ -607,6 +607,17 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Kiezer, regel onder een gekozen kaart | Gekozen. Tik om weg te halen | Meerdere wijnen kiezen, "+ Uit de voorraad" |
 | Kiezer, veldlabels | Prijs per fles, Aantal flessen | Onder elke gekozen kaart. De groep heet "Prijs en aantal van `<wijn>`" |
 | Kiezer, hoofdknop | Kies een of meer wijnen | Nog niets gekozen, uitgeschakeld |
+| Gegevens, regel bovenaan | Overgenomen van de avond van `<weekdag en datum>`. Pas aan wat afwijkt. | Een nieuwe avond die de instellingen van de vorige overnam (roadmap 29, O3) |
+| Plannen, teller rechtsboven | Stap 1 van 2, Stap 2 van 2 | Twee stappen sinds roadmap 29, O5 |
+| Plannen, hoofdknop | Verder: wijnen | Op Gegevens, zolang er iets ontbreekt |
+| Plannen, hoofdknop | Bekijk de controle | Op Wijnen, zolang er iets ontbreekt. Opent het paneel Controle |
+| Plannen, hoofdknop | Kondig aan | Op beide stappen als het concept compleet is. Opent het paneel als bevestiging |
+| Plannen, onder de lijst | Tik op een wijn om prijs of aantal te wijzigen. De letters volgen de volgorde, zoals in WhatsApp. | Alleen als er wijnen staan |
+| Paneel, titel | Controle | Er ontbreekt nog iets |
+| Paneel, titel | Kondig deze avond aan? | Het concept is compleet |
+| Paneel, kopjes | Nog te doen · `<aantal>`, Zo zien leden het | |
+| Paneel, hoofdknop | Kondig aan | Uitgeschakeld zolang er iets ontbreekt |
+| Paneel, tweede knop | Terug, Nog niet | Terug als er iets ontbreekt, anders Nog niet |
 | Kiezer, hoofdknop | Zet 1 wijn klaar, Zet `<n>` wijnen klaar | Vast onderin het paneel |
 | Kiezer, melding | De prijs van de `<wijn>` klopt niet. Schrijf hem als 10,50. | |
 | Kiezer, melding | Het aantal van de `<wijn>` moet minstens 1 fles zijn. | |

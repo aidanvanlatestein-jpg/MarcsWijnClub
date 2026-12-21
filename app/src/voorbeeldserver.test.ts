@@ -323,8 +323,75 @@ describe('de voorraad en een avond plannen', () => {
   })
 
   it('een onvolledig concept zegt wat er ontbreekt', () => {
-    const s = gesloten(server.nieuwConcept(beginServer(), { lijstId: 'lijst-49', nu: NU }))
+    let s = gesloten(server.nieuwConcept(beginServer(), { lijstId: 'lijst-49', nu: NU }))
+    // Een nieuw concept neemt de instellingen van de vorige avond over: alleen de wijnen ontbreken nog.
+    expect(server.redenenVoorConcept(s, server.zoekConcept(s, 'lijst-49')!, NU)).toEqual(['geen_wijn'])
+    s = server.wijzigConcept(s, 'lijst-49', { titel: '', openVan: '', openTot: '', levering: {} })
     expect(server.redenenVoorConcept(s, server.zoekConcept(s, 'lijst-49')!, NU)).toEqual(['geen_titel', 'geen_tijd', 'geen_levering', 'geen_wijn'])
+  })
+
+  describe('een nieuwe avond begint met de instellingen van de vorige (roadmap 29, O3)', () => {
+    const DAG = 86_400_000
+    /** Een staat met alleen de avond van nu: zonder het voorbeeldconcept van volgende week. */
+    function alleenDeAvond(): ServerStaat {
+      const s = beginServer()
+      return {
+        ...s,
+        concepten: [],
+        lijst: {
+          ...s.lijst, titel: ' Lijst van de week ', inleiding: 'Alleen voor deze avond.', begin: BEGIN, openTot: op(150),
+          levering: {
+            brengen: { van: plus(BEGIN, 2 * DAG), tot: plus(BEGIN, 2 * DAG + 7_200_000) },
+            halen: { van: plus(BEGIN, 4 * DAG), tot: plus(BEGIN, 4 * DAG + 7_200_000), waar: 'bij Marc in Roermond' },
+          },
+        },
+      }
+    }
+
+    it('titel, begin, duur, brengen en halen schuiven een week op', () => {
+      const s = server.nieuwConcept(alleenDeAvond(), { lijstId: 'lijst-49', nu: NU })
+      const c = server.zoekConcept(s, 'lijst-49')!
+      expect(c).toMatchObject({
+        titel: 'Lijst van de week',
+        openVan: plus(BEGIN, 7 * DAG),
+        openTot: plus(BEGIN, 7 * DAG + 150 * 60_000),
+        levering: {
+          brengen: { van: plus(BEGIN, 9 * DAG), tot: plus(BEGIN, 9 * DAG + 7_200_000) },
+          halen: { van: plus(BEGIN, 11 * DAG), tot: plus(BEGIN, 11 * DAG + 7_200_000), waar: 'bij Marc in Roermond' },
+        },
+        overgenomenVan: BEGIN,
+        wijnen: [],
+      })
+      // De inleiding en de veiling horen bij één avond.
+      expect(c.inleiding).toBeUndefined()
+      expect(c.veiling).toBeUndefined()
+    })
+
+    it('een vorige avond van lang geleden schuift door tot het begin in de toekomst ligt, op dezelfde weekdag', () => {
+      const later = plus(BEGIN, 16 * DAG)
+      const c = server.voorstelNieuweAvond(alleenDeAvond(), later)!
+      expect(c.openVan).toBe(plus(BEGIN, 21 * DAG))
+      expect(c.openVan! > later).toBe(true)
+    })
+
+    it('het concept met het laatste begin is de vorige avond', () => {
+      let s = server.nieuwConcept(alleenDeAvond(), { lijstId: 'lijst-49', nu: NU })
+      s = server.wijzigConcept(s, 'lijst-49', { titel: 'Kerstlijst', levering: { halen: { van: plus(BEGIN, 12 * DAG), tot: plus(BEGIN, 12 * DAG + 3_600_000), waar: 'in de keuken' } } })
+      s = server.nieuwConcept(s, { lijstId: 'lijst-50', nu: NU })
+      expect(server.zoekConcept(s, 'lijst-50')).toMatchObject({
+        titel: 'Kerstlijst',
+        openVan: plus(BEGIN, 14 * DAG),
+        levering: { halen: { van: plus(BEGIN, 19 * DAG), tot: plus(BEGIN, 19 * DAG + 3_600_000), waar: 'in de keuken' } },
+        overgenomenVan: plus(BEGIN, 7 * DAG),
+      })
+      expect(server.zoekConcept(s, 'lijst-50')!.levering.brengen).toBeUndefined()
+    })
+
+    it('een vorige avond zonder bruikbaar einde krijgt de gewone duur', () => {
+      const s = alleenDeAvond()
+      const c = server.voorstelNieuweAvond({ ...s, lijst: { ...s.lijst, openTot: plus(BEGIN, -DAG) } }, NU)!
+      expect(c.openTot).toBe(plus(c.openVan!, 150 * 60_000))
+    })
   })
 
   it('aankondigen maakt van het concept de avond die leden zien, met een lege feed en de veiling', () => {
@@ -528,8 +595,27 @@ describe('het voorstel (onderwerp 30, stap B)', () => {
       },
     })
     expect(server.nogHetVoorstel(c)).toBe(true)
+    // De instellingen komen uit de huisregels, niet van de vorige avond (roadmap 29, O3).
+    expect(c.overgenomenVan).toBeUndefined()
     expect(flessen(uit.staat, 'kaart-montepulciano')).toBe(0)
     expect(flessen(uit.staat, 'kaart-wijn-g')).toBe(0)
+  })
+
+  it('Nieuwe avond met het voorstel aan: de huisregels gaan voor de vorige avond, zonder wijnen', () => {
+    const s = server.nieuwConcept(klaar(), { lijstId: 'lijst-n', nu: NU, huisregels: true })
+    const c = server.zoekConcept(s, 'lijst-n')!
+    expect(c).toMatchObject({ titel: 'Lijst van de week', openVan: '2026-11-26T18:30:00Z', openTot: '2026-11-26T21:00:00Z', wijnen: [] })
+    expect(c.levering).toEqual(server.instellingenUitHuisregels(klaar(), NU).levering)
+    expect(c.overgenomenVan).toBeUndefined()
+    expect(c.voorstel).toBeUndefined()
+  })
+
+  it('Nieuwe avond met de huisregels uit, of zonder de schakelaar: de vorige avond (O3)', () => {
+    for (const [s, huisregels] of [[klaar(false), true], [klaar(), false]] as const) {
+      const c = server.zoekConcept(server.nieuwConcept(s, { lijstId: 'lijst-n', nu: NU, huisregels }), 'lijst-n')!
+      expect(c.overgenomenVan).toBeDefined()
+      expect(c).toEqual(expect.objectContaining(server.voorstelNieuweAvond(s, NU)))
+    }
   })
 
   it('dezelfde staat geeft hetzelfde voorstel', () => {

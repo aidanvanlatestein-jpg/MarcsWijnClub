@@ -63,7 +63,9 @@ def test_elk_beheerscherm(laptop, scherm):
     # Een zijmenu: links, smal, en de links staan onder elkaar.
     assert m["x"] < 300 and m["width"] <= 230, m
     links = menu.get_by_role("link")
-    expect(links).to_have_count(5)
+    # Met het voorstel aan (onderwerp 30, stap B) staat Huisregels er als zesde bij.
+    voorstel = laptop.locator(".app").get_attribute("data-voorstel") == "aan"
+    expect(links).to_have_count(6 if voorstel else 5)
     assert vak(links.nth(0))["y"] < vak(links.nth(1))["y"]
     werkvlak = vak(laptop.locator("main"))
     assert werkvlak["width"] > 430, werkvlak

@@ -135,7 +135,7 @@ export type Actie =
   // De voorraad en een avond plannen
   | { type: 'nieuweKaart'; kaart: Wijnkaart }
   | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>; /** Het moment van de wijziging, voor geteldOp. */ op?: string }
-  | { type: 'nieuwConcept'; lijstId: string; nu: string }
+  | { type: 'nieuwConcept'; lijstId: string; nu: string; huisregels?: boolean }
   | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
   | { type: 'verwijderConcept'; lijstId: string }
   | { type: 'zetKlaar'; lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }

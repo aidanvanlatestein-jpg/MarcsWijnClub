@@ -26,8 +26,9 @@ MAX_VELD = 120
 MAX_ZOEKVRAAG = 200  # de grens van de zoekdienst
 MAX_ZOEKVRAGEN = 2
 RESULTATEN_PER_VRAAG = 5
-MAX_FRAGMENTEN = 8  # wat er hoogstens naar het model gaat
-MAX_FRAGMENT = 1500
+# Wat er hoogstens naar het model gaat. Klein genoeg om met zoeken binnen de 30 seconden van de aanroep te passen.
+MAX_FRAGMENTEN = 6
+MAX_FRAGMENT = 1000
 MAX_TITEL = 120
 MAX_URL = 300
 MAX_KOP = 40
