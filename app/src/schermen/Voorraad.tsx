@@ -7,10 +7,12 @@ import { Duim } from '../onderdelen/Foto'
 import { kaartRegel, KlaarzetPaneel, zoekKaarten } from '../onderdelen/Klaarzetten'
 import { Hoofdknop } from '../onderdelen/Knoppen'
 import { Kop } from '../onderdelen/Kop'
-import { dagDatum, naamMetJaar } from '../opmaak'
+import { bedrag, dagDatum, euro, naamMetJaar, nuUtc } from '../opmaak'
 import type { Ga } from '../route'
+import { VOORRAAD_TELT } from '../schakelaars'
 import { korteNaam, useStaat, waarStaatKaart, zoekKaart } from '../staat'
 import type { Kleur, Wijnkaart } from '../types'
+import { leesTelInvoer, telRegel, vrij } from '../voorraad'
 
 type Filter = 'alles' | 'los'
 
@@ -18,7 +20,8 @@ const KLEUREN: Kleur[] = ['rood', 'wit', 'rosé', 'bubbels', 'zoet']
 
 /**
  * De voorraad: elke wijn die Marc ooit invoerde, als kaart. Een kaart staat los van een avond; Marc zet hem op
- * een avond met een prijs en een aantal. Geen flessentelling: dat is onderwerp 12 en 21 op de roadmap.
+ * een avond met een prijs en een aantal. Met de schakelaar VOORRAAD_TELT (onderwerp 30, stap A) draagt een kaart
+ * zelf een aantal en een prijs, en telt de voorraad mee; zonder telt hij niet.
  */
 export function Voorraad({ ga }: { ga: Ga }) {
   const [staat] = useStaat()
@@ -58,6 +61,7 @@ export function Voorraad({ ga }: { ga: Ga }) {
               <div>
                 <strong>{naamMetJaar({ naam: korteNaam(k), jaargang: k.jaargang }, { kort: true })}</strong>
                 <span>{kaartRegel(staat, k)}</span>
+                {VOORRAAD_TELT && <span className="kaart-telling">{telRegel(k, euro)}</span>}
               </div>
             </button>
           ))}
@@ -79,14 +83,21 @@ export function Voorraad({ ga }: { ga: Ga }) {
   )
 }
 
-/** Eén kaart: wat erop staat, op welke avonden hij staat, en wijzigen of op een avond zetten. */
-function KaartPaneel({ kaart, ga, onSluit }: { kaart: Wijnkaart; ga: Ga; onSluit: () => void }) {
-  const [staat, dispatch] = useStaat()
-  const [stand, setStand] = useState<'kijk' | 'wijzig' | 'zet'>('kijk')
-  const [form, setForm] = useState({
+/** De velden van Wijzig de kaart, zoals de kaart nu is: ook het aantal na Tel opnieuw. */
+function formVan(kaart: Wijnkaart) {
+  return {
     producent: kaart.producent ?? '', naam: kaart.naam, jaar: kaart.jaargang ? String(kaart.jaargang) : '',
     kleur: (kaart.kleur ?? '') as Kleur | '', land: kaart.land ?? '', tekst: kaart.tekst,
-  })
+    flessen: kaart.flessen !== undefined ? String(kaart.flessen) : '', prijs: kaart.prijs ? bedrag(kaart.prijs) : '',
+  }
+}
+
+/** Eén kaart: wat erop staat, op welke avonden hij staat, en wijzigen of op een avond zetten. Ook voor De avond. */
+export function KaartPaneel({ kaart, ga, onSluit, begin = 'kijk' }: { kaart: Wijnkaart; ga: Ga; onSluit: () => void; begin?: 'kijk' | 'tel' }) {
+  const [staat, dispatch] = useStaat()
+  const [stand, setStand] = useState<'kijk' | 'wijzig' | 'zet' | 'tel'>(begin)
+  const [form, setForm] = useState(() => formVan(kaart))
+  const [geteld, setGeteld] = useState(kaart.flessen !== undefined ? String(kaart.flessen) : '')
   const [fout, setFout] = useState<string | null>(null)
   const waar = waarStaatKaart(staat, kaart.kaartId)
 
@@ -97,12 +108,47 @@ function KaartPaneel({ kaart, ga, onSluit }: { kaart: Wijnkaart; ga: Ga; onSluit
     const jaargang = form.jaar ? Number(form.jaar) : undefined
     if (!form.naam.trim()) return setFout('Vul de naam van de wijn in.')
     if (jaargang !== undefined && !(Number.isInteger(jaargang) && jaargang > 1900 && jaargang < 2100)) return setFout('Het jaar klopt niet.')
+    const telling = VOORRAAD_TELT ? leesTelInvoer(form.flessen, form.prijs) : {}
+    if ('fout' in telling) return setFout(telling.fout)
     dispatch({
-      type: 'wijzigKaart', kaartId: kaart.kaartId,
-      wijzig: { producent: form.producent.trim() || undefined, naam: form.naam.trim(), jaargang, kleur: form.kleur || undefined, land: form.land.trim() || undefined, tekst: form.tekst.trim() },
+      type: 'wijzigKaart', kaartId: kaart.kaartId, op: nuUtc(),
+      wijzig: {
+        producent: form.producent.trim() || undefined, naam: form.naam.trim(), jaargang, kleur: form.kleur || undefined, land: form.land.trim() || undefined, tekst: form.tekst.trim(),
+        // Leeg haalt het aantal of de prijs weg: dan telt de kaart niet meer.
+        ...(VOORRAAD_TELT && { flessen: telling.flessen, prijs: telling.prijs }),
+      },
     })
     setFout(null)
     setStand('kijk')
+  }
+  /** Tel opnieuw: Marc zet het aantal recht, bijvoorbeeld na een fles die hij buiten de app verkocht. */
+  const telOpnieuw = () => {
+    const telling = leesTelInvoer(geteld, '')
+    if ('fout' in telling) return setFout(telling.fout)
+    if (telling.flessen === undefined) return setFout('Vul in hoeveel flessen je nu hebt.')
+    dispatch({ type: 'wijzigKaart', kaartId: kaart.kaartId, op: nuUtc(), wijzig: { flessen: telling.flessen } })
+    setFout(null)
+    setStand('kijk')
+  }
+
+  if (stand === 'tel') {
+    return (
+      <Blad titel="Tel opnieuw" onSluit={onSluit}>
+        <div className="beheer-wijn">
+          <Duim foto={kaart.foto} breedte={44} hoogte={58} />
+          <div>
+            <strong>{naamMetJaar({ naam: korteNaam(kaart), jaargang: kaart.jaargang }, { kort: true })}</strong>
+            <span>{vrij(kaart) === null ? 'Nog niet geteld' : `Volgens de app ${telRegel({ flessen: kaart.flessen }, euro)}`}</span>
+          </div>
+        </div>
+        <div className="herkend">
+          <Veld label="Hoeveel heb je er nu?" waarde={geteld} onWijzig={setGeteld} invoer="numeric" na="flessen" />
+        </div>
+        <p className="tekst klein gedempt">Tel wat je vrij hebt. Flessen die al op een avond klaarstaan, tel je niet mee.</p>
+        {fout && <p className="fout" role="alert">{fout}</p>}
+        <Hoofdknop onClick={telOpnieuw}>Bewaar</Hoofdknop>
+      </Blad>
+    )
   }
 
   if (stand === 'wijzig') {
@@ -114,6 +160,12 @@ function KaartPaneel({ kaart, ga, onSluit }: { kaart: Wijnkaart; ga: Ga; onSluit
           <Veld label="Jaar" waarde={form.jaar} onWijzig={zet('jaar')} invoer="numeric" />
           <Segmenten label="Kleur" opties={KLEUREN} gekozen={form.kleur} onKies={zet('kleur')} />
           <Veld label="Land" waarde={form.land} onWijzig={zet('land')} />
+          {VOORRAAD_TELT && (
+            <>
+              <Veld label="Hoeveel heb je er?" waarde={form.flessen} onWijzig={zet('flessen')} invoer="numeric" na="flessen" />
+              <Veld label="Prijs per fles" waarde={form.prijs} onWijzig={zet('prijs')} invoer="decimal" voor="€" />
+            </>
+          )}
         </div>
         <label className="sr" htmlFor="kaart-tekst">Jouw tekst</label>
         <textarea id="kaart-tekst" className="invoer-groot wit" value={form.tekst} onChange={(e) => zet('tekst')(e.target.value)} />
@@ -134,6 +186,14 @@ function KaartPaneel({ kaart, ga, onSluit }: { kaart: Wijnkaart; ga: Ga; onSluit
         </div>
       </div>
       {kaart.tekst && <p className="tekst klein">{kaart.tekst}</p>}
+      {VOORRAAD_TELT && (
+        <div className="veld-zwart">
+          <span>In de voorraad</span>
+          <p className="tekst kaart-voorraad">{telRegel(kaart, euro)}</p>
+          {kaart.geteldOp && vrij(kaart) !== null && <p className="tekst klein gedempt">Zelf geteld op {dagDatum(kaart.geteldOp).toLowerCase()}.</p>}
+          <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => { setGeteld(kaart.flessen !== undefined ? String(kaart.flessen) : ''); setFout(null); setStand('tel') }}>Tel opnieuw</button>
+        </div>
+      )}
       <div className="veld-zwart">
         <span>Op een avond</span>
         {waar.length === 0 && <p className="tekst klein gedempt">Nog niet gepland.</p>}
@@ -150,7 +210,7 @@ function KaartPaneel({ kaart, ga, onSluit }: { kaart: Wijnkaart; ga: Ga; onSluit
         ))}
       </div>
       <Hoofdknop onClick={() => setStand('zet')}>Zet op een avond</Hoofdknop>
-      <button type="button" className="knop-grijs" onClick={() => setStand('wijzig')}><span>Wijzig de kaart</span></button>
+      <button type="button" className="knop-grijs" onClick={() => { setForm(formVan(kaart)); setFout(null); setStand('wijzig') }}><span>Wijzig de kaart</span></button>
     </Blad>
   )
 }

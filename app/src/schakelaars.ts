@@ -21,3 +21,10 @@ export const OVER_WIJN = import.meta.env.VITE_OVER_WIJN === 'aan'
  * VITE_TEKSTVOORSTELLEN=aan. Leden merken er niets van: zij zien alleen de tekst die Marc bewaart.
  */
 export const TEKSTVOORSTELLEN = import.meta.env.VITE_TEKSTVOORSTELLEN === 'aan'
+
+/**
+ * De voorraad telt mee (onderwerp 30 op de roadmap, stap A): een kaart in de voorraad draagt een aantal flessen en een
+ * prijs; klaarzetten neemt ze over en telt af, en na het sluiten komt de rest terug. Staat uit tot Marc ermee instemt;
+ * alleen aan in een build met VITE_VOORRAAD_TELT=aan. Leden merken er niets van.
+ */
+export const VOORRAAD_TELT = import.meta.env.VITE_VOORRAAD_TELT === 'aan'

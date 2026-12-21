@@ -2,13 +2,20 @@
 
 Marc kiest een wijn uit de voorraad, plant een nieuwe avond in vier stappen en kondigt hem aan zodra de vorige avond
 gesloten is. Daarna ziet een lid de nieuwe avond. Alle inhoud is voorbeeldinhoud van het prototype.
+
+De voorraad telt mee (onderwerp 30, stap A) staat achter een schakelaar (VITE_VOORRAAD_TELT, zie app/src/schakelaars.ts).
+Een gewone build heeft hem uit; de tests onderaan lezen van de gebouwde app of hij aan staat en controleren dan wat
+bij die stand hoort. Met de schakelaar aan bouwen en testen:
+
+    cd app && VITE_VOORRAAD_TELT=aan npm run build && cd ..
+    pytest tests/web/test_plannen.py
 """
 import re
 from datetime import datetime, timedelta
 
 from playwright.sync_api import expect
 from telefoon_metingen import geen_overtredingen, scherm_klopt
-from test_telefoon import inloggen
+from test_telefoon import inloggen, plak_het_bericht
 
 
 def over_dagen(dagen, uur):
@@ -219,6 +226,124 @@ def test_enter_bewaart_prijs_en_aantal_van_een_wijn(telefoon):
     aantal.press("Enter")
     expect(telefoon.get_by_role("dialog")).to_have_count(0)
     expect(telefoon.locator("main .beheer-wijn")).to_contain_text("24 flessen")
+
+
+# ---- De voorraad telt mee (onderwerp 30, stap A) ----
+
+EURO = r"€\s?"
+ZES = ("Montepulciano", "Chianti", "Cándido", "Primitivo", "Albariño", "Provence")
+
+
+def voorraad_telt(pagina):
+    return pagina.locator(".app").get_attribute("data-voorraad-telt") == "aan"
+
+
+def kaart_in_de_voorraad(pagina, naam):
+    pagina.goto(pagina.adres + "/#/beheer/voorraad")
+    return pagina.get_by_role("region", name="Kaarten").get_by_role("button", name=re.compile(naam, re.I))
+
+
+def test_een_fles_met_aantal_en_prijs_komt_op_de_kaart(telefoon):
+    """Het bericht zegt 18 flessen voor € 10,50: ze staan op het nakijkscherm en gaan mee naar de kaart."""
+    telefoon.goto(telefoon.adres + "/#/beheer/nieuw")
+    plak_het_bericht(telefoon)
+    telefoon.get_by_role("button", name="Gebruik de voorbeeldfoto").click()
+    aantal = telefoon.get_by_role("textbox", name="Hoeveel heb je er?")
+    prijs = telefoon.get_by_role("textbox", name="Prijs per fles")
+    if not voorraad_telt(telefoon):
+        expect(aantal).to_have_count(0)
+        expect(prijs).to_have_count(0)
+        return
+    expect(aantal).to_have_value("18")
+    expect(prijs).to_have_value("10,50")
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    telefoon.get_by_role("button", name=re.compile("Bewaar in de voorraad", re.I)).click()
+    expect(telefoon.locator("h1")).to_contain_text(re.compile("Klaar", re.I))
+    expect(kaart_in_de_voorraad(telefoon, "Soave")).to_contain_text(re.compile(f"18 flessen · {EURO}10,50"))
+    # Een kaart zonder telling werkt zoals eerst.
+    expect(kaart_in_de_voorraad(telefoon, "Janasse")).to_contain_text("niet geteld")
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+
+
+def test_zes_wijnen_klaarzetten_zonder_een_veld_te_typen(telefoon):
+    """Prijs en aantal komen van de kaart: zes tikken en één knop. Zonder schakelaar blijven de velden leeg."""
+    nieuw_concept(telefoon, "Zes van de kaart")
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    if not voorraad_telt(telefoon):
+        paneel.get_by_role("button", name=re.compile("Montepulciano", re.I)).click()
+        prijs, aantal = prijs_en_aantal(paneel, "Montepulciano")
+        expect(prijs).to_have_value("")
+        expect(aantal).to_have_value("")
+        return
+    for wijn in ZES:
+        paneel.get_by_role("button", name=re.compile(wijn, re.I)).click()
+    prijs, aantal = prijs_en_aantal(paneel, "Montepulciano")
+    expect(prijs).to_have_value("12,50")
+    expect(aantal).to_have_value("24")
+    expect(paneel.get_by_role("group", name=re.compile("Montepulciano", re.I))).to_contain_text(re.compile("Van de kaart", re.I))
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    paneel.locator(".kies-voet").get_by_role("button", name=re.compile("Zet 6 wijnen klaar", re.I)).click()
+    expect(telefoon.get_by_role("dialog")).to_have_count(0)
+    rijen = telefoon.locator("main .beheer-wijn")
+    expect(rijen).to_have_count(6)
+    expect(rijen.nth(0)).to_contain_text(re.compile(f"Montepulciano.*{EURO}12,50 · 24 flessen", re.I | re.S))
+    # De kaart telde af: alles staat op de avond.
+    expect(kaart_in_de_voorraad(telefoon, "Montepulciano")).to_contain_text(re.compile(f"0 flessen · {EURO}12,50"))
+
+
+def test_meer_klaarzetten_dan_er_ligt_kan_niet(telefoon):
+    nieuw_concept(telefoon, "Te veel")
+    if not voorraad_telt(telefoon):
+        return
+    telefoon.get_by_role("button", name=re.compile(r"\+ Uit de voorraad", re.I)).click()
+    paneel = telefoon.get_by_role("dialog")
+    paneel.get_by_role("button", name=re.compile("Chianti", re.I)).click()
+    _, aantal = prijs_en_aantal(paneel, "Chianti")
+    expect(aantal).to_have_value("6")
+    aantal.fill("7")
+    paneel.locator(".kies-voet").get_by_role("button").click()
+    expect(paneel.get_by_role("alert")).to_contain_text(re.compile("nog 6 flessen van de Chianti", re.I))
+    expect(telefoon.get_by_text("Nog geen wijnen. Kies ze uit de voorraad.")).to_be_visible()
+    assert geen_overtredingen(scherm_klopt(telefoon)) == {}
+    # Wat er ligt, kan wel.
+    aantal.fill("6")
+    paneel.locator(".kies-voet").get_by_role("button").click()
+    expect(telefoon.locator("main .beheer-wijn")).to_contain_text("6 flessen")
+
+
+def test_na_het_sluiten_komt_de_rest_terug_in_de_voorraad(gewone_telefoon):
+    """Wat niet verkocht is, gaat terug naar de kaart. Marc kijkt na of het klopt en telt opnieuw."""
+    pagina = gewone_telefoon
+    pagina.goto(pagina.adres + "/#/beheer")
+    pagina.get_by_role("button", name=re.compile("Begin de avond", re.I)).click()
+    pagina.locator(".beheer-links").get_by_role("button", name=re.compile("Sluit de avond", re.I)).click()
+    pagina.get_by_role("dialog").get_by_role("button", name=re.compile("Sluit de avond", re.I)).click()
+    expect(pagina.get_by_text("DE AVOND IS GESLOTEN", exact=True)).to_be_visible()
+    # De melding "De avond is gesloten" tikt Marc weg.
+    pagina.locator(".push").filter(has_text=re.compile("gesloten", re.I)).click()
+    expect(pagina.locator(".push")).to_have_count(0)
+    terug = pagina.locator(".beheer-blok", has_text=re.compile("Terug in de voorraad", re.I))
+    if not voorraad_telt(pagina):
+        expect(terug).to_have_count(0)
+        return
+    # De Verdejo en de Chianti hadden er 6 klaarstaan, de Cándido 12. De Janasse telt niet en staat er niet bij.
+    expect(terug.locator(".beheer-wijn")).to_have_count(3)
+    expect(terug).to_contain_text(re.compile("Verdejo.*6 flessen terug in de voorraad", re.I | re.S))
+    expect(terug).to_contain_text(re.compile("Cándido.*12 flessen terug in de voorraad", re.I | re.S))
+    expect(terug).not_to_contain_text(re.compile("Janasse", re.I))
+    assert geen_overtredingen(scherm_klopt(pagina)) == {}
+
+    # Klopt dit nog? opent de kaart: 24 vrij en 6 terug.
+    terug.get_by_role("button", name=re.compile("Klopt dit nog.*Verdejo", re.I)).click()
+    paneel = pagina.get_by_role("dialog")
+    expect(paneel).to_contain_text("30 flessen")
+    paneel.get_by_role("button", name="Tel opnieuw").click()
+    pagina.get_by_role("dialog").get_by_role("textbox", name="Hoeveel heb je er nu?").fill("29")
+    pagina.get_by_role("dialog").get_by_role("button", name="Bewaar").click()
+    expect(pagina.get_by_role("dialog")).to_contain_text("29 flessen")
+    assert geen_overtredingen(scherm_klopt(pagina)) == {}
+    expect(kaart_in_de_voorraad(pagina, "Verdejo")).to_contain_text("29 flessen")
 
 
 def test_volgorde_wijzigen_en_weggooien_op_twee_stappen(telefoon):

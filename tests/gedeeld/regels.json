@@ -1,5 +1,5 @@
 {
-  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
+  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts of app/src/voorraad.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
   "leesEuro": [
     {
       "invoer": "11,50",
@@ -475,5 +475,270 @@
       "url": "",
       "veilig": false
     }
-  ]
+  ],
+  "voorraad": {
+    "vrij": [
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "uit": 12
+      },
+      {
+        "kaart": {
+          "flessen": 0
+        },
+        "uit": 0
+      },
+      {
+        "kaart": {},
+        "uit": null
+      },
+      {
+        "kaart": {
+          "flessen": null
+        },
+        "uit": null
+      }
+    ],
+    "magKlaarzetten": [
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "aantal": 12,
+        "uit": true
+      },
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "aantal": 13,
+        "uit": false
+      },
+      {
+        "kaart": {
+          "flessen": 0
+        },
+        "aantal": 1,
+        "uit": false
+      },
+      {
+        "kaart": {},
+        "aantal": 500,
+        "uit": true
+      }
+    ],
+    "naKlaarzetten": [
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "aantal": 6,
+        "uit": 6
+      },
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "aantal": 12,
+        "uit": 0
+      },
+      {
+        "kaart": {
+          "flessen": 12
+        },
+        "aantal": 20,
+        "uit": 0
+      },
+      {
+        "kaart": {},
+        "aantal": 6,
+        "uit": null
+      }
+    ],
+    "naWijzigen": [
+      {
+        "kaart": {
+          "flessen": 6
+        },
+        "was": 6,
+        "wordt": 8,
+        "uit": 4
+      },
+      {
+        "kaart": {
+          "flessen": 6
+        },
+        "was": 6,
+        "wordt": 2,
+        "uit": 10
+      },
+      {
+        "kaart": {
+          "flessen": 6
+        },
+        "was": 6,
+        "wordt": 6,
+        "uit": 6
+      },
+      {
+        "kaart": {
+          "flessen": 1
+        },
+        "was": 6,
+        "wordt": 9,
+        "uit": 0
+      },
+      {
+        "kaart": {},
+        "was": 6,
+        "wordt": 8,
+        "uit": null
+      }
+    ],
+    "naWeghalen": [
+      {
+        "kaart": {
+          "flessen": 6
+        },
+        "aantal": 6,
+        "uit": 12
+      },
+      {
+        "kaart": {
+          "flessen": 0
+        },
+        "aantal": 4,
+        "uit": 4
+      },
+      {
+        "kaart": {},
+        "aantal": 6,
+        "uit": null
+      }
+    ],
+    "naSluiten": [
+      {
+        "kaart": {
+          "flessen": 2
+        },
+        "rest": 4,
+        "uit": 6
+      },
+      {
+        "kaart": {
+          "flessen": 2
+        },
+        "rest": 0,
+        "uit": 2
+      },
+      {
+        "kaart": {},
+        "rest": 4,
+        "uit": null
+      }
+    ],
+    "controleerTelling": [
+      {
+        "invoer": {
+          "flessen": 12,
+          "prijs": 1250
+        },
+        "uit": {
+          "flessen": 12,
+          "prijs": 1250
+        }
+      },
+      {
+        "invoer": {},
+        "uit": {}
+      },
+      {
+        "invoer": {
+          "flessen": 0
+        },
+        "uit": {
+          "flessen": 0
+        }
+      },
+      {
+        "invoer": {
+          "flessen": 999,
+          "prijs": 100000
+        },
+        "uit": {
+          "flessen": 999,
+          "prijs": 100000
+        }
+      },
+      {
+        "invoer": {
+          "flessen": null,
+          "prijs": null
+        },
+        "uit": {
+          "flessen": null,
+          "prijs": null
+        }
+      },
+      {
+        "invoer": {
+          "naam": "Soave",
+          "flessen": 6
+        },
+        "uit": {
+          "flessen": 6
+        }
+      },
+      {
+        "invoer": {
+          "flessen": 1000
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "flessen": -1
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "flessen": 1.5
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "flessen": "12"
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "flessen": true
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "prijs": 0
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "prijs": 100001
+        },
+        "fout": true
+      },
+      {
+        "invoer": {
+          "prijs": 12.5
+        },
+        "fout": true
+      }
+    ]
+  }
 }

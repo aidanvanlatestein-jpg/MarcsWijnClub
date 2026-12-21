@@ -423,3 +423,131 @@ describe('de voorraad en een avond plannen', () => {
     expect(server.zoekKaart(s, 'kaart-soave')).toBeDefined()
   })
 })
+
+describe('de voorraad telt mee (onderwerp 30, stap A)', () => {
+  const AANGEMAAKT = '2026-11-19T18:00:00Z'
+  /** De voorbeeldserver zoals met VITE_VOORRAAD_TELT=aan: de kaarten tellen, behalve de Janasse. */
+  const telt = (s: ServerStaat = beginServer()): ServerStaat => ({ ...s, voorraad: server.voorbeeldVoorraad(AANGEMAAKT, true) })
+  const flessen = (s: ServerStaat, kaartId: string) => server.zoekKaart(s, kaartId)?.flessen
+  const concept = (s: ServerStaat) => server.nieuwConcept(s, { lijstId: 'lijst-49', nu: op(0) })
+  const zet = (s: ServerStaat, kaartId: string, aantal: number, lijstId = 'lijst-49') =>
+    server.zetKlaar(s, { lijstId, kaartId, wijnId: `wijn-${kaartId}`, prijs: 1250, aantal })
+
+  it('zonder de schakelaar tellen de voorbeeldkaarten niet', () => {
+    expect(beginServer().voorraad.some((k) => k.flessen !== undefined || k.prijs !== undefined)).toBe(false)
+    expect(server.voorbeeldVoorraad(AANGEMAAKT, false)).toEqual(beginServer().voorraad.map((k) => ({ ...k, aangemaakt: AANGEMAAKT })))
+  })
+
+  it('met de schakelaar telt elke voorbeeldkaart behalve één, en de veilingfles niet', () => {
+    const s = telt()
+    expect(s.voorraad.filter((k) => k.flessen === undefined).map((k) => k.kaartId)).toEqual(['kaart-wijn-h', 'kaart-bieding-1'])
+    expect(server.zoekKaart(s, 'kaart-montepulciano')).toMatchObject({ flessen: 24, prijs: 1250, geteldOp: AANGEMAAKT })
+    // Zes kaarten met een aantal en een prijs: genoeg om zes wijnen klaar te zetten zonder te typen.
+    expect(s.voorraad.filter((k) => k.flessen && k.prijs)).toHaveLength(6)
+  })
+
+  it('klaarzetten haalt het aantal van de kaart en weigert meer dan er ligt', () => {
+    let s = concept(telt())
+    s = zet(s, 'kaart-montepulciano', 12)
+    expect(flessen(s, 'kaart-montepulciano')).toBe(12)
+    expect(server.zoekConcept(s, 'lijst-49')?.wijnen).toHaveLength(1)
+    // 25 is meer dan er ligt: er verandert niets.
+    const voor = concept(telt())
+    expect(zet(voor, 'kaart-montepulciano', 25)).toBe(voor)
+    // Alles wat er ligt mag, en dan is de kaart leeg.
+    expect(flessen(zet(voor, 'kaart-montepulciano', 24), 'kaart-montepulciano')).toBe(0)
+  })
+
+  it('een kaart die niet telt, mag elk aantal en blijft zoals hij is', () => {
+    const s = zet(concept(telt()), 'kaart-wijn-h', 500)
+    expect(server.zoekConcept(s, 'lijst-49')?.wijnen[0].voorraad).toBe(500)
+    expect(server.zoekKaart(s, 'kaart-wijn-h')?.flessen).toBeUndefined()
+  })
+
+  it('het aantal van een klaargezette wijn verhogen en verlagen boekt het verschil', () => {
+    let s = zet(concept(telt()), 'kaart-montepulciano', 12)
+    s = server.wijzigKlaargezet(s, 'lijst-49', 'wijn-kaart-montepulciano', { prijs: 1250, aantal: 20 })
+    expect(flessen(s, 'kaart-montepulciano')).toBe(4)
+    // Hoger dan wat klaarstaat plus wat er ligt: er verandert niets.
+    expect(server.wijzigKlaargezet(s, 'lijst-49', 'wijn-kaart-montepulciano', { prijs: 1250, aantal: 25 })).toBe(s)
+    s = server.wijzigKlaargezet(s, 'lijst-49', 'wijn-kaart-montepulciano', { prijs: 1250, aantal: 6 })
+    expect(flessen(s, 'kaart-montepulciano')).toBe(18)
+  })
+
+  it('op de avond van nu telt klaarzetten en wijzigen ook', () => {
+    let s = zet(telt(), 'kaart-montepulciano', 12, 'lijst-47')
+    expect(flessen(s, 'kaart-montepulciano')).toBe(12)
+    s = server.wijzigKlaargezet(s, 'lijst-47', 'wijn-kaart-montepulciano', { prijs: 1250, aantal: 24 })
+    expect(flessen(s, 'kaart-montepulciano')).toBe(0)
+  })
+
+  it('een wijn van de avond halen of het concept weggooien zet de flessen terug', () => {
+    let s = zet(zet(concept(telt()), 'kaart-montepulciano', 12), 'kaart-wijn-g', 6)
+    expect([flessen(s, 'kaart-montepulciano'), flessen(s, 'kaart-wijn-g')]).toEqual([12, 0])
+    s = server.haalVanAvond(s, 'lijst-49', 'wijn-kaart-montepulciano')
+    expect(flessen(s, 'kaart-montepulciano')).toBe(24)
+    s = server.verwijderConcept(s, 'lijst-49')
+    expect(flessen(s, 'kaart-wijn-g')).toBe(6)
+    // Op de avond van nu ook, zolang de wijn niet op tafel staat.
+    s = zet(telt(), 'kaart-montepulciano', 10, 'lijst-47')
+    expect(flessen(server.haalVanAvond(s, 'lijst-47', 'wijn-kaart-montepulciano'), 'kaart-montepulciano')).toBe(24)
+  })
+
+  it('sluiten geeft de rest terug aan elke kaart die telt', () => {
+    let s = server.zetOpTafel(server.beginAvond(telt(), BEGIN).staat, 'wijn-f', op(1))
+    s = bestel(s, [{ wijnId: 'wijn-f', aantal: 2 }]).staat
+    const gesloten = server.sluitLijst(s, op(5)).staat
+    // Verdejo: 4 van de 6 over; Chianti en Cándido kwamen niet op tafel en gaan helemaal terug. De Janasse telt niet.
+    expect(flessen(gesloten, 'kaart-wijn-f')).toBe(28)
+    expect(flessen(gesloten, 'kaart-wijn-g')).toBe(12)
+    expect(flessen(gesloten, 'kaart-wijn-i')).toBe(24)
+    expect(server.zoekKaart(gesloten, 'kaart-wijn-h')?.flessen).toBeUndefined()
+    expect(gesloten.lijst.terugInVoorraad).toEqual([
+      { wijnId: 'wijn-f', kaartId: 'kaart-wijn-f', flessen: 4 },
+      { wijnId: 'wijn-g', kaartId: 'kaart-wijn-g', flessen: 6 },
+      { wijnId: 'wijn-i', kaartId: 'kaart-wijn-i', flessen: 12 },
+    ])
+    // Nog een keer sluiten doet niets.
+    expect(server.sluitLijst(gesloten, op(6)).staat).toBe(gesloten)
+  })
+
+  it('sluiten zonder rest of zonder kaart die telt, verandert de voorraad niet', () => {
+    const s = server.beginAvond(beginServer(), BEGIN).staat
+    const gesloten = server.sluitLijst(s, op(5)).staat
+    expect(gesloten.voorraad).toEqual(s.voorraad)
+    expect(gesloten.lijst.terugInVoorraad).toBeUndefined()
+  })
+
+  it('een bon die na het sluiten vervalt, geeft zijn flessen aan de kaart', () => {
+    let s = server.zetOpTafel(server.beginAvond(telt(), BEGIN).staat, 'wijn-f', op(1))
+    s = bestel(s, [{ wijnId: 'wijn-f', aantal: 2 }]).staat
+    s = server.sluitLijst(s, op(5)).staat
+    s = server.tik(s, op(20)).staat
+    expect(flessen(s, 'kaart-wijn-f')).toBe(30)
+    expect(zoekWijn(s, 'wijn-f')?.voorraad).toBe(4)
+    expect(s.lijst.terugInVoorraad?.[0]).toEqual({ wijnId: 'wijn-f', kaartId: 'kaart-wijn-f', flessen: 6 })
+  })
+
+  it('wijzigKaart zet aantal en prijs, en geteldOp alleen als het aantal verandert', () => {
+    let s = telt()
+    s = server.wijzigKaart(s, 'kaart-montepulciano', { flessen: 20, prijs: 1300 }, op(3))
+    expect(server.zoekKaart(s, 'kaart-montepulciano')).toMatchObject({ flessen: 20, prijs: 1300, geteldOp: op(3) })
+    s = server.wijzigKaart(s, 'kaart-montepulciano', { flessen: 20, prijs: 1400 }, op(4))
+    expect(server.zoekKaart(s, 'kaart-montepulciano')?.geteldOp).toBe(op(3))
+    // Leeg: de kaart telt niet meer.
+    s = server.wijzigKaart(s, 'kaart-montepulciano', { flessen: undefined }, op(5))
+    expect('flessen' in server.zoekKaart(s, 'kaart-montepulciano')!).toBe(false)
+    // Buiten de grenzen verandert er niets.
+    for (const fout of [{ flessen: 1000 }, { flessen: -1 }, { prijs: 0 }, { prijs: 100_001 }, { flessen: 2.5 }]) {
+      expect(server.wijzigKaart(s, 'kaart-montepulciano', fout, op(6))).toBe(s)
+    }
+  })
+
+  it('een nieuwe kaart mag een aantal en een prijs hebben, binnen de grenzen', () => {
+    const s = telt()
+    const kaart = { kaartId: 'kaart-soave', naam: 'Soave Classico', tekst: '', aangemaakt: op(0) }
+    expect(server.zoekKaart(server.nieuweKaart(s, { ...kaart, flessen: 18, prijs: 1050, geteldOp: op(0) }), 'kaart-soave')).toMatchObject({ flessen: 18, prijs: 1050 })
+    expect(server.nieuweKaart(s, { ...kaart, flessen: 1000 })).toBe(s)
+    expect(server.zoekKaart(server.nieuweKaart(s, { ...kaart, flessen: undefined, prijs: undefined }), 'kaart-soave')).toEqual(kaart)
+  })
+})

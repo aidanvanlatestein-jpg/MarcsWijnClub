@@ -630,6 +630,39 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Hoofdknop | Nog een fles | Stap klaar |
 | Tekstlink | Bekijk `<weekdag>` → | Stap klaar |
 
+## Beheer: de voorraad telt mee
+
+Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `BeheerLive`), `app/src/schermen/Voorraad.tsx` (`Voorraad`, `KaartPaneel`), `app/src/onderdelen/Klaarzetten.tsx` (`KlaarzetPaneel`, `MeerdereKiezer`) en `app/src/voorraad.ts` (`telRegel`, `leesTelInvoer`). Toegevoegd op 20 december 2026, roadmap onderwerp 30, stap A. Alles hier staat alleen op het scherm als de schakelaar `VOORRAAD_TELT` aan staat (`VITE_VOORRAAD_TELT=aan`); zonder schakelaar zijn de schermen zoals hierboven. Design-v4 tekent dit niet; de indeling volgt de onderdelen die er al zijn.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Nieuwe fles, veldlabel | Hoeveel heb je er? | Stap nakijken, met het woord flessen achter de waarde als er een waarde is. Ingevuld uit het bericht als dat een aantal noemt; mag leeg blijven |
+| Nieuwe fles, veldlabel | Prijs per fles | Stap nakijken, met € voor de waarde. Ingevuld uit het bericht als dat een prijs noemt; mag leeg blijven |
+| Nieuwe fles, toelichting | Aantal en prijs mogen leeg blijven; dan kies je ze als je de fles op een avond zet. Herkomst en bewaring vult de app nooit zelf in. | Stap nakijken, in plaats van de toelichting zonder schakelaar |
+| Foutmelding | Het aantal klopt niet. Schrijf een heel getal van 0 tot en met 999. | Nieuwe fles, Wijzig de kaart of Tel opnieuw, het aantal is geen heel getal van 0 tot en met 999 |
+| Foutmelding | De prijs klopt niet. Schrijf hem als 10,50. | Nieuwe fles of Wijzig de kaart, de prijs is niet te lezen, nul of meer dan € 1000 |
+| Voorraad, regel onder een kaart | `<aantal flessen>` · `<bedrag>` | De kaart telt en heeft een prijs. Ook in de kiezers van "+ Uit de voorraad" en Zet op een avond |
+| Voorraad, regel onder een kaart | `<aantal flessen>` | De kaart telt en heeft geen prijs |
+| Voorraad, regel onder een kaart | niet geteld | De kaart telt niet. Met een prijs: niet geteld · `<bedrag>` |
+| Kaart, kop van het blok | In de voorraad | Paneel Uit de voorraad. Eronder dezelfde regel als in de lijst |
+| Kaart, toelichting | Zelf geteld op `<dag datum>`. | De kaart telt en Marc zette het aantal zelf. De code zet de datum in kleine letters |
+| Kaart, tekstlink | Tel opnieuw | Paneel Uit de voorraad |
+| Wijzig de kaart, veldlabels | Hoeveel heb je er?, Prijs per fles | Leeg haalt het aantal of de prijs weg: dan telt de kaart niet meer |
+| Paneel, titel | Tel opnieuw | Na een tik op Tel opnieuw |
+| Paneel, regel | Volgens de app `<aantal flessen>` | De kaart telt |
+| Paneel, regel | Nog niet geteld | De kaart telt nog niet |
+| Paneel, veldlabel | Hoeveel heb je er nu? | Met het woord flessen achter de waarde |
+| Paneel, toelichting | Tel wat je vrij hebt. Flessen die al op een avond klaarstaan, tel je niet mee. | |
+| Paneel, foutmelding | Vul in hoeveel flessen je nu hebt. | Het veld is leeg |
+| Paneel, hoofdknop | Bewaar | |
+| Klaarzetten, onder prijs en aantal | Van de kaart. Er liggen er `<aantal>`. | De kaart telt; bij één fles: Er ligt er 1. Ook onder elke gekozen kaart in de kiezer |
+| Klaarzetten, onder prijs en aantal | Van de kaart. Er liggen geen flessen meer. | De kaart telt en er ligt niets meer |
+| Klaarzetten, onder prijs en aantal | Van de kaart. | De kaart telt niet maar heeft een prijs |
+| Klaarzetten, foutmelding | Er liggen nog `<aantal>` flessen van de `<korte naam>`. Meer kun je niet klaarzetten. | Het aantal is hoger dan er ligt; bij het wijzigen telt wat al klaarstaat mee. Bij één fles: Er ligt nog 1 fles |
+| De avond, blokkop | Terug in de voorraad | De avond is gesloten en er ging iets terug naar een kaart die telt. Naast de kop `<aantal>` WIJN of WIJNEN |
+| De avond, regel bij een wijn | `<aantal flessen>` terug in de voorraad | Per wijn met een kaart die telt en een rest |
+| De avond, tekstlink | Klopt dit nog? | Opent de kaart, met Tel opnieuw. Voor schermlezers: Klopt dit nog? `<korte naam>` |
+
 ## Beheer: afleveren
 
 Bron: `app/src/schermen/Beheer.tsx` (`Afleveren`, `AfleverRij`). Route: `#/beheer/afleveren`; het oude adres `#/beheer/bestellingen` werkt ook.
