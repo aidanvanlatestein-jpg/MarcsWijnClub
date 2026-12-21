@@ -643,7 +643,7 @@ def test_etiket_heeft_30_seconden_512_mb_en_alleen_zijn_eigen_variabelen(test):
 OVER = "wijnclub.handlers.over.handler"
 
 
-def test_over_mag_alleen_zoeken_het_model_van_teksten_vragen_en_tellen(test, prod):
+def test_over_mag_alleen_zoeken_haiku_vragen_en_tellen(test, prod):
     for sjabloon in (test, prod):
         regels = _beleid_van(sjabloon["api"], OVER)
         alle = {actie for regel in regels for actie in _acties(regel)}
@@ -656,7 +656,7 @@ def test_over_mag_alleen_zoeken_het_model_van_teksten_vragen_en_tellen(test, pro
 
         model = [regel for regel in regels if "bedrock:InvokeModel" in _acties(regel)]
         assert len(model) == 2
-        assert "sonnet" in json.dumps(model) and "haiku" not in json.dumps(model)
+        assert "haiku" in json.dumps(model) and "sonnet" not in json.dumps(model)
         assert all("*" not in bron for regel in model for bron in _bronnen(regel))
 
         schrijven = [regel for regel in regels if any(a.startswith("dynamodb:") for a in _acties(regel))]
@@ -669,7 +669,7 @@ def test_over_heeft_30_seconden_en_alleen_zijn_eigen_variabelen(test):
     eigenschappen = functie["Properties"]
     assert eigenschappen["Timeout"] == 30
     assert set(eigenschappen["Environment"]["Variables"]) == {"TABEL_TELLERS", "TAALMODEL"}
-    assert eigenschappen["Environment"]["Variables"]["TAALMODEL"] == PROFIEL_TEKSTEN
+    assert eigenschappen["Environment"]["Variables"]["TAALMODEL"] == PROFIEL
 
 
 def test_geen_andere_functie_mag_op_het_web_zoeken(test):

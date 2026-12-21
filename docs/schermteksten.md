@@ -545,24 +545,24 @@ Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_
 
 ## Beheer: plannen, de avond loopt vanzelf
 
-Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`. Bron: `Volgorde`, `PlanVanWijn` en `planPunten` in `app/src/schermen/Plannen.tsx`; de foutmelding in `FOUTTEKSTEN` in `app/src/bron.ts`. De andere teksten van Plannen staan hier (nog) niet.
+Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`. Bron: `Wijnen`, `PlanVanWijn` en `planPunten` in `app/src/schermen/Plannen.tsx`; de foutmelding in `FOUTTEKSTEN` in `app/src/bron.ts`. De andere teksten van Plannen staan hier (nog) niet.
 
 | Plek | Tekst | Wanneer |
 | --- | --- | --- |
-| Blokkop in de stap Volgorde | Op tafel | |
+| Blokkop in de stap Wijnen, boven Op de lijst | Op tafel | |
 | aria-label van de keuze | Wie zet de wijnen op tafel | |
 | Keuze | Ik zet ze zelf op tafel | Standaard |
 | Keuze | Zet ze op tijd op tafel | |
 | Uitleg | Elke wijn komt op zijn tijd vanzelf op tafel; de laatste uiterlijk een halfuur voor het einde. Je kunt er altijd een eerder neerzetten. | Zet ze op tijd op tafel, met begin en einde |
 | Uitleg | Kies eerst bij Gegevens wanneer de avond begint en eindigt; dan krijgt elke wijn een tijd. | Zet ze op tijd op tafel, zonder begin of einde |
-| Label onder een wijn | Komt om | Zet ze op tijd op tafel |
+| Label onder de rij van een wijn | Komt om | Zet ze op tijd op tafel |
 | aria-label van de tijd | Tijd van de `<korte naam>` | |
-| Label onder een wijn | Wat zeg je erbij? | Zet ze op tijd op tafel |
+| Label onder de rij van een wijn | Wat zeg je erbij? | Zet ze op tijd op tafel |
 | aria-label van de zin | Wat zeg je bij de `<korte naam>`? | |
 | Plaatshouder van de zin | Mag leeg blijven | |
 | Melding onder een wijn | Deze tijd valt buiten de avond. | |
-| Nog te doen (Controle) | Een wijn staat op een tijd buiten de avond. | Met de link Volgorde → |
-| Nog te doen (Controle) | Een zin is te lang of heeft een link. | Met de link Volgorde → |
+| Nog te doen (paneel Controle) | Een wijn staat op een tijd buiten de avond. | Met de link Wijnen → |
+| Nog te doen (paneel Controle) | Een zin is te lang of heeft een link. | Met de link Wijnen → |
 | Foutmelding, kop | Tijd buiten de avond | De API geeft `tijd_buiten_avond` |
 | Foutmelding, tekst | Kies voor elke wijn een tijd tussen het begin en het einde van de avond. | |
 
@@ -647,6 +647,17 @@ Bron: `app/src/schermen/Beheer.tsx` (`NieuweFles`, `Veld`, `Segmenten`, `RijVeld
 | Kiezer, regel onder een gekozen kaart | Gekozen. Tik om weg te halen | Meerdere wijnen kiezen, "+ Uit de voorraad" |
 | Kiezer, veldlabels | Prijs per fles, Aantal flessen | Onder elke gekozen kaart. De groep heet "Prijs en aantal van `<wijn>`" |
 | Kiezer, hoofdknop | Kies een of meer wijnen | Nog niets gekozen, uitgeschakeld |
+| Gegevens, regel bovenaan | Overgenomen van de avond van `<weekdag en datum>`. Pas aan wat afwijkt. | Een nieuwe avond die de instellingen van de vorige overnam (roadmap 29, O3) |
+| Plannen, teller rechtsboven | Stap 1 van 2, Stap 2 van 2 | Twee stappen sinds roadmap 29, O5 |
+| Plannen, hoofdknop | Verder: wijnen | Op Gegevens, zolang er iets ontbreekt |
+| Plannen, hoofdknop | Bekijk de controle | Op Wijnen, zolang er iets ontbreekt. Opent het paneel Controle |
+| Plannen, hoofdknop | Kondig aan | Op beide stappen als het concept compleet is. Opent het paneel als bevestiging |
+| Plannen, onder de lijst | Tik op een wijn om prijs of aantal te wijzigen. De letters volgen de volgorde, zoals in WhatsApp. | Alleen als er wijnen staan |
+| Paneel, titel | Controle | Er ontbreekt nog iets |
+| Paneel, titel | Kondig deze avond aan? | Het concept is compleet |
+| Paneel, kopjes | Nog te doen · `<aantal>`, Zo zien leden het | |
+| Paneel, hoofdknop | Kondig aan | Uitgeschakeld zolang er iets ontbreekt |
+| Paneel, tweede knop | Terug, Nog niet | Terug als er iets ontbreekt, anders Nog niet |
 | Kiezer, hoofdknop | Zet 1 wijn klaar, Zet `<n>` wijnen klaar | Vast onderin het paneel |
 | Kiezer, melding | De prijs van de `<wijn>` klopt niet. Schrijf hem als 10,50. | |
 | Kiezer, melding | Het aantal van de `<wijn>` moet minstens 1 fles zijn. | |
