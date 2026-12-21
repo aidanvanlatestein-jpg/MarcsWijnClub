@@ -2,7 +2,7 @@ import { Pushmelding } from './onderdelen/Pushmelding'
 import { Voorbeeldbalk } from './onderdelen/Voorbeeldbalk'
 import { WhatsAppProvider } from './onderdelen/WhatsApp'
 import { useRoute, type Ga, type Route } from './route'
-import { AVOND_VANZELF, KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN, VANZELF, VOORRAAD_TELT, VOORSTEL } from './schakelaars'
+import { AVOND_VANZELF, KENMERKEN, OVER_WIJN, TEKSTVOORSTELLEN, V10, VANZELF, VOORRAAD_TELT, VOORSTEL } from './schakelaars'
 import { Aanbod } from './schermen/Aanbod'
 import { Beheer, Namens } from './schermen/Beheer'
 import { Bestelling } from './schermen/Bestelling'
@@ -36,7 +36,7 @@ function Prototype() {
   const [route, ga] = useRoute()
   // Met een refresh-token in deze browser wacht het scherm op het verversen, in plaats van even het inloggen te tonen.
   if (koppeling.soort === 'laden' && heeftOpgeslagenSessie()) {
-    return <div className="app" data-kenmerken={KENMERKEN ? 'aan' : 'uit'} data-over-wijn={OVER_WIJN ? 'aan' : 'uit'} data-tekstvoorstellen={TEKSTVOORSTELLEN ? 'aan' : 'uit'} data-voorraad-telt={VOORRAAD_TELT ? 'aan' : 'uit'} data-voorstel={VOORSTEL ? 'aan' : 'uit'} data-avond-vanzelf={AVOND_VANZELF ? 'aan' : 'uit'} data-vanzelf={VANZELF ? 'aan' : 'uit'} aria-busy="true" />
+    return <div className="app" data-kenmerken={KENMERKEN ? 'aan' : 'uit'} data-over-wijn={OVER_WIJN ? 'aan' : 'uit'} data-tekstvoorstellen={TEKSTVOORSTELLEN ? 'aan' : 'uit'} data-voorraad-telt={VOORRAAD_TELT ? 'aan' : 'uit'} data-voorstel={VOORSTEL ? 'aan' : 'uit'} data-avond-vanzelf={AVOND_VANZELF ? 'aan' : 'uit'} data-vanzelf={VANZELF ? 'aan' : 'uit'} data-v10={V10 ? 'aan' : 'uit'} aria-busy="true" />
   }
   const api = koppeling.soort === 'api'
   const binnen = isBinnen(koppeling, staat)
@@ -49,7 +49,7 @@ function Prototype() {
   // elk scherm houdt één opmaak. Ledenschermen blijven op elk scherm de kolom van 430 px.
   const beheer = BEHEER.includes(route.scherm) && !naarWelkom && !geenBeheer
   return (
-    <div className={beheer ? 'app beheer' : 'app'} data-kenmerken={KENMERKEN ? 'aan' : 'uit'} data-over-wijn={OVER_WIJN ? 'aan' : 'uit'} data-tekstvoorstellen={TEKSTVOORSTELLEN ? 'aan' : 'uit'} data-voorraad-telt={VOORRAAD_TELT ? 'aan' : 'uit'} data-voorstel={VOORSTEL ? 'aan' : 'uit'} data-avond-vanzelf={AVOND_VANZELF ? 'aan' : 'uit'} data-vanzelf={VANZELF ? 'aan' : 'uit'}>
+    <div className={beheer ? 'app beheer' : 'app'} data-kenmerken={KENMERKEN ? 'aan' : 'uit'} data-over-wijn={OVER_WIJN ? 'aan' : 'uit'} data-tekstvoorstellen={TEKSTVOORSTELLEN ? 'aan' : 'uit'} data-voorraad-telt={VOORRAAD_TELT ? 'aan' : 'uit'} data-voorstel={VOORSTEL ? 'aan' : 'uit'} data-avond-vanzelf={AVOND_VANZELF ? 'aan' : 'uit'} data-vanzelf={VANZELF ? 'aan' : 'uit'} data-v10={V10 ? 'aan' : 'uit'}>
       <Voorbeeldbalk ga={ga} />
       <Pushmelding />
       {naarWelkom && route.scherm === 'bon' ? (

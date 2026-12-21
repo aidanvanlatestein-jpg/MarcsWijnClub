@@ -113,6 +113,19 @@ export const voorbeeldBerichten = {
   nietsOpen: 'De volgende avond kondig ik hier aan. Je krijgt een melding.',
 }
 
+/**
+ * Zinnen in de stem van Marc uit ontwerp V10, het gesprek (design-v10/DESIGN.md). Verzonnen voor het ontwerp: het
+ * scherm zegt erbij dat het een voorbeeld is, tot Marc ze goedkeurt of zelf schrijft.
+ */
+export const voorbeeldGesprek = {
+  brengenOfHalen: 'Zal ik ze brengen, of haal je ze op?',
+  /** `wanneer` zoals "Donderdag tussen 17:00 en 19:00". */
+  brengen: (wanneer: string) => `Top! ${wanneer} sta ik bij je op de stoep.`,
+  halen: (wanneer: string) => `Top! ${wanneer} staan ze voor je klaar.`,
+  dank: 'Betaald, dank je wel!',
+  veiling: (om: string, fles: string) => `Om ${om} veil ik nog een ${fles} uit mijn kelder. Kijk je mee? 🔨`,
+}
+
 /** Snelle zinnen in het beheer. Marc stelt ze zelf in. */
 export const voorbeeldSnelleZinnen = ['En de laatste van vandaag 👇', 'Nog maar een paar flessen!', 'Dank jullie wel, proost!']
 

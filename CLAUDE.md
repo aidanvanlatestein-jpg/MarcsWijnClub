@@ -37,6 +37,7 @@ Dit project is van Aidan persoonlijk. Het heeft niets te maken met een werkgever
 | `docs/marktonderzoek.md` | Wie hetzelfde doet en wat dat betekent |
 | `docs/bouwplannen/` | Eén plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie |
 | `design-v4/` | Het ontwerp sinds 20 november 2026: `DESIGN.md` en de schermen. De specificatie van de schermen; wat V4 niet tekent, staat in `design-v3/` |
+| `design-v10/` | Ontwerp V10, "Super eenvoudig": vijf ledenschermen als een gesprek met Marc. Gebouwd achter de schakelaar `VITE_V10`, standaard uit; V4 blijft de specificatie tot Marc ja zegt |
 | `docs/pencilontwerp-v5.md` | De opdracht voor ontwerp V5, het volgende ontwerp, met eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie |
 | `wijnclub-prototype.html` | Het eerste klikbare prototype, achterhaald. Het klikbare prototype is nu de web-app in `app/` |
 | `promo/` | Filmpjes voor de WhatsApp-groep, met de bron in `promo/bron/`. Geen deel van de app |

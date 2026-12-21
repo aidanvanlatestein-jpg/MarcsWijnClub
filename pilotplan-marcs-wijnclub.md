@@ -22,6 +22,7 @@ Daarnaast, niet nodig voor de bouw van de pilot:
 - [docs/beveiliging.md](docs/beveiliging.md): de verbeterpunten uit de beveiligingsscan van 20 november 2026, A1 tot en met E10.
 - [docs/marktonderzoek.md](docs/marktonderzoek.md): wie hetzelfde doet en wat dat betekent, van 19 november 2026.
 - [docs/bouwplannen/](docs/bouwplannen/): één plan per feature die in een eigen worktree wordt gebouwd. Het plan verdwijnt in de PR die de feature bouwt; de feiten staan dan in de bouwspecificatie.
+- [design-v10/DESIGN.md](design-v10/DESIGN.md): ontwerp V10, "Super eenvoudig", van 21 december 2026. Vijf schermen voor het lid als een gesprek met Marc: het aanbod, hoeveel flessen, afrekenen, betaald en de veiling. Gebouwd in de web-app achter de schakelaar `VITE_V10`, die standaard uit staat. Het verandert geen regel; V4 blijft de specificatie tot Marc het ontwerp en de zinnen in zijn stem goedkeurt.
 - [docs/pencilontwerp-v5.md](docs/pencilontwerp-v5.md): de opdracht voor ontwerp V5, het volgende ontwerp. V5 heeft eigen schermnummers. Tot de schermen er zijn, blijft V4 de specificatie. Zijn ze er, dan komt V5 in de tabel hierboven op de plaats van V4 en vervallen V4 en V3 als specificatie; dat gebeurt in de wijziging die de schermen toevoegt, niet eerder.
 
 **Bouwvolgorde.** Volg de planning: omgeving en inloggen, beheer en de wijn, de avond met bestellen en betalen, de veiling, meldingen en afleveren, en dan wat nodig is voor echte leden. Elke week komen de tests voor wat in die week gebouwd is erbij. De tabel Dekking onderaan dit plan koppelt elk onderdeel aan scherm, aanroep, tabel, week en test.
@@ -193,7 +194,7 @@ De stijl volgt marckookt.com: de avond op één scherm, een bijzondere fles met 
 
 ## Schermen en UX
 
-Elk scherm heeft één hoofdknop. De specificatie van de schermen is ontwerp V4: `design-v4/DESIGN.md` en de schermen in `design-v4/schermen/`. Wat V4 niet tekent, komt uit `design-v3/`. Het klikbare prototype in `app/` laat de schermen zien, met voorbeeldinhoud; het eerste prototype, `wijnclub-prototype.html`, is achterhaald.
+Elk scherm heeft één hoofdknop. De specificatie van de schermen is ontwerp V4: `design-v4/DESIGN.md` en de schermen in `design-v4/schermen/`. Wat V4 niet tekent, komt uit `design-v3/`. Het klikbare prototype in `app/` laat de schermen zien, met voorbeeldinhoud; het eerste prototype, `wijnclub-prototype.html`, is achterhaald. Met de schakelaar `VITE_V10` toont het prototype vijf van die schermen in ontwerp V10 (`design-v10/DESIGN.md`), met dezelfde regels; daar heeft een scherm de ene grote knop onderaan, en de veiling twee knoppen met een bedrag.
 
 Zes regels gelden voor elk scherm:
 

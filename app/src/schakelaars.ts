@@ -53,3 +53,11 @@ export const AVOND_VANZELF = import.meta.env.VITE_AVOND_VANZELF === 'aan'
  * er niets van: zij zien een aangekondigde avond zoals altijd.
  */
 export const VANZELF = VOORSTEL && AVOND_VANZELF && import.meta.env.VITE_VANZELF === 'aan'
+
+/**
+ * Ontwerp V10, "Super eenvoudig" (design-v10/DESIGN.md): het aanbod tijdens de avond, afrekenen, de bon en de zaal van
+ * de veiling als een gesprek met Marc, met één grote knop onderaan. Staat uit tot Marc het ontwerp en de zinnen in zijn
+ * stem goedkeurt; alleen aan in een build met VITE_V10=aan. Zonder de schakelaar zien leden ontwerp V4. De regels
+ * voor bestellen, betalen en bieden zijn in beide ontwerpen dezelfde.
+ */
+export const V10 = import.meta.env.VITE_V10 === 'aan'

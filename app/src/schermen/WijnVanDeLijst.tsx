@@ -5,7 +5,9 @@ import { OverWijn } from '../onderdelen/OverWijn'
 import { TerugLink, ZwevendeNav } from '../onderdelen/Kop'
 import { naamMetJaar, tijd } from '../opmaak'
 import { terug, type Ga } from '../route'
+import { V10 } from '../schakelaars'
 import { useStaat, zoekWijn } from '../staat'
+import { GesprekAanbod } from './Gesprek'
 
 /**
  * Wijn (design-v4): foto, naam, Marcs tekst, erbij en drinken, prijs en de flessenrij. Heeft Marc een tekst over
@@ -25,6 +27,10 @@ export function WijnVanDeLijst({ wijnId, ga }: { wijnId: string; ga: Ga }) {
       </>
     )
   }
+
+  // Ontwerp V10 heeft tijdens de avond geen wijnpagina: een link naar een wijn opent het aanbod met het blad
+  // "Hoeveel flessen?" voor die wijn. Vóór de avond, vanuit de aankondiging van V4, blijft deze pagina.
+  if (V10 && staat.lijst.fase === 'live' && wijn.opTafelSinds) return <GesprekAanbod ga={ga} open={wijn.wijnId} />
 
   const gekozen = staat.mandje[wijn.wijnId] ?? 0
   const opTafel = Boolean(wijn.opTafelSinds)
