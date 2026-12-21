@@ -1,5 +1,5 @@
 {
-  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts of app/src/voorraad.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
+  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts, app/src/voorraad.ts, app/src/voorstel.ts of app/src/huisregels.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
   "leesEuro": [
     {
       "invoer": "11,50",
@@ -740,5 +740,1649 @@
         "fout": true
       }
     ]
-  }
+  },
+  "stelVoor": {
+    "voorstel": [
+      {
+        "naam": "een volle voorraad, met een restant en een wijn die vorige keer bleef staan",
+        "kaarten": [
+          {
+            "kaartId": "k-bub-1",
+            "naam": "k-bub-1",
+            "kleur": "bubbels",
+            "flessen": 12,
+            "aangemaakt": "2026-10-01T09:00:00Z",
+            "foto": "/voorbeeld/k-bub-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1800
+          },
+          {
+            "kaartId": "k-wit-1",
+            "naam": "k-wit-1",
+            "kleur": "wit",
+            "flessen": 12,
+            "aangemaakt": "2026-10-02T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1200
+          },
+          {
+            "kaartId": "k-wit-2",
+            "naam": "k-wit-2",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-10-03T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-2.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1400
+          },
+          {
+            "kaartId": "k-wit-3",
+            "naam": "k-wit-3",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-11-01T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-3.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1600
+          },
+          {
+            "kaartId": "k-rood-1",
+            "naam": "k-rood-1",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1300,
+            "volheid": "vol"
+          },
+          {
+            "kaartId": "k-rood-2",
+            "naam": "k-rood-2",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-15T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-2.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1700,
+            "volheid": "licht"
+          },
+          {
+            "kaartId": "k-rood-3",
+            "naam": "k-rood-3",
+            "kleur": "rood",
+            "flessen": 24,
+            "aangemaakt": "2026-10-10T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-3.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1000,
+            "volheid": "midden"
+          },
+          {
+            "kaartId": "k-rood-4",
+            "naam": "k-rood-4",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-11-15T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-4.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 2200,
+            "volheid": "midden"
+          },
+          {
+            "kaartId": "k-rood-weinig",
+            "naam": "k-rood-weinig",
+            "kleur": "rood",
+            "flessen": 3,
+            "aangemaakt": "2026-08-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-weinig.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 900
+          },
+          {
+            "kaartId": "k-rood-zonder-prijs",
+            "naam": "k-rood-zonder-prijs",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-02T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-zonder-prijs.jpg",
+            "tekst": "Voorbeeld: tekst."
+          },
+          {
+            "kaartId": "k-rood-oud",
+            "naam": "k-rood-oud",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-03T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-oud.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100,
+            "drinken": "Nu tot 2024."
+          },
+          {
+            "kaartId": "k-rood-later",
+            "naam": "k-rood-later",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-04T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-later.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100,
+            "drinken": "Vanaf 2028, twee uur in een karaf."
+          },
+          {
+            "kaartId": "k-zonder-kleur",
+            "naam": "k-zonder-kleur",
+            "flessen": 12,
+            "aangemaakt": "2026-08-05T09:00:00Z",
+            "foto": "/voorbeeld/k-zonder-kleur.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100
+          },
+          {
+            "kaartId": "k-zonder-tekst",
+            "naam": "k-zonder-tekst",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-06T09:00:00Z",
+            "foto": "/voorbeeld/k-zonder-tekst.jpg",
+            "tekst": " ",
+            "prijs": 1100
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 6,
+          "minimumWijnen": 4,
+          "mix": {
+            "bubbels": 1,
+            "wit": 2,
+            "rood": 3
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": {
+          "wijnen": [
+            {
+              "kaartId": "k-rood-1",
+              "voorraad": 0
+            },
+            {
+              "kaartId": "k-wit-1",
+              "voorraad": 4
+            }
+          ]
+        },
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-bub-1",
+              "prijs": 1800,
+              "aantal": 12,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-wit-2",
+              "prijs": 1400,
+              "aantal": 6,
+              "volgorde": 2,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-wit-3",
+              "prijs": 1600,
+              "aantal": 6,
+              "volgorde": 3,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-2",
+              "prijs": 1700,
+              "aantal": 6,
+              "volgorde": 4,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-3",
+              "prijs": 1000,
+              "aantal": 24,
+              "volgorde": 5,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-1",
+              "prijs": 1300,
+              "aantal": 12,
+              "volgorde": 6,
+              "reden": "restant"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "te weinig rood",
+        "kaarten": [
+          {
+            "kaartId": "k-bub-1",
+            "naam": "k-bub-1",
+            "kleur": "bubbels",
+            "flessen": 12,
+            "aangemaakt": "2026-10-01T09:00:00Z",
+            "foto": "/voorbeeld/k-bub-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1800
+          },
+          {
+            "kaartId": "k-wit-1",
+            "naam": "k-wit-1",
+            "kleur": "wit",
+            "flessen": 12,
+            "aangemaakt": "2026-10-02T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1200
+          },
+          {
+            "kaartId": "k-wit-2",
+            "naam": "k-wit-2",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-10-03T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-2.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1400
+          },
+          {
+            "kaartId": "k-wit-3",
+            "naam": "k-wit-3",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-11-01T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-3.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1600
+          },
+          {
+            "kaartId": "k-rood-1",
+            "naam": "k-rood-1",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1300,
+            "volheid": "vol"
+          },
+          {
+            "kaartId": "k-rood-weinig",
+            "naam": "k-rood-weinig",
+            "kleur": "rood",
+            "flessen": 3,
+            "aangemaakt": "2026-08-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-weinig.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 900
+          },
+          {
+            "kaartId": "k-rood-zonder-prijs",
+            "naam": "k-rood-zonder-prijs",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-02T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-zonder-prijs.jpg",
+            "tekst": "Voorbeeld: tekst."
+          },
+          {
+            "kaartId": "k-rood-oud",
+            "naam": "k-rood-oud",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-03T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-oud.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100,
+            "drinken": "Nu tot 2024."
+          },
+          {
+            "kaartId": "k-rood-later",
+            "naam": "k-rood-later",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-04T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-later.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100,
+            "drinken": "Vanaf 2028, twee uur in een karaf."
+          },
+          {
+            "kaartId": "k-zonder-kleur",
+            "naam": "k-zonder-kleur",
+            "flessen": 12,
+            "aangemaakt": "2026-08-05T09:00:00Z",
+            "foto": "/voorbeeld/k-zonder-kleur.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1100
+          },
+          {
+            "kaartId": "k-zonder-tekst",
+            "naam": "k-zonder-tekst",
+            "kleur": "rood",
+            "flessen": 12,
+            "aangemaakt": "2026-08-06T09:00:00Z",
+            "foto": "/voorbeeld/k-zonder-tekst.jpg",
+            "tekst": " ",
+            "prijs": 1100
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 6,
+          "minimumWijnen": 4,
+          "mix": {
+            "bubbels": 1,
+            "wit": 2,
+            "rood": 3
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-bub-1",
+              "prijs": 1800,
+              "aantal": 12,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-wit-1",
+              "prijs": 1200,
+              "aantal": 12,
+              "volgorde": 2,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-wit-2",
+              "prijs": 1400,
+              "aantal": 6,
+              "volgorde": 3,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-1",
+              "prijs": 1300,
+              "aantal": 12,
+              "volgorde": 4,
+              "reden": "ligt_het_langst"
+            }
+          ],
+          "tekort": {
+            "nodig": 6,
+            "gevonden": 4,
+            "kleuren": {
+              "rood": 2
+            }
+          }
+        }
+      },
+      {
+        "naam": "alles onder de prijsgrens: de laatste wijn wisselt",
+        "kaarten": [
+          {
+            "kaartId": "k-wit-a",
+            "naam": "k-wit-a",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-10-02T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-a.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1200
+          },
+          {
+            "kaartId": "k-rood-a",
+            "naam": "k-rood-a",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-a.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1300
+          },
+          {
+            "kaartId": "k-rood-b",
+            "naam": "k-rood-b",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-05T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-b.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1000
+          },
+          {
+            "kaartId": "k-rood-c",
+            "naam": "k-rood-c",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-10-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-c.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1900
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 3,
+          "minimumWijnen": 1,
+          "mix": {
+            "wit": 1,
+            "rood": 2
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-wit-a",
+              "prijs": 1200,
+              "aantal": 6,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-a",
+              "prijs": 1300,
+              "aantal": 6,
+              "volgorde": 2,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-c",
+              "prijs": 1900,
+              "aantal": 6,
+              "volgorde": 3,
+              "reden": "vult_de_mix"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "alles boven de prijsgrens en niets aan de andere kant: het voorstel blijft",
+        "kaarten": [
+          {
+            "kaartId": "k-rood-a",
+            "naam": "k-rood-a",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-a.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1600
+          },
+          {
+            "kaartId": "k-rood-b",
+            "naam": "k-rood-b",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-05T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-b.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1800
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 2,
+          "minimumWijnen": 1,
+          "mix": {
+            "rood": 2
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-rood-a",
+              "prijs": 1600,
+              "aantal": 6,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-b",
+              "prijs": 1800,
+              "aantal": 6,
+              "volgorde": 2,
+              "reden": "ligt_het_langst"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "twee kaarten van één producent",
+        "kaarten": [
+          {
+            "kaartId": "k-rood-x",
+            "naam": "k-rood-x",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-x.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1000,
+            "producent": "Cantina Voorbeeld"
+          },
+          {
+            "kaartId": "k-rood-y",
+            "naam": "k-rood-y",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-02T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-y.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1200,
+            "producent": " cantina voorbeeld "
+          },
+          {
+            "kaartId": "k-rood-z",
+            "naam": "k-rood-z",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-03T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-z.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 2000,
+            "producent": "Domaine Voorbeeld"
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 2,
+          "minimumWijnen": 1,
+          "mix": {
+            "rood": 2
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-rood-x",
+              "prijs": 1000,
+              "aantal": 6,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-z",
+              "prijs": 2000,
+              "aantal": 6,
+              "volgorde": 2,
+              "reden": "ligt_het_langst"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "alleen kaarten van één producent: de kleur komt toch vol",
+        "kaarten": [
+          {
+            "kaartId": "k-rood-x",
+            "naam": "k-rood-x",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-x.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1000,
+            "producent": "Cantina Voorbeeld"
+          },
+          {
+            "kaartId": "k-rood-y",
+            "naam": "k-rood-y",
+            "kleur": "rood",
+            "flessen": 6,
+            "aangemaakt": "2026-09-02T09:00:00Z",
+            "foto": "/voorbeeld/k-rood-y.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 2000,
+            "producent": "Cantina Voorbeeld"
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 2,
+          "minimumWijnen": 1,
+          "mix": {
+            "rood": 2
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-rood-x",
+              "prijs": 1000,
+              "aantal": 6,
+              "volgorde": 1,
+              "reden": "ligt_het_langst"
+            },
+            {
+              "kaartId": "k-rood-y",
+              "prijs": 2000,
+              "aantal": 6,
+              "volgorde": 2,
+              "reden": "vult_de_mix"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "een kaart met voorkeur zonder foto valt af; voorkeur gaat voor en blijft staan",
+        "kaarten": [
+          {
+            "kaartId": "k-wit-geen-foto",
+            "naam": "k-wit-geen-foto",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-08-01T09:00:00Z",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1600,
+            "voorkeur": true
+          },
+          {
+            "kaartId": "k-wit-a",
+            "naam": "k-wit-a",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-09-01T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-a.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1600
+          },
+          {
+            "kaartId": "k-wit-v",
+            "naam": "k-wit-v",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-12-01T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-v.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1200,
+            "voorkeur": true
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 1,
+          "minimumWijnen": 1,
+          "mix": {
+            "wit": 1
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [
+            {
+              "kaartId": "k-wit-v",
+              "prijs": 1200,
+              "aantal": 6,
+              "volgorde": 1,
+              "reden": "voorkeur"
+            }
+          ],
+          "tekort": null
+        }
+      },
+      {
+        "naam": "een lege voorraad",
+        "kaarten": [],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 6,
+          "minimumWijnen": 4,
+          "mix": {
+            "bubbels": 1,
+            "wit": 2,
+            "rood": 3
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [],
+          "tekort": {
+            "nodig": 6,
+            "gevonden": 0,
+            "kleuren": {
+              "bubbels": 1,
+              "wit": 2,
+              "rood": 3
+            }
+          }
+        }
+      },
+      {
+        "naam": "onder het minimum: geen voorstel, alleen het tekort",
+        "kaarten": [
+          {
+            "kaartId": "k-bub-1",
+            "naam": "k-bub-1",
+            "kleur": "bubbels",
+            "flessen": 12,
+            "aangemaakt": "2026-10-01T09:00:00Z",
+            "foto": "/voorbeeld/k-bub-1.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1800
+          },
+          {
+            "kaartId": "k-wit-2",
+            "naam": "k-wit-2",
+            "kleur": "wit",
+            "flessen": 6,
+            "aangemaakt": "2026-10-03T09:00:00Z",
+            "foto": "/voorbeeld/k-wit-2.jpg",
+            "tekst": "Voorbeeld: tekst.",
+            "prijs": 1400
+          }
+        ],
+        "huisregels": {
+          "aan": true,
+          "weekdag": "donderdag",
+          "begintijd": "19:30",
+          "duurMinuten": 150,
+          "titel": "Lijst van de week",
+          "levering": {
+            "brengen": true,
+            "halen": false
+          },
+          "aantalWijnen": 6,
+          "minimumWijnen": 4,
+          "mix": {
+            "bubbels": 1,
+            "wit": 2,
+            "rood": 3
+          },
+          "minFlessen": 6,
+          "prijsgrens": 1500,
+          "dagenVooraf": 3
+        },
+        "vorigeAvond": null,
+        "nu": "2026-12-20T10:00:00Z",
+        "uit": {
+          "wijnen": [],
+          "tekort": {
+            "nodig": 6,
+            "gevonden": 2,
+            "kleuren": {
+              "wit": 1,
+              "rood": 3
+            }
+          }
+        }
+      }
+    ],
+    "drinkvenster": [
+      {
+        "drinken": "Nu tot 2028. Een half uur open voor je schenkt.",
+        "uit": [
+          null,
+          2028
+        ]
+      },
+      {
+        "drinken": "Nu open, tot ongeveer 2030. Twee uur in een karaf.",
+        "uit": [
+          null,
+          2030
+        ]
+      },
+      {
+        "drinken": "Vanaf 2027",
+        "uit": [
+          2027,
+          null
+        ]
+      },
+      {
+        "drinken": "na ongeveer 2029",
+        "uit": [
+          2029,
+          null
+        ]
+      },
+      {
+        "drinken": "2025-2032",
+        "uit": [
+          2025,
+          2032
+        ]
+      },
+      {
+        "drinken": "Twee uur in een karaf.",
+        "uit": [
+          null,
+          null
+        ]
+      },
+      {
+        "drinken": "",
+        "uit": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "controleerHuisregels": [
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "uit": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      }
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "  Lijst  ",
+        "levering": {
+          "brengen": false,
+          "halen": true,
+          "waar": " bij Marc "
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "rood": 3,
+          "wit": 2,
+          "bubbels": 1,
+          "zoet": 0
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "uit": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst",
+        "levering": {
+          "brengen": false,
+          "halen": true,
+          "waar": "bij Marc"
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3,
+          "zoet": 0
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      }
+    },
+    {
+      "invoer": {
+        "aan": "ja",
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "Donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "24:00",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "7:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 20,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 721,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": false,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 0,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 13,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 7,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 0,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 2
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "rood": 6,
+          "oranje": 0
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "rood": 7,
+          "wit": -1
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 0,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 1000,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 0,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 100001,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 12.5,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 0
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 7
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "extra": true
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3
+      },
+      "fout": true
+    }
+  ]
 }

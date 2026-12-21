@@ -29,15 +29,16 @@ import { bronNaConfig, kiesBron, laadConfig, maakApiBron, maakVoorbeeldBron, typ
 import { metAanbod, metBeheerLijst, metBestellingen } from './spiegel'
 import { usePollen, type LaadStatus } from './pollen'
 import type { Inloggen } from './inloggen'
+import type { Huisregels } from './huisregels'
 import { SLEUTEL, type Sessie } from './api'
 
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
 export {
   avondLoopt, bonNummer, eersteWoord, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
-  redenenVoorConcept, roepNaam, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
+  huisregelsVan, nogHetVoorstel, redenenVoorConcept, roepNaam, stelVoor, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
 } from './voorbeeldserver'
-export type { BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
+export type { AvondVoorstel, BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
 
 const OPSLAG = 'wijnclub-voorbeeld-6'
 /** De laatste twee minuten van een veiling: "eenmaal, andermaal". */
@@ -134,7 +135,7 @@ export type Actie =
   // De voorraad en een avond plannen
   | { type: 'nieuweKaart'; kaart: Wijnkaart }
   | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>; /** Het moment van de wijziging, voor geteldOp. */ op?: string }
-  | { type: 'nieuwConcept'; lijstId: string; nu: string }
+  | { type: 'nieuwConcept'; lijstId: string; nu: string; huisregels?: boolean }
   | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
   | { type: 'verwijderConcept'; lijstId: string }
   | { type: 'zetKlaar'; lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }
@@ -143,6 +144,10 @@ export type Actie =
   | { type: 'verschuif'; lijstId: string; wijnId: string; richting: -1 | 1 }
   | { type: 'wijzigKlaargezet'; lijstId: string; wijnId: string; prijs: number; aantal: number }
   | { type: 'kondigAan'; lijstId: string; nu: string }
+  // Het voorstel (onderwerp 30, stap B)
+  | { type: 'stelVoor'; lijstId: string; nu: string }
+  | { type: 'zetVoorkeur'; kaartId: string; aan: boolean }
+  | { type: 'zetHuisregels'; huisregels: Huisregels }
   // Proefacties van de voorbeeldbalk
   | { type: 'anderBiedt'; wijnId: string; nu: string }
   | { type: 'anderKooptOp'; wijnId: string; nu: string }
@@ -182,6 +187,7 @@ function spiegelStaat(s: Staat): Staat {
     instellingen: s.instellingen,
     voorraad: s.voorraad,
     concepten: s.concepten,
+    huisregels: s.huisregels,
     lijst: { ...leeg.lijst, lijstId: '', titel: '', wijnen: [], status: 'gesloten', fase: 'gesloten', levering: {} },
     bestellingen: [],
     biedingen: [],
@@ -345,6 +351,7 @@ function lopendeAvond(s: Staat, nu: string): Staat {
     // Wat Marc in de voorraad en de concepten deed, blijft staan.
     voorraad: s.voorraad,
     concepten: s.concepten,
+    huisregels: s.huisregels,
     herinnering: s.herinnering,
     lijst: {
       ...basis.lijst,
@@ -507,6 +514,12 @@ function stap(s: Staat, a: Actie): Staat {
       // Een nieuwe avond: het mandje van de vorige gaat leeg.
       return na === s ? s : { ...na, mandje: {} }
     }
+    case 'stelVoor':
+      return server.stelVoor(s, a).staat
+    case 'zetVoorkeur':
+      return server.zetVoorkeur(s, a.kaartId, a.aan)
+    case 'zetHuisregels':
+      return server.zetHuisregels(s, a.huisregels)
 
     // ---- Proefacties van de voorbeeldbalk ----
     case 'anderBiedt': {

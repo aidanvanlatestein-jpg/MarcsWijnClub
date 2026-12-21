@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import avond, bestelling, bieding, geld, leden, over, tijd, voorraad
+from wijnclub.domein import avond, bestelling, bieding, geld, huisregels, leden, over, tijd, voorraad, voorstel
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
 REGELS = {
     "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
-    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad",
+    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "stelVoor", "controleerHuisregels",
 }
 
 
@@ -119,3 +119,36 @@ def test_controleer_telling(geval):
             voorraad.controleer_telling(geval["invoer"])
     else:
         assert voorraad.controleer_telling(geval["invoer"]) == geval["uit"]
+
+
+# ---- Het voorstel en de huisregels (onderwerp 30, stap B) ----
+
+VOORSTEL = GEVALLEN["stelVoor"]
+
+
+def test_elke_voorstelregel_heeft_een_test():
+    assert set(VOORSTEL) == {"voorstel", "drinkvenster"}
+
+
+@pytest.mark.parametrize("geval", VOORSTEL["voorstel"], ids=lambda g: g["naam"])
+def test_stel_voor(geval):
+    """Dezelfde invoer geeft hetzelfde voorstel, ook twee keer na elkaar en met de kaarten in een andere volgorde."""
+    nu = tijd.lees(geval["nu"])
+    eerst = voorstel.stel_voor(geval["kaarten"], geval["huisregels"], geval["vorigeAvond"], nu)
+    assert eerst == geval["uit"]
+    assert voorstel.stel_voor(geval["kaarten"], geval["huisregels"], geval["vorigeAvond"], nu) == eerst
+    assert voorstel.stel_voor(list(reversed(geval["kaarten"])), geval["huisregels"], geval["vorigeAvond"], nu) == eerst
+
+
+@pytest.mark.parametrize("geval", VOORSTEL["drinkvenster"], ids=lambda g: repr(g["drinken"]))
+def test_drinkvenster(geval):
+    assert list(voorstel.drinkvenster(geval["drinken"])) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["controleerHuisregels"])
+def test_controleer_huisregels(geval):
+    if geval.get("fout"):
+        with pytest.raises(ValueError):
+            huisregels.controleer_huisregels(geval["invoer"])
+    else:
+        assert huisregels.controleer_huisregels(geval["invoer"]) == geval["uit"]

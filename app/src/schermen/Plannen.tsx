@@ -10,9 +10,11 @@ import { Kop, TerugLink } from '../onderdelen/Kop'
 import { dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, tijd, tijdvak, vanInvoer } from '../opmaak'
 import type { Reden } from '../regels'
 import type { Ga } from '../route'
-import { avondLoopt, herletter, korteNaam, plus, redenenVoorConcept, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
+import { avondLoopt, herletter, huisregelsVan, korteNaam, nogHetVoorstel, plus, redenenVoorConcept, stelVoor, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
 import { meldingVoor } from '../bron'
+import { VOORSTEL } from '../schakelaars'
 import type { Levering, Wijn } from '../types'
+import { REDEN_TEKST, tekortTekst, type Tekort } from '../voorstel'
 
 /**
  * Twee stappen sinds roadmap 29, O5: de volgorde en de veiling staan bij de wijnen, en de controle is het paneel
@@ -52,7 +54,8 @@ function Overzicht({ ga }: { ga: Ga }) {
   const concepten = [...staat.concepten].sort((a, b) => ((a.openVan ?? '9') < (b.openVan ?? '9') ? -1 : 1))
   const nieuw = () => {
     const lijstId = `lijst-${Date.now()}`
-    dispatch({ type: 'nieuwConcept', lijstId, nu: nuUtc() })
+    // Met het voorstel aan en de huisregels aan begint een nieuwe avond met de huisregels, anders met de vorige avond.
+    dispatch({ type: 'nieuwConcept', lijstId, nu: nuUtc(), huisregels: VOORSTEL })
     ga({ scherm: 'beheer', tab: 'plannen', lijstId })
   }
   return (
@@ -91,6 +94,7 @@ function Overzicht({ ga }: { ga: Ga }) {
             )
           })}
         </BeheerBlok>
+        {VOORSTEL && <VraagVoorstel ga={ga} />}
         <div style={{ height: 24 }} />
       </main>
       <div className="onderkant">
@@ -99,6 +103,45 @@ function Overzicht({ ga }: { ga: Ga }) {
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * Stel een avond voor (onderwerp 30, stap B): de app maakt een concept uit de voorraad met de huisregels. Is er te
+ * weinig, dan zegt het blok waarom, met een knop naar de voorraad. Staan de huisregels uit, dan staat dat er.
+ */
+function VraagVoorstel({ ga }: { ga: Ga }) {
+  const [staat, dispatch] = useStaat()
+  const [uitkomst, setUitkomst] = useState<{ uit: boolean; tekort: Tekort | null } | null>(null)
+  const regels = huisregelsVan(staat)
+  const vraag = () => {
+    const lijstId = `lijst-${Date.now()}`
+    const nu = nuUtc()
+    // Eerst kijken wat de voorbeeldserver zou doen; dezelfde invoer geeft hetzelfde voorstel.
+    const uit = stelVoor(staat, { lijstId, nu })
+    if (uit.lijstId) {
+      dispatch({ type: 'stelVoor', lijstId, nu })
+      ga({ scherm: 'beheer', tab: 'plannen', lijstId })
+      return
+    }
+    setUitkomst({ uit: Boolean(uit.uit), tekort: uit.tekort })
+  }
+  const naarHuisregels = () => ga({ scherm: 'beheer', tab: 'huisregels' })
+  return (
+    <BeheerBlok titel="Voorstel van de app" rechts={regels.aan ? undefined : 'UIT'}>
+      <p className="tekst klein gedempt">
+        De app kiest wijnen uit de voorraad volgens je huisregels: {regels.aantalWijnen} wijnen op {regels.weekdag} om {regels.begintijd}. Jij kijkt het na en kondigt aan.
+      </p>
+      {uitkomst?.uit && <p className="tekst klein goud" role="status">Het voorstel staat uit. Zet het aan in de huisregels.</p>}
+      {uitkomst?.tekort && (
+        <div role="status" className="voorstel-tekort">
+          {tekortTekst(uitkomst.tekort, true).map((z) => <p key={z} className="tekst klein goud">{z}</p>)}
+          <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'beheer', tab: 'voorraad' })}>Naar de voorraad →</button>
+        </div>
+      )}
+      <button type="button" className="knop-grijs" onClick={vraag}><span>Stel een avond voor</span></button>
+      <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={naarHuisregels}>Huisregels →</button>
+    </BeheerBlok>
   )
 }
 
@@ -336,6 +379,10 @@ function Invoer({ label, waarde, onWijzig, plaats, soort = 'text' }: { label: st
 function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
   const [staat, dispatch] = useStaat()
   const [paneel, setPaneel] = useState<{ wijn?: Wijn } | null>(null)
+  // Het voorstel van de app (onderwerp 30, stap B): bij elke voorgestelde wijn waarom, en bovenaan dat het een voorstel
+  // is, tot Marc iets wisselt.
+  const voorstel = VOORSTEL ? c.voorstel : undefined
+  const reden = (w: Wijn) => (voorstel && w.kaartId ? voorstel.redenen[w.kaartId] : undefined)
   const [veilingKiezen, setVeilingKiezen] = useState(false)
   const wijnen = herletter(c.wijnen)
   const v = c.veiling
@@ -344,6 +391,13 @@ function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
   return (
     <>
       <BeheerBlok titel="Op de lijst" rechts={`${wijnen.length} ${wijnen.length === 1 ? 'WIJN' : 'WIJNEN'}`}>
+        {voorstel && nogHetVoorstel(c) && <p className="label goud">Voorstel van de app</p>}
+        {voorstel?.tekort && (
+          <div role="status" className="voorstel-tekort">
+            {tekortTekst(voorstel.tekort, false).map((z) => <p key={z} className="tekst klein goud">{z}</p>)}
+            <button type="button" className="tekstlink zonder-lijn" style={{ alignSelf: 'flex-start' }} onClick={() => ga({ scherm: 'beheer', tab: 'voorraad' })}>Naar de voorraad →</button>
+          </div>
+        )}
         {wijnen.length === 0 && <p className="tekst klein gedempt">Nog geen wijnen. Kies ze uit de voorraad.</p>}
         {wijnen.map((w, i) => (
           <div key={w.wijnId} className="beheer-wijn volgorde-rij">
@@ -351,6 +405,7 @@ function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
             <button type="button" className="rij-knop" aria-label={`Wijzig ${korteNaam(w)}`} onClick={() => setPaneel({ wijn: w })}>
               <strong>{naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang }, { kort: true })}</strong>
               <span>{prijsRegel(w)}</span>
+              {reden(w) && <span className="voorstel-reden">{REDEN_TEKST[reden(w)!]}</span>}
             </button>
             <button type="button" className="knop-pijl" aria-label={`${korteNaam(w)} eerder`} disabled={i === 0} onClick={() => schuif(w, -1)}>
               <ArrowUp size={20} aria-hidden />

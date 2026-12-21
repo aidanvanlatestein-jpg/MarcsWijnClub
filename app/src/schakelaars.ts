@@ -28,3 +28,11 @@ export const TEKSTVOORSTELLEN = import.meta.env.VITE_TEKSTVOORSTELLEN === 'aan'
  * alleen aan in een build met VITE_VOORRAAD_TELT=aan. Leden merken er niets van.
  */
 export const VOORRAAD_TELT = import.meta.env.VITE_VOORRAAD_TELT === 'aan'
+
+/**
+ * Het voorstel (onderwerp 30 op de roadmap, stap B): de knop Stel een avond voor op Plannen, het scherm Huisregels en
+ * het vinkje Deze wil ik erop in de voorraad. Het voorstel kiest uit kaarten met een aantal en een prijs, dus het
+ * staat alleen aan als ook VOORRAAD_TELT aan staat. Staat uit tot Marc ermee instemt; alleen aan in een build met
+ * VITE_VOORSTEL=aan en VITE_VOORRAAD_TELT=aan. Leden merken er niets van.
+ */
+export const VOORSTEL = VOORRAAD_TELT && import.meta.env.VITE_VOORSTEL === 'aan'

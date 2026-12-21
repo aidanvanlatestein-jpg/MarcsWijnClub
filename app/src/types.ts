@@ -65,6 +65,11 @@ export interface Wijnkaart {
   prijs?: number
   /** UTC-tekst: wanneer Marc het aantal voor het laatst zelf zette. */
   geteldOp?: string
+  /**
+   * "Deze wil ik erop" (onderwerp 30, stap B; achter de schakelaar VOORSTEL): het voorstel kiest deze kaart eerst. Gaat
+   * vanzelf uit als de kaart op een avond is aangekondigd.
+   */
+  voorkeur?: boolean
 }
 
 export interface Wijn {
