@@ -31,7 +31,7 @@ Dit project is van Aidan persoonlijk. Het heeft niets te maken met een werkgever
 | --- | --- |
 | `pilotplan-marcs-wijnclub.md` | Het plan: begrippen, besluiten, scope, schermen, architectuur, CI/CD, planning, succescriteria. Begint met wat je leest om de app opnieuw te bouwen |
 | `docs/bouwspecificatie.md` | Bouwniveau: tabellen en sleutels, levensloop van een avond en een bestelling, bieding, API. Hoofdstuk 8 zegt wat al gebouwd is |
-| `docs/roadmap.md` | Wat er na de pilot kan komen, onderwerp 1 tot en met 30 |
+| `docs/roadmap.md` | Wat er na de pilot kan komen, onderwerp 1 tot en met 31 |
 | `docs/usability-beheer.md` | Review van 17 december 2026: hoe snel Marc een fles toevoegt en een avond plant, met tellingen. De verbeterpunten staan als onderwerp 29 op de roadmap |
 | `docs/beveiliging.md` | Verbeterpunten uit de beveiligingsscan, A1 tot en met E10 |
 | `docs/marktonderzoek.md` | Wie hetzelfde doet en wat dat betekent |
@@ -77,6 +77,7 @@ cd infra && npx aws-cdk@2.1149.0 synth -c afzender_email=noreply@voorbeeld.nl
 
 - De MCP-server `aws-docs` in `.mcp.json` doorzoekt alleen de documentatie van AWS. Hij heeft geen inloggegevens en geen toegang tot het account.
 - Voeg geen MCP-server met AWS-inloggegevens toe zonder een uitdrukkelijk ja van Aidan. Een MCP-server met toegang tot `prod` komt er nooit.
+- Eén uitzondering, besloten door Aidan op 21 december 2026: de MCP-server van de app zelf ([bouwplan 31](docs/bouwplannen/31-mcp-beheer.md)) mag ook in `prod` draaien. Hij gebruikt geen AWS-inloggegevens: je logt in via Cognito, alleen als lid van de groep `beheer`. Hij geeft geen gegevens van leden terug, en acties die leden bereiken vragen een bevestiging in twee stappen. De uitrol naar `prod` gaat zoals altijd via een tag `v*`, met Aidans ja. Deze uitzondering geldt niet voor andere MCP-servers, en ook niet voor `.mcp.json`.
 - Zoekvragen gaan naar een dienst buiten het project. Zet er geen persoonsgegevens, geheimen of gegevens van leden in.
 
 ## Afspraken in de code
