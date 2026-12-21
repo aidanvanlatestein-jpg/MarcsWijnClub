@@ -77,7 +77,9 @@ De Chianti staat op twee avonden met een prijs, en toch zijn prijs en aantal lee
 
 ### O3. Een avond begint met de instellingen van de vorige
 
-Een nieuw concept is leeg. Brengen en Halen staan uit, al heeft de app de tijden wel berekend (nagespeeld: de controle meldt "Kies brengen, halen of allebei"). De titel, de tijd van de avond en "Waar" zijn bij Marc vermoedelijk elke week hetzelfde.
+**Gebouwd op 20 december 2026.** De telling hierboven is van vóór die dag. "Kopieer deze avond" is nog niet gebouwd.
+
+Een nieuw concept was leeg. Brengen en Halen staan uit, al heeft de app de tijden wel berekend (nagespeeld: de controle meldt "Kies brengen, halen of allebei"). De titel, de tijd van de avond en "Waar" zijn bij Marc vermoedelijk elke week hetzelfde.
 
 **Voorstel:** "Nieuwe avond" neemt titel, begintijd, duur, brengen, halen en "Waar" over van de laatste avond, op dezelfde weekdag een week later. Marc past alleen aan wat afwijkt. Dat scheelt 2 velden en 2 tikken, en de avond is na één scherm al geldig op de wijnen na. Een stap verder is "Kopieer deze avond", met de wijnen erbij.
 
@@ -88,6 +90,8 @@ Plakken kost nu vier tikken, en "Plak tekst" staat alleen op het camerascherm. M
 **Voorstel:** de knop leest het klembord zelf (`navigator.clipboard.readText`; iOS vraagt dan één keer "Plak") en leest het bericht meteen. Dezelfde knop komt op het nakijkscherm bij "Jouw tekst". Samen met B3 (een foto toevoegen zonder opnieuw te beginnen) maakt dat de volgorde vrij en scheelt het één keer wachten op het model.
 
 ### O5. Vier stappen worden twee
+
+**Gebouwd op 20 december 2026.** De telling hierboven is van vóór die dag.
 
 - Wijnen en Volgorde zijn aparte stappen, maar de volgorde is die van het toevoegen en klopt dus meestal al. De pijlen kunnen in de lijst van Wijnen staan.
 - "Kondig aan" staat alleen op stap 4. Is het concept compleet, dan kan de knop op elk scherm staan, met de controle als bevestiging in een paneel.

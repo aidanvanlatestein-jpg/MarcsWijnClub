@@ -892,7 +892,7 @@ Wat anders liep dan gedacht:
 
 Nog te doen, in deze volgorde:
 
-1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Past Sonnet niet, dan is een ander model één instelling.
+1. **Proef op tien flessen** met het echte zoeken en het echte model, na een ja van Aidan: vindt de zoekdienst kleine Europese makers, klopt wat er staat, en leest de tekst prettig? De zoekdienst geeft geen Nederlandse resultaten. Sinds 20 december 2026 schrijft Haiku 5.5, omdat Sonnet in test te traag was; valt de tekst te eenvoudig uit, dan is schrijven op de achtergrond de weg terug naar Sonnet.
 2. **Met Marc bespreken.** Wil hij dit bij zijn wijnen, en vindt hij smaak van het web naast zijn eigen woorden goed? Daarna kan de schakelaar ook in productie aan; in test staat hij sinds 18 december 2026 aan.
 3. **De tekst op een kaart die al in de voorraad staat:** aanpassen, weghalen en opnieuw zoeken vanuit de voorraad. Nu kan het alleen bij een nieuwe fles.
 4. **De veilingfles.** `over` staat nu alleen bij een wijn van de lijst.
@@ -1034,8 +1034,8 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 ### Daarna: sneller plannen
 
 - [x] **O1. Meerdere wijnen in één keer kiezen.** Gebouwd op 18 december 2026, voor de lijst van een concept en van de avond van nu; de veiling blijft één fles. De kaartkiezer blijft open; een tik op een kaart klapt prijs en aantal eronder open, en onderaan staat één knop "Zet 6 wijnen klaar". Voor zes wijnen 8 tikken in plaats van 18. Met O6a en O6b in dezelfde PR.
-- [ ] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Titel, begintijd, duur, brengen, halen en "Waar" komen van de laatste avond, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. Een stap verder: "Kopieer deze avond", met de wijnen erbij.
-- [ ] **O5. Van vier stappen naar twee.** De pijlen voor de volgorde en de veiling komen in de lijst van Wijnen. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging.
+- [x] **O3. Een nieuwe avond begint met de instellingen van de vorige.** Gebouwd op 20 december 2026. Titel, begintijd, duur, brengen, halen en "Waar" komen van de avond met het laatste begin, een week later op dezelfde weekdag. Brengen en Halen staan dan aan. De inleiding, de wijnen en de veiling gaan niet mee. Verzet Marc het begin, dan schuiven het einde, brengen en halen mee. Nog open: "Kopieer deze avond", met de wijnen erbij, en de vraag aan Marc of zijn avonden elke week hetzelfde zijn.
+- [x] **O5. Van vier stappen naar twee.** Gebouwd op 20 december 2026. De pijlen voor de volgorde staan in de lijst van Wijnen, de veiling in een blok eronder. "Kondig aan" staat op elk scherm zodra het concept compleet is, met de controle als bevestiging in een paneel. Een tik op een wijn wijzigt prijs en aantal; "Gooi deze avond weg" staat onder Gegevens. Het ontwerp tekent dit niet: het volgt de onderdelen die er al waren.
 - [x] **O2. De laatste prijs en het laatste aantal als voorstel.** Vervalt op 20 december 2026: de kaart draagt de prijs en het aantal zelf (onderwerp 30, stap A, gebouwd in het prototype achter de schakelaar `VOORRAAD_TELT`). De kiezer vult ze in met "Van de kaart" erbij, en Marc kan ze overschrijven. Was: toon in de kiezer "vorige keer € 12,50 · 12 flessen" en vul het in met "Klopt dit?" erbij.
 
 ### Daarna: sneller een fles invoeren
@@ -1056,7 +1056,6 @@ De nummers zijn die van het rapport. Vink een punt af in de PR die het bouwt.
 
 - Elke wijziging aan een scherm krijgt een browsertest in `tests/web` en wordt nagelopen met `/verify`. `test_nieuwe_fles` verandert mee met B1 tot en met B3.
 - Wat het ontwerp niet tekent (meerdere wijnen kiezen, twee stappen in plaats van vier), levert Aidan als scherm, of het volgt de onderdelen die er al zijn.
-- De bouwspecificatie beschrijft plannen nu als vier stappen (hoofdstuk over de levensloop van een avond, bij `concept`). O5 past die tekst aan in dezelfde PR.
 - Eén onderwerp per PR: B1 tot en met B3 samen, daarna elk punt of groepje apart.
 
 ### Wat het niet doet
