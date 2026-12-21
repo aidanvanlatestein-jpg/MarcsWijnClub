@@ -16,7 +16,9 @@ import {
   type BiedingStaat,
 } from '../staat'
 import { voorbeeldBerichten, voorbeeldLedenKijken } from '../voorbeeld'
+import { V10 } from '../schakelaars'
 import { Terugblik } from './Aanbod'
+import { GesprekZaal } from './Gesprek'
 import { BonStatus } from './Toestanden'
 
 /** De hogere stap naast "Bied": het eerstvolgende veelvoud van € 50 boven het minimum. */
@@ -215,6 +217,17 @@ function Zaal({ bieding: b, nu, ga, onTerug }: { bieding: BiedingStaat; nu: numb
   let label = b.hoogsteBod ? 'HOOGSTE BOD' : 'STARTBOD'
   if (overboden) label = 'OVERBODEN · HOOGSTE BOD'
   if (b.mijnBodIsHoogste) label = 'JIJ BENT DE HOOGSTE'
+
+  // Ontwerp V10: de zaal als gesprek, met twee knoppen. Een bod blijft bindend: beide knoppen openen Bod bevestigen.
+  if (V10) {
+    const hoger = hogereStap(b.minimaalVolgendBod)
+    return (
+      <>
+        <GesprekZaal bieding={b} nu={nu} ga={ga} onTerug={onTerug} onBied={setBieden} hoger={hoger <= hoogsteToegestaneBod(b.minimaalVolgendBod) ? hoger : null} />
+        {bieden !== null && <Bieden bieding={b} begin={bieden} onSluit={() => setBieden(null)} />}
+      </>
+    )
+  }
 
   return (
     <>

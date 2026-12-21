@@ -1,0 +1,125 @@
+/* Ontwerp V10, "Super eenvoudig": het gesprek met Marc. Zie design-v10/DESIGN.md. Alleen in gebruik met de schakelaar
+   V10 (schakelaars.ts). Kleuren en maten komen uit het ontwerp; kleine tekst is groter dan getekend, zodat ze leesbaar
+   blijft (bouwspecificatie, hoofdstuk 10: lopende tekst minstens 16 px, hoofdletters minstens 13 px). */
+
+.g-kop {
+  position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px;
+  min-height: 64px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.g-terug { flex: none; width: 44px; height: 44px; margin-left: -10px; display: grid; place-items: center; }
+.g-wie { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; text-align: left; }
+.g-wie-tekst { min-width: 0; display: flex; flex-direction: column; }
+.g-wie-tekst strong { font-size: 22px; line-height: 23px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+.g-wie-tekst > span:not(.sr) { font-family: var(--font-lees); font-size: 16px; line-height: 19px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.g-gesprek { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 12px; }
+.g-feed { display: contents; }
+.g-voorbeeld { align-self: center; text-align: center; font-family: var(--font-lees); padding: 0 8px 4px; }
+
+.g-chip {
+  align-self: center; max-width: 100%; margin: 4px 0; padding: 5px 12px; border-radius: 8px; background: var(--line-soft);
+  font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; text-align: center; color: var(--muted);
+}
+
+.g-ballon {
+  align-self: flex-start; width: min(310px, 86%); overflow: hidden;
+  background: var(--line-soft); border-radius: 4px 18px 18px 18px;
+  font-family: var(--font-lees); font-size: 17px; line-height: 24px; font-weight: 400;
+  animation: feed-in 200ms ease-out;
+}
+.g-ballon.breed { width: 100%; }
+.g-ballon.jij {
+  align-self: flex-end; width: auto; max-width: 86%;
+  background: var(--gold); color: #000; border-radius: 18px 4px 18px 18px; font-weight: 600;
+}
+.g-binnen { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 12px; }
+.g-foto { width: 100%; object-fit: cover; background: var(--line); }
+.g-tijd { align-self: flex-end; font-size: 13px; line-height: 14px; color: var(--muted); }
+.g-kopje { font-family: var(--font); font-size: 22px; line-height: 24px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+.g-kopje.goud { color: var(--gold); }
+.g-naam { font-family: var(--font); font-size: 28px; line-height: 29px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; }
+.g-meta { font-size: 16px; line-height: 20px; color: var(--muted); }
+.g-link { align-self: flex-start; font-family: var(--font); }
+
+/* De ronde knop */
+.g-knop {
+  width: 100%; min-height: 56px; padding: 8px 18px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  font-family: var(--font); font-size: 21px; line-height: 22px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+}
+.g-knop.wit { background: var(--ink); color: #000; }
+.g-knop.goud { background: var(--gold); color: #000; }
+.g-knop.lijn { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.g-knop.grijs { background: #2a2a2a; color: var(--ink); }
+.g-knop:disabled { background: var(--grey-btn); color: #c8c8c8; box-shadow: none; }
+.g-knop .g-eigen { text-transform: none; }
+.g-knop[role='radio'][aria-checked='true'] { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.g-keuzes { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.g-keuzes .g-knop { font-size: 19px; letter-spacing: 0.5px; padding: 8px 12px; }
+
+/* De bon in een ballon */
+.g-regels { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 22px; }
+.g-regels li { display: flex; justify-content: space-between; gap: 12px; }
+.g-regels li span:last-child { flex: none; }
+.g-regels li.weg { color: var(--muted); text-decoration: line-through; }
+.g-totaal {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line);
+  font-family: var(--font); font-size: 20px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+}
+.g-totaal strong { font-size: 24px; font-weight: 600; }
+
+/* Betaald */
+.g-dank { align-items: center; text-align: center; padding-top: 18px; gap: 10px; }
+.g-dank .g-tijd { align-self: flex-end; }
+.g-vink { width: 64px; height: 64px; border-radius: 50%; background: var(--gold); color: #000; display: grid; place-items: center; }
+.g-dank .g-naam { font-size: 28px; }
+.g-zacht { font-size: 16px; line-height: 22px; color: #d0d0d0; }
+
+/* De veiling */
+.g-stand { align-items: center; text-align: center; padding: 14px; gap: 2px; }
+.g-stand .g-label { font-family: var(--font); font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.g-stand .g-label.goud { color: var(--gold); font-weight: 600; }
+.g-stand strong { font-family: var(--font); font-size: 72px; line-height: 70px; font-weight: 600; }
+.g-twee { display: flex; gap: 10px; }
+.g-twee .g-knop { flex: 1; min-width: 0; min-height: 72px; font-size: 26px; line-height: 27px; padding: 8px 10px; }
+
+/* De grote actie onderaan */
+.g-actie {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 12px max(16px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line);
+}
+.g-actie > .g-knop { min-height: 64px; font-size: 22px; }
+.g-onder { font-family: var(--font-lees); font-size: 16px; line-height: 20px; color: var(--muted); text-align: center; }
+.g-midden { align-self: center; }
+
+/* Het blad: hoeveel flessen? */
+.blad.g-blad { background: #161616; border-top: 0; border-radius: 24px 24px 0 0; padding: 0 16px max(24px, env(safe-area-inset-bottom)); gap: 16px; }
+.g-greep { flex: none; width: 100%; height: 44px; display: grid; place-items: center; margin-bottom: -12px; }
+.g-greep::before { content: ''; width: 44px; height: 5px; border-radius: 3px; background: var(--ghost-2); }
+.g-blad-wijn { display: flex; align-items: center; gap: 14px; }
+.g-blad-wijn .duim { border-radius: 10px; }
+.g-blad-wijn h2 { font-size: 26px; line-height: 27px; font-weight: 600; text-transform: uppercase; overflow-wrap: anywhere; }
+.g-blad-wijn p { font-family: var(--font-lees); font-size: 16px; line-height: 20px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.g-citaat { margin: 0; animation: none; font-size: 16px; line-height: 22px; font-style: italic; }
+.g-citaat blockquote { margin: 0; }
+.g-citaat.kort blockquote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.g-citaat figcaption { font-style: normal; color: var(--muted); }
+.g-citaat .tekstlink { font-family: var(--font); font-style: normal; align-self: flex-start; margin-bottom: -8px; }
+.g-vraag { font-size: 22px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+.g-aantallen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.g-aantallen button {
+  height: 76px; border-radius: 18px; background: var(--ghost); display: grid; place-items: center;
+  font-size: 40px; font-weight: 600;
+}
+.g-aantallen button[aria-checked='true'] { background: var(--gold); color: #000; }
+.g-aantallen button:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--outline); }
+.g-blad > .g-knop { min-height: 64px; flex: none; }
+.g-blad > .tekstlink { align-self: center; margin: -8px 0; }
+
+@media (max-width: 359px) {
+  .g-naam { font-size: 24px; line-height: 25px; }
+  .g-knop { font-size: 19px; letter-spacing: 0.5px; padding: 8px 12px; }
+  .g-actie > .g-knop { font-size: 20px; }
+  .g-twee .g-knop { font-size: 22px; }
+  .g-stand strong { font-size: 60px; line-height: 60px; }
+}

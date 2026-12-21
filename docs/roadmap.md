@@ -2,6 +2,8 @@
 
 Verhuisd uit het [pilotplan](../pilotplan-marcs-wijnclub.md) op 21 november 2026, met dezelfde nummers. Niets hiervan hoort in de pilot, behalve onderwerp 13, 15 en 27 en stap A van onderwerp 19. Onderwerp 13, 15 en 27 moeten af vóór de eerste uitnodiging aan een lid en staan in de planning van het plan, in week 8. Stap A van onderwerp 19 staat in week 7.
 
+Ontwerp V10, de ledenschermen als een gesprek met Marc, staat sinds 21 december 2026 in de web-app achter een schakelaar die uit staat. Wat daarvan nog open is, staat onder Nog open in [design-v10/DESIGN.md](../design-v10/DESIGN.md): Marcs ja, de schermen die V10 niet tekent, de agendaknop voor de veiling en meer dan drie flessen per wijn. Het heeft nog geen nummer op deze roadmap.
+
 Na een geslaagde pilot volgen uitbreidingen met een taalmodel: eerst Marcs tekst bij een fles (onderwerp 1) en het herkennen van de fles aan het etiket (onderwerp 26), daarna een assistent die vragen van leden beantwoordt. Die volgorde is bewust: de eerste twee bouwen voort op wat de pilot al doet en Marc keurt elke tekst goed. De assistent praat rechtstreeks met leden en vraagt meer waarborgen. Een derde uitbreiding staat los van het taalmodel: geplande campagnes, met een meting van het beste moment om leden te benaderen.
 
 Onderwerp 4 tot en met 12 komen uit het marktonderzoek van 19 november 2026. Het zijn ideeën: ze zijn nog niet met Marc besproken en staan in volgorde van verwachte opbrengst tegenover bouwtijd. Geen ervan hoort in de pilot.

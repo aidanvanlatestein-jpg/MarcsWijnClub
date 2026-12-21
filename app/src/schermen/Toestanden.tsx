@@ -14,6 +14,8 @@ import { Welkom } from './Welkom'
 import type { Bestelling, LeverSoort } from '../types'
 import { voorbeeldBerichten, voorbeeldLid } from '../voorbeeld'
 import { LEVER_WOORD, leverZin } from './Bestelling'
+import { V10 } from '../schakelaars'
+import { GesprekBon } from './Gesprek'
 
 /** Zo vaak vraagt de bon de status, zolang hij open is (hoofdstuk 3, Betalen). */
 const STATUS_MS = 3000
@@ -117,6 +119,47 @@ export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }
     dispatch({ type: 'betaalpagina', waarde: null })
   }
 
+  // Wat de bon zegt zolang hij niet betaald is. V4 en V10 zeggen hetzelfde.
+  const wachtTekst = 'Ik kijk of je betaling binnen is. Dat duurt meestal een paar seconden.'
+  let openTekst = `${mislukt ? 'Er is niets afgeschreven. ' : ''}Betaal vóór ${dagEnTijd(b.betaalVoor)}.${b.soort === 'bieding' ? ' Daarna kies je: brengen of halen.' : ''}`
+  if (vanMollie && mislukt) openTekst = `Ik zie nog geen betaling. Betaalde je toch, dan staat dat hier vanzelf. Je flessen houd ik nog tot ${tijd(b.betaalVoor)} voor je vast.`
+  else if (b.soort === 'lijst') openTekst = `${mislukt ? 'Er is niets afgeschreven. ' : ''}Je flessen houd ik nog tot ${tijd(b.betaalVoor)} voor je vast.`
+  const verlopenTekst = `Je betaalde niet op tijd. De flessen staan weer op tafel${staat.lijst.status === 'open' ? '; je kunt ze opnieuw kiezen' : ''}.`
+
+  const paneel = betalen && b.status === 'open' && (
+    <Betalen
+      bedrag={b.totaal}
+      onSluit={sluitBetalen}
+      onKlaar={(gelukt) => {
+        sluitBetalen()
+        dispatch({ type: 'betaal', bestellingId: b.bestellingId, gelukt, nu: nuUtc() })
+      }}
+    />
+  )
+
+  if (V10) {
+    let toestand: 'open' | 'wacht' | 'mislukt' | 'betaald' | 'verlopen' = 'open'
+    if (betaald) toestand = 'betaald'
+    else if (b.status === 'verlopen') toestand = 'verlopen'
+    else if (wacht) toestand = 'wacht'
+    else if (mislukt) toestand = 'mislukt'
+    const kiesLevering = async (levering: LeverSoort) => {
+      const uit = await bron.kiesLevering(b.bestellingId, levering)
+      if (!uit.ok) dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
+    }
+    return (
+      <GesprekBon
+        ga={ga}
+        bestelling={b}
+        toestand={toestand}
+        uitleg={toestand === 'wacht' ? wachtTekst : toestand === 'verlopen' ? verlopenTekst : betaald ? undefined : openTekst}
+        onBetaal={() => void startBetalen()}
+        onKiesLevering={(levering) => void kiesLevering(levering)}
+        paneel={paneel}
+      />
+    )
+  }
+
   return (
     <>
       <main className="sectie bon-status" style={{ gap: 18 }} aria-busy={wacht || undefined}>
@@ -133,19 +176,9 @@ export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }
           </div>
         </div>
 
-        {wacht && <p className="tekst" role="status">Ik kijk of je betaling binnen is. Dat duurt meestal een paar seconden.</p>}
-        {b.status === 'open' && !wacht && (
-          <p className="tekst">
-            {vanMollie && mislukt
-              ? `Ik zie nog geen betaling. Betaalde je toch, dan staat dat hier vanzelf. Je flessen houd ik nog tot ${tijd(b.betaalVoor)} voor je vast.`
-              : b.soort === 'lijst'
-                ? `${mislukt ? 'Er is niets afgeschreven. ' : ''}Je flessen houd ik nog tot ${tijd(b.betaalVoor)} voor je vast.`
-                : `${mislukt ? 'Er is niets afgeschreven. ' : ''}Betaal vóór ${dagEnTijd(b.betaalVoor)}.${b.soort === 'bieding' ? ' Daarna kies je: brengen of halen.' : ''}`}
-          </p>
-        )}
-        {b.status === 'verlopen' && (
-          <p className="tekst gedempt">Je betaalde niet op tijd. De flessen staan weer op tafel{staat.lijst.status === 'open' ? '; je kunt ze opnieuw kiezen' : ''}.</p>
-        )}
+        {wacht && <p className="tekst" role="status">{wachtTekst}</p>}
+        {b.status === 'open' && !wacht && <p className="tekst">{openTekst}</p>}
+        {b.status === 'verlopen' && <p className="tekst gedempt">{verlopenTekst}</p>}
 
         {betaald && <HoeJeZeKrijgt bestelling={b} />}
         {betaald && b.levering === 'brengen' && !staat.spiegel && (
@@ -160,16 +193,7 @@ export function BonStatus({ bestellingId, ga }: { bestellingId: string; ga: Ga }
         knop={betaald && !b.levering ? undefined : knop}
         onder={betaald ? <VraagMarc tekst={`Hoi Marc, over bestelling ${b.bon}: `} label="Iets wijzigen? Vraag Marc" className="tekstlink zonder-lijn gedempt midden" /> : undefined}
       />
-      {betalen && b.status === 'open' && (
-        <Betalen
-          bedrag={b.totaal}
-          onSluit={sluitBetalen}
-          onKlaar={(gelukt) => {
-            sluitBetalen()
-            dispatch({ type: 'betaal', bestellingId: b.bestellingId, gelukt, nu: nuUtc() })
-          }}
-        />
-      )}
+      {paneel}
     </>
   )
 }

@@ -29,6 +29,8 @@
 
   /* Marc kiest tussen DIN Pro Condensed (licentie) en Barlow Condensed. Wisselen is deze ene regel. */
   --font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  /* Ontwerp V10: lopende tekst in een ballon staat in Barlow, koppen en knoppen blijven Barlow Condensed. */
+  --font-lees: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   --breedte: 430px;
   --marge: 20px;
   /* De kolom waarin een Keuze staat. Op de telefoon het hele scherm; breed zet app.css hem op een vaste maat. */

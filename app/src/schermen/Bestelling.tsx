@@ -10,6 +10,8 @@ import { bestelduur, stopBestelduur } from '../bestelduur'
 import { bonNummer, korteNaam, levermoment, levermomenten, mandjeRegels, useBron, useStaat, vergeetAchttien } from '../staat'
 import type { LeverSoort } from '../types'
 import { voorbeeldLid } from '../voorbeeld'
+import { V10 } from '../schakelaars'
+import { GesprekAfrekenen } from './Gesprek'
 
 export const LEVER_WOORD: Record<LeverSoort, string> = { brengen: 'Breng', halen: 'Haal' }
 
@@ -90,6 +92,20 @@ export function Bestelling({ ga }: { ga: Ga }) {
     } else {
       dispatch({ type: 'melding', melding: meldingVoor(uit.fout) })
     }
+  }
+
+  if (V10) {
+    return (
+      <GesprekAfrekenen
+        ga={ga}
+        regels={regels}
+        gekozen={gekozen}
+        bezig={bezig}
+        onKies={(levering) => dispatch({ type: 'levering', levering })}
+        onBetaal={() => void betaal()}
+        onTerug={naarAanbod}
+      />
+    )
   }
 
   return (

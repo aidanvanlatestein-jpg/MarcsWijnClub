@@ -14,6 +14,8 @@ import {
 import { startBestelduur } from '../bestelduur'
 import type { FeedItem, Wijn } from '../types'
 import { voorbeeldBerichten, voorbeeldLedenBinnen } from '../voorbeeld'
+import { V10 } from '../schakelaars'
+import { GesprekAanbod } from './Gesprek'
 
 /** "/": de aankondiging, het aanbod tijdens de avond, of na afloop de terugblik met "Niets open." */
 export function Aanbod({ ga }: { ga: Ga }) {
@@ -22,7 +24,8 @@ export function Aanbod({ ga }: { ga: Ga }) {
   // Met de API: tot het eerste aanbod er is, of als het niet kwam (M12 in hoofdstuk 10).
   if (staat.spiegel && !staat.lijst.lijstId && laden.status !== 'klaar') return <AanbodLaden fout={laden.status !== 'laden'} opnieuw={laden.opnieuw} ga={ga} />
   if (staat.lijst.fase === 'aangekondigd') return <Aankondiging ga={ga} />
-  if (staat.lijst.fase === 'live') return <HetAanbod ga={ga} />
+  // Ontwerp V10 tekent alleen de avond zelf als gesprek; de aankondiging en de terugblik blijven V4.
+  if (staat.lijst.fase === 'live') return V10 ? <GesprekAanbod ga={ga} /> : <HetAanbod ga={ga} />
   return <NaAfloop ga={ga} />
 }
 
