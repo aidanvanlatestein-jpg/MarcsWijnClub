@@ -24,7 +24,11 @@ function zonderLeeg<T extends object>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, w]) => w !== undefined && w !== null)) as T
 }
 
-function naarWijn(w: AanbodWijn | BeheerWijn, plek: number, eerder?: Wijn): Wijn {
+/**
+ * Een wijn uit de API in de staat. `beheer`: uit GET /api/beheer/lijsten, met de tijd en de zin van een avond die
+ * vanzelf loopt (die wint). Uit het aanbod komen ze nooit; dan blijven ze zoals Marc ze al had.
+ */
+function naarWijn(w: AanbodWijn | BeheerWijn, plek: number, eerder?: Wijn, beheer = false): Wijn {
   const b = w as BeheerWijn
   return zonderLeeg({
     wijnId: w.wijnId,
@@ -50,6 +54,8 @@ function naarWijn(w: AanbodWijn | BeheerWijn, plek: number, eerder?: Wijn): Wijn
     partij: w.partij,
     opTafelSinds: w.opTafelSinds ?? undefined,
     opSinds: w.opSinds ?? undefined,
+    opTafelGepland: beheer ? b.opTafelGepland : eerder?.opTafelGepland,
+    zin: beheer ? b.zin : eerder?.zin,
   }) as Wijn
 }
 
@@ -74,7 +80,7 @@ function geenAvond(nu: string): LijstStaat {
 }
 
 function avondVan(
-  basis: { lijstId: string; titel?: string; inleiding?: string; status: 'aangekondigd' | 'open' | 'gesloten' | 'concept'; openVan?: string; openTot?: string; levering?: LijstStaat['levering']; geslotenOp?: string },
+  basis: { lijstId: string; titel?: string; inleiding?: string; status: 'aangekondigd' | 'open' | 'gesloten' | 'concept'; openVan?: string; openTot?: string; levering?: LijstStaat['levering']; geslotenOp?: string; vanzelf?: boolean },
   wijnen: Wijn[],
   nu: string,
 ): LijstStaat {
@@ -89,6 +95,7 @@ function avondVan(
     wijnen,
     status: basis.status === 'gesloten' ? 'gesloten' : 'open',
     geslotenOp: basis.geslotenOp,
+    vanzelf: basis.vanzelf || undefined,
     fase: fase(basis.status),
     begin: openVan,
     // De veiling staat nog op de voorbeeldbron; zonder veiling telt deze tijd niet.
@@ -136,7 +143,9 @@ export function metAanbod<S extends ServerStaat>(s: S, a: Aanbod, { volledig, ge
   // De tellers van Marc (alleen betaalde bonnen) blijven; anders telt de terugblik wat er van tafel ging.
   const serverTellers = zelfde && s.lijst.tellers?.bonnen !== undefined ? s.lijst.tellers : undefined
   const alle = [...wijnen, ...klaar]
-  const lijst: LijstStaat = { ...avondVan(a.avond, alle, nu), tellers: serverTellers ?? { flessen: verkocht(wijnen) } }
+  // Of de avond vanzelf loopt, ziet alleen Marc (GET /api/beheer/lijsten); het aanbod laat het staan.
+  const vanzelf = zelfde ? s.lijst.vanzelf : undefined
+  const lijst: LijstStaat = { ...avondVan({ ...a.avond, vanzelf }, alle, nu), tellers: serverTellers ?? { flessen: verkocht(wijnen) } }
   return { ...s, lijst, feed, biedingen: [], herinnering: a.avond.herinnerMij, volgendeBon: 0 }
 }
 
@@ -150,7 +159,7 @@ export function metBeheerLijst<S extends ServerStaat>(s: S, l: BeheerLijst, nu: 
   const eerder = new Map(zelfde ? s.lijst.wijnen.map((w) => [w.wijnId, w] as const) : [])
   const wijnen = l.wijnen
     .filter((w) => w.soort === 'vast')
-    .map((w, i) => naarWijn(w, i, eerder.get(w.wijnId)))
+    .map((w, i) => naarWijn(w, i, eerder.get(w.wijnId), true))
   const lijst: LijstStaat = { ...avondVan(l, wijnen, nu), ...(l.tellers ? { tellers: l.tellers } : {}) }
   return { ...s, lijst, feed: zelfde ? s.feed : [], biedingen: [], volgendeBon: 0 }
 }

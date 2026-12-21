@@ -4,6 +4,9 @@ Een avond gaat van `concept` naar `aangekondigd`, `open` en `gesloten`. Marc kon
 sluiten; een taak in EventBridge Scheduler opent de avond op `openVan` en sluit hem op `openTot`. Elke overgang is een
 voorwaardelijke schrijfactie op de huidige status, zodat een taak die te laat of twee keer afgaat niets doet.
 
+Een avond met `vanzelf` loopt zonder Marc: elke wijn van de lijst krijgt een tijd (`opTafelGepland`), en een taak
+zet hem op die tijd op tafel, met dezelfde transactie als Marcs knop (roadmap onderwerp 30, stap C).
+
 Deze module bouwt de schrijfacties op zonder boto3; de handlers voeren ze uit. Ze bouwt ook het aanbod dat een lid
 ziet, uit de lijst, de wijnen en de feed.
 """
@@ -46,18 +49,30 @@ MAX_TITEL = 120
 MAX_INLEIDING = 2000
 MAX_BERICHT = 280
 
+# Een avond die vanzelf loopt: de laatste wijn komt uiterlijk een halfuur voor het einde op tafel, zodat leden hem
+# nog kunnen bestellen.
+LAATSTE_VOOR_EINDE = timedelta(minutes=30)
+# Wat Marc bij een wijn zegt als hij vanzelf op tafel komt, staat een seconde na de rij `wijn` in de feed.
+ZIN_NA_WIJN = timedelta(seconds=1)
+# De naam van een taak in EventBridge Scheduler: hoogstens 64 tekens uit [0-9a-zA-Z-_.] (API Reference, CreateSchedule).
+MAX_TAAKNAAM = 64
+TAAKNAAM_TEKENS = frozenset(string.ascii_letters + string.digits + "-_.")
+# Van het wijnId komen in de naam van een taak `tafel` hoogstens zoveel tekens, zonder `w-`.
+WIJN_IN_TAAKNAAM = 16
+
 # Wat Marc met PUT /api/beheer/lijsten/{lijstId} mag: naar deze status, alleen vanuit die status.
 MARC_MAG: Mapping[str, str] = {AANGEKONDIGD: CONCEPT, OPEN: AANGEKONDIGD, GESLOTEN: OPEN}
 
 # De twee taken van een avond: van welke status naar welke, en op welk moment.
 TAAK_OPEN = "open"
 TAAK_SLUIT = "sluit"
+TAAK_TAFEL = "tafel"  # een wijn op tafel op zijn tijd; zie taken_voor en tafel_stappen
 TAKEN: Mapping[str, Tuple[str, str, str]] = {
     TAAK_OPEN: (AANGEKONDIGD, OPEN, "openVan"),
     TAAK_SLUIT: (OPEN, GESLOTEN, "openTot"),
 }
 
-LIJST_VELDEN = ("titel", "inleiding", "openVan", "openTot", "levering")
+LIJST_VELDEN = ("titel", "inleiding", "openVan", "openTot", "levering", "vanzelf")
 SLOT_TEKST = "Marc sloot de avond"
 
 # Een rij in de feed: alleen deze velden. Nooit een lidId of een naam.
@@ -98,7 +113,14 @@ FOUTEN: Mapping[str, Tuple[int, str]] = {
     "ongeldige_overgang": (409, "Dat kan niet in deze stand van de avond."),
     "avond_dicht": (409, "De avond is niet open."),
     "al_op_tafel": (409, "Deze wijn staat al op tafel."),
+    "tijd_buiten_avond": (400, "Die tijd valt buiten de avond."),
 }
+
+# Waarom een taak `tafel` niets doet. Geen fout naar de web-app: alleen voor het logboek van de functie Taak.
+NIET_GEPLAND = "niet_gepland"  # de wijn heeft geen tijd (meer), bijvoorbeeld na "Ik doe het zelf"
+TE_VROEG = "te_vroeg"  # de tijd is verschoven naar later
+NIET_VANZELF = "niet_vanzelf"  # de avond loopt niet (meer) vanzelf
+GEEN_VOORRAAD = "geen_voorraad"  # een wijn zonder flessen komt niet op tafel
 
 
 def waarom_niet_aankondigen(avond: Mapping[str, Any], *, andere_open: bool, nu: datetime) -> List[str]:
@@ -169,6 +191,11 @@ def controleer_velden(inhoud: Mapping[str, Any]) -> Dict[str, Any]:
             if not _is_tijd(inhoud[veld]):
                 raise AvondFout("ongeldig_moment")
             schoon[veld] = inhoud[veld]
+    if "vanzelf" in inhoud:
+        # true zet het aan; false haalt het weg (None: het veld verdwijnt).
+        if not isinstance(inhoud["vanzelf"], bool):
+            raise AvondFout("ongeldige_avond")
+        schoon["vanzelf"] = True if inhoud["vanzelf"] else None
     if "levering" in inhoud:
         try:
             schoon["levering"] = bestelling.valideer_lijst_levering(inhoud["levering"])
@@ -184,7 +211,8 @@ def nieuwe_lijst(inhoud: Mapping[str, Any], *, lijst_id: str, nu: datetime) -> D
     """Een nieuw concept. Een status meesturen kan niet: aankondigen gaat met PUT."""
     if "status" in inhoud:
         raise AvondFout("ongeldige_avond")
-    return {"lijstId": lijst_id, "status": CONCEPT, "aangemaakt": tijd.iso(nu), **controleer_velden(inhoud)}
+    velden = {veld: waarde for veld, waarde in controleer_velden(inhoud).items() if waarde is not None}
+    return {"lijstId": lijst_id, "status": CONCEPT, "aangemaakt": tijd.iso(nu), **velden}
 
 
 @dataclass(frozen=True)
@@ -194,6 +222,8 @@ class Wijziging:
     velden: Dict[str, Any]
     status: Optional[str] = None
     taken: Tuple[str, ...] = field(default=())
+    # "Ik doe het zelf": `opTafelGepland` gaat weg bij elke wijn die nog niet op tafel staat.
+    wis_gepland: bool = False
 
 
 def beoordeel_wijziging(
@@ -204,11 +234,17 @@ def beoordeel_wijziging(
     aantal_wijnen: int,
     nu: datetime,
     veiling_eindtijd: Optional[str] = None,
+    geplande: Sequence[str] = (),
 ) -> Wijziging:
     """Of Marc deze wijziging mag doen, en wat er dan verandert.
 
     `lijst` is de avond zoals hij nu in de opslag staat. `andere_open` zegt of er een andere avond aangekondigd of
     open is, `aantal_wijnen` hoeveel wijnen van de lijst (soort `vast`) erop staan; beide komen uit de opslag.
+    `geplande` zijn de tijden `opTafelGepland` van de wijnen die nog niet op tafel staan.
+
+    `vanzelf` aanzetten kan alleen bij `concept` en `aangekondigd`; uitzetten ("Ik doe het zelf") kan tot de avond
+    sluit en wist de tijden van de wijnen. Loopt de avond vanzelf, dan komen bij aankondigen ook de taken `tafel`, en
+    moet elke geplande tijd binnen de avond liggen (`tijd_buiten_avond`).
     """
     huidig = lijst.get("status")
     status = inhoud.get("status")
@@ -217,6 +253,8 @@ def beoordeel_wijziging(
     velden = controleer_velden(inhoud)
     if huidig == GESLOTEN:
         raise AvondFout("avond_dicht")
+    if velden.get("vanzelf") and huidig not in (CONCEPT, AANGEKONDIGD):
+        raise AvondFout("ongeldige_overgang")
     if status is not None and MARC_MAG[status] != huidig:
         raise AvondFout("ongeldige_overgang")
     if status in (OPEN, GESLOTEN) and velden:
@@ -230,6 +268,13 @@ def beoordeel_wijziging(
         raise AvondFout("ongeldig_moment")
     verzet = "openVan" in velden or "openTot" in velden
     grens = tijd.iso(nu + MARGE)
+    vanzelf = bool(na.get("vanzelf"))
+    wis = "vanzelf" in velden and not vanzelf
+    aangezet = bool(velden.get("vanzelf")) and not lijst.get("vanzelf")
+
+    def binnen_de_avond() -> None:
+        if vanzelf and any(not van or not tot or moment < van or moment > tot for moment in geplande):
+            raise AvondFout("tijd_buiten_avond")
 
     if status == AANGEKONDIGD:
         redenen = waarom_niet_aankondigen(
@@ -237,30 +282,37 @@ def beoordeel_wijziging(
         )
         if redenen:
             raise AvondFout("niet_aan_te_kondigen", redenen)
-        return Wijziging(velden, status, (TAAK_OPEN, TAAK_SLUIT))
+        binnen_de_avond()
+        taken = (TAAK_OPEN, TAAK_SLUIT, TAAK_TAFEL) if vanzelf else (TAAK_OPEN, TAAK_SLUIT)
+        return Wijziging(velden, status, taken, wis)
     if status == OPEN:
         # Eerder beginnen: openVan wordt nu. De taak op openVan doet daarna niets meer.
         return Wijziging({}, status)
     if status == GESLOTEN:
         return Wijziging({}, status)
-    if huidig == AANGEKONDIGD and verzet:
-        if not van or van <= grens:
+    if huidig == AANGEKONDIGD and (verzet or aangezet):
+        if verzet and (not van or van <= grens):
             raise AvondFout("ongeldig_moment")
-        return Wijziging(velden, None, (TAAK_OPEN, TAAK_SLUIT))
+        binnen_de_avond()
+        opnieuw: Tuple[str, ...] = (TAAK_OPEN, TAAK_SLUIT) if verzet else ()
+        return Wijziging(velden, None, opnieuw + ((TAAK_TAFEL,) if aangezet else ()), wis)
     if huidig == OPEN and "openTot" in velden:
         if not tot or tot <= grens:
             raise AvondFout("ongeldig_moment")
-        return Wijziging(velden, None, (TAAK_SLUIT,))
-    return Wijziging(velden)
+        binnen_de_avond()
+        return Wijziging(velden, None, (TAAK_SLUIT,), wis)
+    return Wijziging(velden, wis_gepland=wis)
 
 
 def wijziging_stappen(
     *, tabellen: Mapping[str, str], lijst: Mapping[str, Any], wijziging: Wijziging, nu: datetime,
-    kenmerk: Optional[str] = None,
+    kenmerk: Optional[str] = None, wijnen: Sequence[Mapping[str, Any]] = (),
 ) -> List[Dict[str, Any]]:
     """De transactie voor een wijziging, met de voorwaarde dat de status nog is wat Marc zag.
 
-    Eerder sluiten schrijft "Marc sloot de avond" in de feed, in dezelfde transactie.
+    Eerder sluiten schrijft "Marc sloot de avond" in de feed, in dezelfde transactie. Een veld met None gaat weg
+    (alleen `vanzelf`). Bij `wis_gepland` gaat `opTafelGepland` weg bij elke wijn van `wijnen` die nog niet op tafel
+    staat, in dezelfde transactie.
     """
     moment = tijd.iso(nu)
     velden: Dict[str, Any] = dict(wijziging.velden)
@@ -275,14 +327,21 @@ def wijziging_stappen(
     if not velden:
         return []
     namen = {"#v{}".format(i): naam for i, naam in enumerate(velden)}
-    waarden = {":v{}".format(i): dynamo.waarde(waarde) for i, waarde in enumerate(velden.values())}
+    waarden = {
+        ":v{}".format(i): dynamo.waarde(waarde) for i, waarde in enumerate(velden.values()) if waarde is not None
+    }
     namen["#status"] = "status"
     waarden[":huidig"] = dynamo.waarde(lijst["status"])
+    zetten = ["#v{0} = :v{0}".format(i) for i, waarde in enumerate(velden.values()) if waarde is not None]
+    weg = ["#v{}".format(i) for i, waarde in enumerate(velden.values()) if waarde is None]
+    opdracht = " ".join(
+        deel for deel in ("SET " + ", ".join(zetten) if zetten else "", "REMOVE " + ", ".join(weg) if weg else "") if deel
+    )
     stappen: List[Dict[str, Any]] = [{
         "Update": {
             "TableName": tabellen["lijsten"],
             "Key": {"lijstId": dynamo.waarde(lijst["lijstId"])},
-            "UpdateExpression": "SET " + ", ".join("#v{0} = :v{0}".format(i) for i in range(len(velden))),
+            "UpdateExpression": opdracht,
             "ConditionExpression": "#status = :huidig",
             "ExpressionAttributeNames": namen,
             "ExpressionAttributeValues": waarden,
@@ -291,7 +350,57 @@ def wijziging_stappen(
     if wijziging.status == GESLOTEN:
         rij = feed_rij(lijst["lijstId"], FEED_GEBEURTENIS, nu, tekst=SLOT_TEKST, kenmerk=kenmerk)
         stappen.append(feed_put(tabellen, rij))
+    if wijziging.wis_gepland:
+        for wijn in wijnen:
+            if wijn.get("opTafelGepland") and not wijn.get("opTafelSinds"):
+                stappen.append({
+                    "Update": {
+                        "TableName": tabellen["wijnen"],
+                        "Key": {"wijnId": dynamo.waarde(wijn["wijnId"])},
+                        "UpdateExpression": "REMOVE opTafelGepland",
+                        "ConditionExpression": "attribute_exists(wijnId)",
+                    }
+                })
     return stappen
+
+
+# ---- Een avond die vanzelf loopt ----
+
+def verdeel(open_van: str, open_tot: str, aantal: int) -> List[str]:
+    """De tijden waarop `aantal` wijnen op tafel komen: de eerste op `openVan`, de rest op gelijke afstand in hele
+    minuten, de laatste uiterlijk een halfuur voor `openTot`. Is de avond daarvoor te kort, dan komen ze allemaal op
+    `openVan`. Dezelfde regel als verdeel in app/src/regels.ts (tests/gedeeld/regels.json)."""
+    if aantal < 1:
+        return []
+    van = tijd.lees(open_van)
+    ruimte = tijd.lees(open_tot) - LAATSTE_VOOR_EINDE - van
+    minuten = int(ruimte.total_seconds() // 60) if ruimte > timedelta(0) else 0
+    stap = minuten // (aantal - 1) if aantal > 1 else 0
+    return [tijd.iso(van + timedelta(minutes=stap * i)) for i in range(aantal)]
+
+
+def controleer_gepland(lijst: Mapping[str, Any], moment: str, *, nu: datetime) -> str:
+    """Een tijd voor een wijn: niet voor `openVan` en niet na `openTot` (`tijd_buiten_avond`). Is de avond al
+    aangekondigd of open, dan zet de tijd een taak, en ligt hij dus minstens een minuut na nu (`ongeldig_moment`)."""
+    if not _is_tijd(moment):
+        raise AvondFout("ongeldige_wijn")
+    van, tot = lijst.get("openVan"), lijst.get("openTot")
+    if (van and moment < van) or (tot and moment > tot):
+        raise AvondFout("tijd_buiten_avond")
+    if lijst.get("status") in (AANGEKONDIGD, OPEN) and moment <= tijd.iso(nu + MARGE):
+        raise AvondFout("ongeldig_moment")
+    return moment
+
+
+def taaknaam_tafel(lijst_id: str, wijn_id: str) -> str:
+    """`<lijstId>-tafel-<wijnId>` past niet in de 64 tekens van Scheduler: een lijstId en een wijnId zijn elk 34
+    tekens. Daarom de eerste 16 tekens van het wijnId zonder `w-`. Niet de letter: die kan Marc wijzigen, en twee
+    wijnen kunnen dezelfde letter hebben."""
+    kort = wijn_id[2:] if wijn_id.startswith("w-") else wijn_id
+    naam = "{}-tafel-{}".format(lijst_id, kort[:WIJN_IN_TAAKNAAM])
+    if len(naam) > MAX_TAAKNAAM or not set(naam) <= TAAKNAAM_TEKENS:
+        raise ValueError("naam van de taak past niet")
+    return naam
 
 
 # ---- Taken in EventBridge Scheduler ----
@@ -308,10 +417,22 @@ class Taak:
         return "at({})".format(self.moment[:-1])
 
 
-def taken_voor(lijst: Mapping[str, Any], soorten: Sequence[str]) -> List[Taak]:
-    """De taken die een avond nodig heeft: `<lijstId>-open` op openVan en `<lijstId>-sluit` op openTot."""
+def taken_voor(
+    lijst: Mapping[str, Any], soorten: Sequence[str], wijnen: Sequence[Mapping[str, Any]] = ()
+) -> List[Taak]:
+    """De taken die een avond nodig heeft: `<lijstId>-open` op openVan en `<lijstId>-sluit` op openTot. Met de soort
+    `tafel` ook een taak per wijn van `wijnen` met een `opTafelGepland` die nog niet op tafel staat (taaknaam_tafel)."""
     uit = []
     for soort in soorten:
+        if soort == TAAK_TAFEL:
+            for wijn in wijnen:
+                if wijn.get("soort") == "vast" and wijn.get("opTafelGepland") and not wijn.get("opTafelSinds"):
+                    uit.append(Taak(
+                        naam=taaknaam_tafel(lijst["lijstId"], wijn["wijnId"]),
+                        moment=wijn["opTafelGepland"],
+                        invoer={"soort": TAAK_TAFEL, "lijstId": lijst["lijstId"], "wijnId": wijn["wijnId"]},
+                    ))
+            continue
         _, _, veld = TAKEN[soort]
         uit.append(Taak(
             naam="{}-{}".format(lijst["lijstId"], soort),
@@ -440,6 +561,7 @@ def op_tafel_stappen(
 
     Alleen bij een open avond, en alleen een wijn van die avond met soort `vast` die nog niet op tafel stond.
     `partij` is de voorraad op dat moment; de voorwaarde houdt die vast, zodat er niets tussendoor veranderde.
+    Heeft de wijn een `zin` (door Marc vooraf geschreven), dan komt die als `bericht` direct na de rij `wijn`.
     """
     if wijn.get("soort") != "vast" or lijst is None or wijn.get("lijstId") != lijst.get("lijstId"):
         raise AvondFout("niet_gevonden")
@@ -468,7 +590,44 @@ def op_tafel_stappen(
             }
         },
         feed_put(tabellen, rij),
-    ]
+    ] + ([feed_put(tabellen, feed_rij(lijst["lijstId"], FEED_BERICHT, nu + ZIN_NA_WIJN, tekst=wijn["zin"]))]
+         if wijn.get("zin") else [])
+
+
+def tafel_invoer(invoer: Any) -> Tuple[str, str]:
+    """De lijstId en wijnId uit de invoer van een taak `tafel`. ValueError als die niet klopt."""
+    if not isinstance(invoer, dict) or invoer.get("soort") != TAAK_TAFEL:
+        raise ValueError("onbekende taak")
+    lijst_id, wijn_id = invoer.get("lijstId"), invoer.get("wijnId")
+    if not isinstance(lijst_id, str) or not lijst_id or not isinstance(wijn_id, str) or not wijn_id:
+        raise ValueError("geen lijstId of wijnId")
+    return lijst_id, wijn_id
+
+
+def tafel_stappen(
+    *, tabellen: Mapping[str, str], lijst: Optional[Mapping[str, Any]], wijn: Mapping[str, Any], nu: datetime,
+    kenmerk: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """De transactie van een taak `tafel`: op_tafel_stappen, met twee voorwaarden erbij. De avond loopt nog vanzelf,
+    en `opTafelGepland` van de wijn ligt niet later dan nu plus een minuut. Zo doet een taak niets als Marc de wijn al
+    neerzette, de tijd verschoof of de avond zelf ging doen. Een AvondFout is hier "niets te doen"."""
+    if lijst is not None and not lijst.get("vanzelf"):
+        raise AvondFout(NIET_VANZELF)
+    gepland = wijn.get("opTafelGepland")
+    if not gepland and not wijn.get("opTafelSinds"):
+        raise AvondFout(NIET_GEPLAND)
+    if gepland and gepland > tijd.iso(nu + MARGE):
+        raise AvondFout(TE_VROEG)
+    if not wijn.get("opTafelSinds") and int(wijn.get("voorraad") or 0) < 1:
+        raise AvondFout(GEEN_VOORRAAD)
+    stappen = op_tafel_stappen(tabellen=tabellen, lijst=lijst, wijn=wijn, nu=nu, kenmerk=kenmerk)
+    avond_check = stappen[0]["ConditionCheck"]
+    avond_check["ConditionExpression"] += " AND vanzelf = :waar"
+    avond_check["ExpressionAttributeValues"][":waar"] = dynamo.waarde(True)
+    wijn_update = stappen[1]["Update"]
+    wijn_update["ConditionExpression"] += " AND opTafelGepland <= :grens"
+    wijn_update["ExpressionAttributeValues"][":grens"] = dynamo.waarde(tijd.iso(nu + MARGE))
+    return stappen
 
 
 # ---- Het aanbod ----
@@ -523,7 +682,7 @@ def bouw_aanbod(
 
 BEHEER_LIJST_VELDEN = (
     "lijstId", "titel", "inleiding", "status", "openVan", "openTot", "levering", "aangemaakt", "aangekondigdOp",
-    "geslotenOp",
+    "geslotenOp", "vanzelf",
 )
 
 

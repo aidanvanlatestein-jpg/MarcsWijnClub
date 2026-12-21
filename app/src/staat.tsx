@@ -35,8 +35,8 @@ import { SLEUTEL, type Sessie } from './api'
 // De regels die ook in functions/wijnclub/domein staan, staan in regels.ts; wat de server doet in voorbeeldserver.ts.
 export { plus }
 export {
-  avondLoopt, bonNummer, eersteWoord, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
-  huisregelsVan, nogHetVoorstel, redenenVoorConcept, roepNaam, stelVoor, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
+  avondLoopt, bonNummer, eersteWoord, geplandeTijden, heeftVeiling, herletter, kaartVan, korteNaam, LID, levermoment, levermomenten, lopendeVeiling,
+  huisregelsVan, nogHetVoorstel, redenenVoorConcept, redenenVoorVanzelf, roepNaam, stelVoor, tijdenBuitenAvond, veilingVanAvond, waarStaatKaart, zoekBestelling, zoekBieding, zoekConcept, zoekKaart, zoekWijn,
 } from './voorbeeldserver'
 export type { AvondVoorstel, BiedingStaat, Concept, Levermoment, LijstStaat, Melding, ServerStaat } from './voorbeeldserver'
 
@@ -136,7 +136,8 @@ export type Actie =
   | { type: 'nieuweKaart'; kaart: Wijnkaart }
   | { type: 'wijzigKaart'; kaartId: string; wijzig: Partial<Omit<Wijnkaart, 'kaartId' | 'aangemaakt'>>; /** Het moment van de wijziging, voor geteldOp. */ op?: string }
   | { type: 'nieuwConcept'; lijstId: string; nu: string; huisregels?: boolean }
-  | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering }
+  | { type: 'wijzigConcept'; lijstId: string; titel?: string; inleiding?: string; openVan?: string; openTot?: string; levering?: Levering; vanzelf?: boolean }
+  | { type: 'planWijn'; lijstId: string; wijnId: string; opTafelGepland?: string | null; zin?: string | null }
   | { type: 'verwijderConcept'; lijstId: string }
   | { type: 'zetKlaar'; lijstId: string; kaartId: string; wijnId: string; prijs: number; aantal: number }
   | ({ type: 'zetVeilingKlaar' } & VeilingInvoer)
@@ -148,6 +149,8 @@ export type Actie =
   | { type: 'stelVoor'; lijstId: string; nu: string }
   | { type: 'zetVoorkeur'; kaartId: string; aan: boolean }
   | { type: 'zetHuisregels'; huisregels: Huisregels }
+  // Vanzelf plannen (onderwerp 30, stap D)
+  | { type: 'houdTegen'; lijstId: string; nu: string }
   // Proefacties van de voorbeeldbalk
   | { type: 'anderBiedt'; wijnId: string; nu: string }
   | { type: 'anderKooptOp'; wijnId: string; nu: string }
@@ -497,6 +500,10 @@ function stap(s: Staat, a: Actie): Staat {
       const { type: _, lijstId, ...wijzig } = a
       return server.wijzigConcept(s, lijstId, wijzig)
     }
+    case 'planWijn': {
+      const { type: _, lijstId, wijnId, ...plan } = a
+      return server.planWijn(s, lijstId, wijnId, plan)
+    }
     case 'verwijderConcept':
       return server.verwijderConcept(s, a.lijstId)
     case 'zetKlaar':
@@ -520,6 +527,8 @@ function stap(s: Staat, a: Actie): Staat {
       return server.zetVoorkeur(s, a.kaartId, a.aan)
     case 'zetHuisregels':
       return server.zetHuisregels(s, a.huisregels)
+    case 'houdTegen':
+      return server.houdTegen(s, a.lijstId, a.nu)
 
     // ---- Proefacties van de voorbeeldbalk ----
     case 'anderBiedt': {

@@ -10,7 +10,7 @@ import {
 import { plus } from './regels'
 import { voorbeeldOver } from './voorbeeld'
 import * as server from './voorbeeldserver'
-import { API_FOUTCODES, beginServer, FOUTCODES, LID, type Melding, type ServerStaat } from './voorbeeldserver'
+import { API_FOUTCODES, beginServer, FOUTCODES, geplandeTijden, LID, type Melding, type ServerStaat } from './voorbeeldserver'
 
 const SCHEMAS = import.meta.glob<Record<string, unknown>>('../../contract/*.schema.json', { eager: true, import: 'default' })
 const BASIS = 'https://contract.wijnclub.invalid/'
@@ -1133,6 +1133,52 @@ describe('de avond via de API-bron', () => {
     for (const w of wijnen) past('wijn-aanvraag.schema.json', w.inhoud)
     const put = aanroepen.find((a) => a.methode === 'PUT')
     expect(put).toEqual({ pad: '/api/beheer/lijsten/lijst-9', methode: 'PUT', inhoud: { status: 'aangekondigd' } })
+  })
+
+  it('kondigt een avond aan die vanzelf loopt: vanzelf bij de avond, en elke wijn met zijn tijd en zin', async () => {
+    const begin = beginServer().concepten[0]
+    const concept = {
+      ...begin, veiling: undefined, vanzelf: true,
+      wijnen: begin.wijnen.map((w, i) => (i === 0 ? { ...w, zin: 'Proef deze eerst.' } : w)),
+    }
+    const tijden = geplandeTijden(concept)
+    expect(tijden.size).toBe(concept.wijnen.length)
+    const { bron, aanroepen } = apiOpzet((a) => {
+      if (a.pad === '/api/beheer/lijsten' && a.methode === 'POST') return [201, { ...beheerLijst('lijst-9', 'concept'), vanzelf: true }]
+      if (a.pad === '/api/beheer/wijnen') return [201, { wijnId: `w-${aanroepen.length}`, lijstId: 'lijst-9', soort: 'vast', naam: 'x' }]
+      if (a.methode === 'PUT') return [200, { ...beheerLijst('lijst-9', 'aangekondigd'), vanzelf: true }]
+      return standaard(a)
+    })
+    expect((await bron.kondigAan(concept)).ok).toBe(true)
+    const lijst = aanroepen.find((a) => a.pad === '/api/beheer/lijsten' && a.methode === 'POST')!
+    expect(lijst.inhoud).toMatchObject({ vanzelf: true })
+    past('lijst-aanvraag.schema.json', lijst.inhoud)
+    const wijnen = aanroepen.filter((a) => a.pad === '/api/beheer/wijnen')
+    for (const w of wijnen) {
+      past('wijn-aanvraag.schema.json', w.inhoud)
+      expect((w.inhoud as { opTafelGepland?: string }).opTafelGepland).toBeDefined()
+    }
+    expect(wijnen[0].inhoud).toMatchObject({ zin: 'Proef deze eerst.' })
+  })
+
+  it('zonder vanzelf gaat er geen tijd en geen zin mee', () => {
+    const w = beginServer().concepten[0].wijnen[0]
+    const aanvraag = wijnAanvraag('lijst-1', { ...w, zin: 'Niet meesturen.' }, 1450, 6)
+    expect(aanvraag).not.toHaveProperty('opTafelGepland')
+    expect(aanvraag).not.toHaveProperty('zin')
+  })
+
+  it('"Ik doe het zelf" is PUT /api/beheer/lijsten/{lijstId} met vanzelf false', async () => {
+    const { bron, aanroepen } = apiOpzet((a) => (a.methode === 'PUT' ? [200, beheerLijst('lijst-1', 'open')] : standaard(a)))
+    expect((await bron.doeHetZelf('lijst-1')).ok).toBe(true)
+    expect(aanroepen[0]).toEqual({ pad: '/api/beheer/lijsten/lijst-1', methode: 'PUT', inhoud: { vanzelf: false } })
+    past('lijst-aanvraag.schema.json', aanroepen[0].inhoud)
+  })
+
+  it('een avond die vanzelf loopt, en een wijn met tijd en zin, passen bij beheer-lijst en beheer-wijn', () => {
+    const wijn = { wijnId: 'wijn-2', lijstId: 'lijst-1', soort: 'vast', naam: 'Voorbeeldwijn', opTafelGepland: '2026-11-22T19:00:00Z', zin: 'Proef maar.' }
+    past('beheer-wijn.schema.json', wijn)
+    past('beheer-lijst.schema.json', { ...beheerLijst('lijst-1', 'open'), vanzelf: true, wijnen: [wijn] })
   })
 
   it('kondigt geen avond met een veiling aan zolang de veiling niet aan de API hangt', async () => {

@@ -10,11 +10,12 @@ import { Kop, TerugLink } from '../onderdelen/Kop'
 import { dagDatum, euro, naamMetJaar, naarInvoer, nuUtc, tijd, tijdvak, vanInvoer } from '../opmaak'
 import type { Reden } from '../regels'
 import type { Ga } from '../route'
-import { avondLoopt, herletter, huisregelsVan, korteNaam, nogHetVoorstel, plus, redenenVoorConcept, stelVoor, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
-import { meldingVoor } from '../bron'
-import { VOORSTEL } from '../schakelaars'
+import { avondLoopt, geplandeTijden, herletter, huisregelsVan, korteNaam, nogHetVoorstel, plus, redenenVoorConcept, stelVoor, tijdenBuitenAvond, useBron, useStaat, zoekConcept, zoekKaart, type Concept } from '../staat'
+import { meldingVoor, MAX_TAFELBERICHT } from '../bron'
+import { AVOND_VANZELF, VANZELF, VOORSTEL } from '../schakelaars'
 import type { Levering, Wijn } from '../types'
 import { REDEN_TEKST, tekortTekst, type Tekort } from '../voorstel'
+import { aankondiging, VANZELF_TEKST } from '../vanzelf'
 
 /**
  * Twee stappen sinds roadmap 29, O5: de volgorde en de veiling staan bij de wijnen, en de controle is het paneel
@@ -35,6 +36,27 @@ const REDEN: Record<Reden, { tekst: string; stap: PlanStap | 'avond' }> = {
   geen_levering: { tekst: 'Kies brengen, halen of allebei.', stap: 'gegevens' },
   geen_wijn: { tekst: 'Zet minstens één wijn op de lijst.', stap: 'wijnen' },
   hamer_buiten_avond: { tekst: 'De hamer van de veiling valt niet binnen de avond.', stap: 'wijnen' },
+}
+
+/** Iets wat nog niet klopt aan een avond die vanzelf loopt, met de stap waar Marc het oplost: altijd de wijnen. */
+interface PlanPunt {
+  tekst: string
+  stap: PlanStap
+}
+
+/** Een zin bij een wijn: één regel van hoogstens 280 tekens, zonder link (zoals een bericht aan de tafel). */
+function zinKlopt(zin?: string): boolean {
+  const schoon = zin?.trim() ?? ''
+  return !schoon || (schoon.length <= MAX_TAFELBERICHT && !/[\r\n]/.test(schoon) && !/https?:\/\/|www\./i.test(schoon))
+}
+
+/** Wat nog niet klopt aan de tijden en zinnen van een avond die vanzelf loopt (roadmap 30, stap C). */
+function planPunten(c: Concept): PlanPunt[] {
+  if (!AVOND_VANZELF || !c.vanzelf) return []
+  const punten: PlanPunt[] = []
+  if (tijdenBuitenAvond(c).length > 0) punten.push({ tekst: 'Een wijn staat op een tijd buiten de avond.', stap: 'wijnen' })
+  if (!c.wijnen.every((w) => zinKlopt(w.zin))) punten.push({ tekst: 'Een zin is te lang of heeft een link.', stap: 'wijnen' })
+  return punten
 }
 
 /** Plannen: alle avonden in voorbereiding, of één concept in twee stappen. */
@@ -83,12 +105,14 @@ function Overzicht({ ga }: { ga: Ga }) {
           {concepten.length === 0 && <p className="tekst klein gedempt">Nog niets. Begin een nieuwe avond.</p>}
           {concepten.map((c) => {
             const redenen = redenenVoorConcept(staat, c, nuUtc()).filter((r) => r !== 'andere_avond')
+            const open = redenen.length + planPunten(c).length
             return (
               <button key={c.lijstId} type="button" className="beheer-wijn kaart-knop" aria-label={`${c.titel.trim() || 'Zonder titel'}, ${wanneer(c)}`} onClick={() => ga({ scherm: 'beheer', tab: 'plannen', lijstId: c.lijstId })}>
                 <div>
                   <strong>{c.titel.trim() || 'Zonder titel'}</strong>
                   <span>{wanneer(c)} · {c.wijnen.length} {c.wijnen.length === 1 ? 'wijn' : 'wijnen'}{c.veiling ? ' · veiling' : ''}</span>
-                  <span className={redenen.length ? 'goud' : undefined}>{redenen.length ? `Nog ${redenen.length} ${redenen.length === 1 ? 'punt' : 'punten'}` : avondLoopt(staat) ? 'Compleet. Aankondigen kan na de avond van nu' : 'Klaar om aan te kondigen'}</span>
+                  <span className={open ? 'goud' : undefined}>{open ? `Nog ${open} ${open === 1 ? 'punt' : 'punten'}` : avondLoopt(staat) ? 'Compleet. Aankondigen kan na de avond van nu' : 'Klaar om aan te kondigen'}</span>
+                  {VANZELF && c.kondigAanOp && <span className="goud">{wordtAangekondigd(c.kondigAanOp)}</span>}
                 </div>
               </button>
             )
@@ -176,6 +200,8 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
   const nummer = STAPPEN.indexOf(stap)
   const volgende = STAPPEN[nummer + 1]
   const redenen = redenenVoorConcept(staat, c, nuUtc())
+  const punten = planPunten(c)
+  const compleet = redenen.length === 0 && punten.length === 0
 
   const kondigAan = async () => {
     if (bezig) return
@@ -204,6 +230,7 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
           <p className="label goud">{wanneer(c)}</p>
           <h1 className="groot" style={{ fontSize: 'min(56px, 14vw)' }}>{c.titel.trim() || 'Nieuwe avond'}</h1>
         </div>
+        {VANZELF && <Vanzelf concept={c} />}
         <div className="segmenten" role="tablist" aria-label="Stappen">
           {STAPPEN.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={s === stap} onClick={() => setStap(s)}>{STAP_WOORD[s]}</button>
@@ -218,10 +245,11 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
         {stap === 'wijnen' && <Wijnen concept={c} ga={ga} />}
         <div style={{ height: 24 }} />
       </main>
-      {/* Compleet: Kondig aan staat op elk scherm, met de controle als bevestiging. Anders eerst verder, dan de controle. */}
+      {/* Compleet: Kondig aan staat op elk scherm, met de controle als bevestiging. Anders eerst verder, dan de controle.
+          Bij een avond die vanzelf loopt, tellen de tijden en zinnen mee (roadmap 30, stap C). */}
       <div className="onderkant">
         <div className="hoofdknop-zone">
-          {redenen.length === 0 ? (
+          {compleet ? (
             <Hoofdknop onClick={() => setControle(true)}>Kondig aan</Hoofdknop>
           ) : volgende ? (
             <Hoofdknop onClick={() => { setStap(volgende); window.scrollTo(0, 0) }}>Verder: {STAP_WOORD[volgende].toLowerCase()}</Hoofdknop>
@@ -231,14 +259,15 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
         </div>
       </div>
       {controle && (
-        <Blad titel={redenen.length ? 'Controle' : 'Kondig deze avond aan?'} onSluit={() => setControle(false)}>
+        <Blad titel={compleet ? 'Kondig deze avond aan?' : 'Controle'} onSluit={() => setControle(false)}>
           <Controle
             concept={c}
             redenen={redenen}
+            punten={punten}
             onStap={(s) => { setControle(false); if (s === 'avond') ga({ scherm: 'beheer' }); else { setStap(s); window.scrollTo(0, 0) } }}
           />
-          <Hoofdknop disabled={redenen.length > 0 || bezig} onClick={() => void kondigAan()}>Kondig aan</Hoofdknop>
-          <button type="button" className="knop-grijs" onClick={() => setControle(false)}><span>{redenen.length ? 'Terug' : 'Nog niet'}</span></button>
+          <Hoofdknop disabled={!compleet || bezig} onClick={() => void kondigAan()}>Kondig aan</Hoofdknop>
+          <button type="button" className="knop-grijs" onClick={() => setControle(false)}><span>{compleet ? 'Nog niet' : 'Terug'}</span></button>
         </Blad>
       )}
       {weg && (
@@ -250,6 +279,44 @@ function Concept({ ga, lijstId }: { ga: Ga; lijstId: string }) {
       )}
     </>
   )
+}
+
+// ---- Vanzelf plannen (onderwerp 30, stap D) ----
+
+function wordtAangekondigd(op: string): string {
+  return `Wordt ${dagDatum(op).toLowerCase()} om ${tijd(op)} aangekondigd`
+}
+
+/**
+ * Bij een voorstel dat de app vanzelf aankondigt: wanneer, met welke tekst, en de knop Houd tegen. Kondig aan blijft in
+ * het paneel Controle, voor wie niet wil wachten. Hield Marc het tegen, of mocht de app het niet, dan staat dat er.
+ */
+function Vanzelf({ concept: c }: { concept: Concept }) {
+  const [staat, dispatch] = useStaat()
+  if (c.kondigAanOp) {
+    const zin = huisregelsVan(staat).aankondiging ?? ''
+    const tekst = c.inleiding?.trim() || aankondiging(zin, herletter(c.wijnen).map((w) => korteNaam(w)))
+    return (
+      <div className="sectie vanzelf-blok" role="status" aria-label="Vanzelf aankondigen">
+        <p className="label goud">{wordtAangekondigd(c.kondigAanOp)}</p>
+        <p className="tekst klein gedempt">Zoals het nu staat. Doe je niets, dan kondigt de app hem aan met deze tekst:</p>
+        <p className="tekst klein">{tekst}</p>
+        <button type="button" className="knop-grijs" onClick={() => dispatch({ type: 'houdTegen', lijstId: c.lijstId, nu: nuUtc() })}><span>Houd tegen</span></button>
+      </div>
+    )
+  }
+  if (c.tegengehouden) {
+    return <p className="tekst klein goud sectie" role="status">Je hield dit voorstel tegen. Pas het aan en kondig zelf aan als je wilt.</p>
+  }
+  if (c.nietVanzelf) {
+    return (
+      <div className="sectie" role="status">
+        <p className="tekst klein goud">De app kondigde dit voorstel niet aan:</p>
+        {c.nietVanzelf.redenen.map((r) => <p key={r} className="tekst klein">{VANZELF_TEKST[r]}</p>)}
+      </div>
+    )
+  }
+  return null
 }
 
 // ---- Stap 1: gegevens ----
@@ -388,8 +455,26 @@ function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
   const v = c.veiling
   const kaartVoor = (w: Wijn) => (w.kaartId ? zoekKaart(staat, w.kaartId) : undefined)
   const schuif = (w: Wijn, richting: 1 | -1) => dispatch({ type: 'verschuif', lijstId: c.lijstId, wijnId: w.wijnId, richting })
+  const vanzelf = AVOND_VANZELF && Boolean(c.vanzelf)
+  const tijden = geplandeTijden(c)
+  const buiten = new Set(tijdenBuitenAvond(c))
   return (
     <>
+      {AVOND_VANZELF && (
+        <BeheerBlok titel="Op tafel">
+          <div className="leden-keuze" role="group" aria-label="Wie zet de wijnen op tafel">
+            <button type="button" aria-pressed={!vanzelf} onClick={() => dispatch({ type: 'wijzigConcept', lijstId: c.lijstId, vanzelf: false })}>Ik zet ze zelf op tafel</button>
+            <button type="button" aria-pressed={vanzelf} onClick={() => dispatch({ type: 'wijzigConcept', lijstId: c.lijstId, vanzelf: true })}>Zet ze op tijd op tafel</button>
+          </div>
+          {vanzelf && (
+            <p className="tekst klein gedempt">
+              {c.openVan && c.openTot
+                ? 'Elke wijn komt op zijn tijd vanzelf op tafel; de laatste uiterlijk een halfuur voor het einde. Je kunt er altijd een eerder neerzetten.'
+                : 'Kies eerst bij Gegevens wanneer de avond begint en eindigt; dan krijgt elke wijn een tijd.'}
+            </p>
+          )}
+        </BeheerBlok>
+      )}
       <BeheerBlok titel="Op de lijst" rechts={`${wijnen.length} ${wijnen.length === 1 ? 'WIJN' : 'WIJNEN'}`}>
         {voorstel && nogHetVoorstel(c) && <p className="label goud">Voorstel van de app</p>}
         {voorstel?.tekort && (
@@ -399,22 +484,39 @@ function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
           </div>
         )}
         {wijnen.length === 0 && <p className="tekst klein gedempt">Nog geen wijnen. Kies ze uit de voorraad.</p>}
-        {wijnen.map((w, i) => (
-          <div key={w.wijnId} className="beheer-wijn volgorde-rij">
-            <span className="volgorde-letter" aria-label={`Letter ${w.letter}`}>{w.letter}</span>
-            <button type="button" className="rij-knop" aria-label={`Wijzig ${korteNaam(w)}`} onClick={() => setPaneel({ wijn: w })}>
-              <strong>{naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang }, { kort: true })}</strong>
-              <span>{prijsRegel(w)}</span>
-              {reden(w) && <span className="voorstel-reden">{REDEN_TEKST[reden(w)!]}</span>}
-            </button>
-            <button type="button" className="knop-pijl" aria-label={`${korteNaam(w)} eerder`} disabled={i === 0} onClick={() => schuif(w, -1)}>
-              <ArrowUp size={20} aria-hidden />
-            </button>
-            <button type="button" className="knop-pijl" aria-label={`${korteNaam(w)} later`} disabled={i === wijnen.length - 1} onClick={() => schuif(w, 1)}>
-              <ArrowDown size={20} aria-hidden />
-            </button>
-          </div>
-        ))}
+        {wijnen.map((w, i) => {
+          const rij = (
+            <div key={w.wijnId} className="beheer-wijn volgorde-rij">
+              <span className="volgorde-letter" aria-label={`Letter ${w.letter}`}>{w.letter}</span>
+              <button type="button" className="rij-knop" aria-label={`Wijzig ${korteNaam(w)}`} onClick={() => setPaneel({ wijn: w })}>
+                <strong>{naamMetJaar({ naam: korteNaam(w), jaargang: w.jaargang }, { kort: true })}</strong>
+                <span>{prijsRegel(w)}</span>
+                {reden(w) && <span className="voorstel-reden">{REDEN_TEKST[reden(w)!]}</span>}
+              </button>
+              <button type="button" className="knop-pijl" aria-label={`${korteNaam(w)} eerder`} disabled={i === 0} onClick={() => schuif(w, -1)}>
+                <ArrowUp size={20} aria-hidden />
+              </button>
+              <button type="button" className="knop-pijl" aria-label={`${korteNaam(w)} later`} disabled={i === wijnen.length - 1} onClick={() => schuif(w, 1)}>
+                <ArrowDown size={20} aria-hidden />
+              </button>
+            </div>
+          )
+          // Zonder vanzelf precies de rij van altijd; met vanzelf de tijd en de zin eronder (roadmap 30, stap C).
+          if (!vanzelf) return rij
+          return (
+            <div key={w.wijnId} className="plan-wijn">
+              {rij}
+              <PlanVanWijn
+                naam={korteNaam(w)}
+                tijd={tijden.get(w.wijnId)}
+                zin={w.zin ?? ''}
+                buiten={buiten.has(w.wijnId)}
+                onTijd={(opTafelGepland) => dispatch({ type: 'planWijn', lijstId: c.lijstId, wijnId: w.wijnId, opTafelGepland })}
+                onZin={(zin) => dispatch({ type: 'planWijn', lijstId: c.lijstId, wijnId: w.wijnId, zin })}
+              />
+            </div>
+          )
+        })}
         {wijnen.length > 0 && (
           <p className="tekst klein gedempt">Tik op een wijn om prijs of aantal te wijzigen. De letters volgen de volgorde, zoals in WhatsApp.</p>
         )}
@@ -452,6 +554,33 @@ function Wijnen({ concept: c, ga }: { concept: Concept; ga: Ga }) {
   )
 }
 
+/**
+ * De tijd en de zin van één wijn bij een avond die vanzelf loopt. De tijd staat op de dag van de avond; leeg maken
+ * zet hem terug op de tijd uit verdeel. De zin mag leeg blijven.
+ */
+function PlanVanWijn({ naam, tijd: moment, zin, buiten, onTijd, onZin }: {
+  naam: string; tijd?: string; zin: string; buiten: boolean; onTijd: (utc: string | null) => void; onZin: (zin: string | null) => void
+}) {
+  const invoer = moment ? naarInvoer(moment) : ''
+  const kies = (uurMinuut: string) => {
+    if (!uurMinuut || !invoer) return onTijd(null)
+    onTijd(vanInvoer(`${invoer.slice(0, 10)}T${uurMinuut}`))
+  }
+  return (
+    <div className="plan-velden">
+      <label className="veld-zwart plan-tijd">
+        <span>Komt om</span>
+        <input className="invoer" type="time" aria-label={`Tijd van de ${naam.toLowerCase()}`} value={invoer.slice(11, 16)} disabled={!invoer} onChange={(e) => kies(e.target.value)} />
+      </label>
+      <label className="veld-zwart plan-zin">
+        <span>Wat zeg je erbij?</span>
+        <input className="invoer" aria-label={`Wat zeg je bij de ${naam.toLowerCase()}?`} value={zin} maxLength={MAX_TAFELBERICHT} placeholder="Mag leeg blijven" onChange={(e) => onZin(e.target.value || null)} />
+      </label>
+      {buiten && <p className="tekst klein goud">Deze tijd valt buiten de avond.</p>}
+    </div>
+  )
+}
+
 /** Een wijn zonder kaart in de voorraad (uit een eerdere versie): het paneel toont hem toch. */
 function kaartUitWijn(w: Wijn) {
   return { kaartId: w.kaartId ?? w.wijnId, naam: w.naam, korteNaam: w.korteNaam, jaargang: w.jaargang, foto: w.foto, tekst: w.tekst, aangemaakt: '' }
@@ -459,13 +588,13 @@ function kaartUitWijn(w: Wijn) {
 
 // ---- De controle: het paneel voor het aankondigen ----
 
-function Controle({ concept: c, redenen, onStap }: { concept: Concept; redenen: Reden[]; onStap: (s: PlanStap | 'avond') => void }) {
+function Controle({ concept: c, redenen, punten, onStap }: { concept: Concept; redenen: Reden[]; punten: PlanPunt[]; onStap: (s: PlanStap | 'avond') => void }) {
   const { brengen, halen } = c.levering
   return (
     <>
-      {redenen.length > 0 && (
+      {redenen.length + punten.length > 0 && (
         <section aria-label="Nog te doen">
-          <p className="label goud">Nog te doen · {redenen.length}</p>
+          <p className="label goud">Nog te doen · {redenen.length + punten.length}</p>
           <ul className="nog-te-doen">
             {redenen.map((r) => {
               const stap = REDEN[r].stap
@@ -476,6 +605,12 @@ function Controle({ concept: c, redenen, onStap }: { concept: Concept; redenen: 
                 </li>
               )
             })}
+            {punten.map((p) => (
+              <li key={p.tekst}>
+                <span>{p.tekst}</span>
+                <button type="button" className="tekstlink zonder-lijn" onClick={() => onStap(p.stap)}>{STAP_WOORD[p.stap]} →</button>
+              </li>
+            ))}
           </ul>
         </section>
       )}

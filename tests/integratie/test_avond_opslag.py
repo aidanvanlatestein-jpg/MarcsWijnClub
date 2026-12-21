@@ -221,6 +221,100 @@ class TestOpTafel:
         assert beheer(beheer_lijsten, route, {"tekst": "Nog eentje"}, lijstId=lijst_id)[1]["fout"] == "avond_dicht"
 
 
+class TestVanzelf:
+    """Een avond die vanzelf loopt (roadmap onderwerp 30, stap C): de taak tafel en Marcs knop op dezelfde wijn."""
+
+    def plan(self, klok, zin=None):
+        inhoud = {
+            "titel": "Week 51", "openVan": "2026-12-15T18:30:00Z", "openTot": "2026-12-15T21:00:00Z",
+            "levering": LEVERING, "vanzelf": True,
+        }
+        status, gemaakt = beheer(beheer_lijsten, "POST /api/beheer/lijsten", inhoud)
+        assert status == 201 and gemaakt["vanzelf"] is True
+        lijst_id = gemaakt["lijstId"]
+        for naam, moment in (("Verdejo", "2026-12-15T18:30:00Z"), ("Chianti", "2026-12-15T19:30:00Z")):
+            wijn = {"lijstId": lijst_id, "naam": naam, "prijs": 975, "voorraad": 6, "opTafelGepland": moment}
+            if zin:
+                wijn["zin"] = zin
+            assert beheer(beheer_wijnen, "POST /api/beheer/wijnen", wijn)[0] == 201
+        assert zet_status(lijst_id, "aangekondigd")[0] == 200
+        klok["nu"] = tijd.lees("2026-12-15T18:30:00Z")
+        draai_taak("open", lijst_id)
+        return lijst_id
+
+    def tafel(self, lijst_id, letter="A"):
+        return taak.handler({"soort": "tafel", "lijstId": lijst_id, "wijnId": wijn_id(lijst_id, letter)}, None)["gedaan"]
+
+    def test_aankondigen_zet_een_taak_tafel_per_wijn(self, tabellen, scheduler, klok):
+        lijst_id = self.plan(klok)
+        namen = sorted(s["Name"] for s in scheduler.list_schedules(GroupName="wijnclub-test")["Schedules"])
+        tafel = [naam for naam in namen if "-tafel-" in naam]
+        assert len(tafel) == 2 and all(len(naam) <= 64 for naam in namen)
+        b = scheduler.get_schedule(Name=avond.taaknaam_tafel(lijst_id, wijn_id(lijst_id, "B")), GroupName="wijnclub-test")
+        assert b["ScheduleExpression"] == "at(2026-12-15T19:30:00)"
+        assert json.loads(b["Target"]["Input"]) == {"soort": "tafel", "lijstId": lijst_id, "wijnId": wijn_id(lijst_id, "B")}
+
+    def test_de_taak_zet_de_wijn_op_tafel_met_de_zin(self, tabellen, scheduler, klok, lees):
+        lijst_id = self.plan(klok, zin="Hier begint het.")
+        assert self.tafel(lijst_id) is True
+        assert lees("wijnen", wijnId=wijn_id(lijst_id))["opTafelSinds"] == "2026-12-15T18:30:00Z"
+        rijen = opslag.feed_van(lijst_id)
+        assert [(r["soort"], r.get("tekst")) for r in rijen] == [("wijn", None), ("bericht", "Hier begint het.")]
+        # Een lid ziet de wijn en de zin, maar nooit een tijd.
+        aanbod_ = lid()
+        assert [w["naam"] for w in aanbod_["wijnen"]] == ["Verdejo"]
+        assert "opTafelGepland" not in aanbod_["wijnen"][0] and "zin" not in aanbod_["wijnen"][0]
+
+    def test_marc_eerst_dan_de_taak(self, tabellen, scheduler, klok):
+        lijst_id = self.plan(klok)
+        assert beheer(beheer_wijnen, "POST /api/beheer/wijnen/{wijnId}/op-tafel", wijnId=wijn_id(lijst_id))[0] == 200
+        assert self.tafel(lijst_id) is False
+        assert len(opslag.feed_van(lijst_id)) == 1
+
+    def test_de_taak_eerst_dan_marc(self, tabellen, scheduler, klok):
+        lijst_id = self.plan(klok)
+        assert self.tafel(lijst_id) is True
+        status, uit = beheer(beheer_wijnen, "POST /api/beheer/wijnen/{wijnId}/op-tafel", wijnId=wijn_id(lijst_id))
+        assert (status, uit["fout"]) == (409, "al_op_tafel")
+        assert len(opslag.feed_van(lijst_id)) == 1
+
+    def test_tegelijk_wint_er_een(self, db, tabellen, scheduler, klok, lees):
+        lijst_id = self.plan(klok)
+        # De taak leest de avond en de wijn; dan tikt Marc op Op tafel; dan pas schrijft de taak.
+        gelezen_lijst = lees("lijsten", lijstId=lijst_id)
+        gelezen_wijn = lees("wijnen", wijnId=wijn_id(lijst_id))
+        assert beheer(beheer_wijnen, "POST /api/beheer/wijnen/{wijnId}/op-tafel", wijnId=wijn_id(lijst_id))[0] == 200
+        stappen = avond.tafel_stappen(tabellen=tabellen, lijst=gelezen_lijst, wijn=gelezen_wijn, nu=klok["nu"])
+        with pytest.raises(ClientError) as fout:
+            db.transact_write_items(TransactItems=stappen)
+        assert fout.value.response["CancellationReasons"][1]["Code"] == "ConditionalCheckFailed"
+        assert len(opslag.feed_van(lijst_id)) == 1
+
+    def test_een_verschoven_tijd(self, tabellen, scheduler, klok, lees):
+        lijst_id = self.plan(klok)
+        klok["nu"] = tijd.lees("2026-12-15T18:40:00Z")
+        route = "PUT /api/beheer/wijnen/{wijnId}"
+        assert beheer(beheer_wijnen, route, {"opTafelGepland": "2026-12-15T20:00:00Z"}, wijnId=wijn_id(lijst_id, "B"))[0] == 200
+        b = scheduler.get_schedule(Name=avond.taaknaam_tafel(lijst_id, wijn_id(lijst_id, "B")), GroupName="wijnclub-test")
+        assert b["ScheduleExpression"] == "at(2026-12-15T20:00:00)"
+        klok["nu"] = tijd.lees("2026-12-15T19:30:00Z")
+        assert self.tafel(lijst_id, "B") is False
+        klok["nu"] = tijd.lees("2026-12-15T20:00:00Z")
+        assert self.tafel(lijst_id, "B") is True
+
+    def test_ik_doe_het_zelf(self, tabellen, scheduler, klok, lees):
+        lijst_id = self.plan(klok)
+        assert self.tafel(lijst_id) is True
+        status, uit = beheer(beheer_lijsten, "PUT /api/beheer/lijsten/{lijstId}", {"vanzelf": False}, lijstId=lijst_id)
+        assert status == 200 and "vanzelf" not in uit
+        assert "opTafelGepland" not in lees("wijnen", wijnId=wijn_id(lijst_id, "B"))
+        # De wijn die al op tafel stond, houdt zijn tijd; die zegt dan alleen nog wanneer hij kwam.
+        assert lees("wijnen", wijnId=wijn_id(lijst_id))["opTafelGepland"] == "2026-12-15T18:30:00Z"
+        klok["nu"] = tijd.lees("2026-12-15T19:30:00Z")
+        assert self.tafel(lijst_id, "B") is False
+        assert len(opslag.feed_van(lijst_id)) == 1
+
+
 class TestHetAanbod:
     def test_zonder_avond(self, tabellen):
         assert lid() == {"wijnen": []}

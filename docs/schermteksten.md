@@ -433,6 +433,8 @@ Bron: `app/src/schermen/Marc.tsx`. Route: `#/marc`. De drie panelen openen ook v
 | Kop over het portret | In de stem van Marc; niet hier overgenomen. Twee regels waarin hij zich voorstelt (`Marc.tsx:26-27`) | |
 | Tekst | Voorbeeldtekst in de stem van Marc; niet hier overgenomen. Een korte tekst over wie hij is en wat de club is (`Marc.tsx:32-33`) | |
 | Uitleg bij het voorbeeld | Voorbeeldtekst. Marc schrijft deze tekst zelf. | Alleen in het prototype |
+| Tekst | Voorbeeldzin in de stem van Marc; niet hier overgenomen. Eén zin dat wijnen op een avond soms op een vaste tijd op tafel komen | Alleen met de schakelaar `VITE_AVOND_VANZELF` |
+| Uitleg bij het voorbeeld | Voorbeeldzin over een avond die vanzelf loopt. Marc schrijft deze zin zelf. | Alleen met de schakelaar `VITE_AVOND_VANZELF` |
 | aria-label van de links | Over de club | |
 | Link | Voorwaarden | Opent het paneel voorwaarden |
 | Link | Privacy | Opent het paneel privacy |
@@ -525,6 +527,44 @@ Bron: `app/src/schermen/Beheer.tsx` (`BeheerLive`, `BeheerBlok`, `SluitBevestigi
 | Paneel, tekst | Daarna kan niemand meer bestellen; wijnen die nog klaarstaan, komen niet op tafel. Wie net besteld heeft, kan nog betalen tot zijn bon verloopt. Een lopende veiling gaat door tot de hamer. Dit kun je niet terugdraaien. | |
 | Paneel, hoofdknop | Sluit de avond | |
 | Paneel, knop | Toch niet | |
+
+### De avond loopt vanzelf
+
+Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`, en alleen bij een avond die vanzelf loopt en nog niet gesloten is. Bron: `BeheerLive` in `app/src/schermen/Beheer.tsx`.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Blokkop | De avond loopt vanzelf | |
+| Tekst | Elke wijn komt op zijn tijd op tafel, met wat je erbij schreef. Je kunt er altijd een eerder neerzetten. | |
+| Tekstlink | Ik doe het zelf | |
+| Regel van een klaarstaande wijn, eronder | komt om `<tijd>` | De wijn heeft een tijd |
+| Paneel, titel | Zelf verder? | Na een tik op Ik doe het zelf |
+| Paneel, tekst | Daarna komt er niets meer vanzelf op tafel: je zet elke wijn zelf neer. De tijden vervallen. Dit kun je op deze avond niet terugzetten. | |
+| Paneel, hoofdknop | Ik doe het zelf | |
+| Paneel, knop | Toch niet | |
+
+## Beheer: plannen, de avond loopt vanzelf
+
+Roadmap onderwerp 30, stap C (20 december 2026). Alleen met de schakelaar `VITE_AVOND_VANZELF`. Bron: `Wijnen`, `PlanVanWijn` en `planPunten` in `app/src/schermen/Plannen.tsx`; de foutmelding in `FOUTTEKSTEN` in `app/src/bron.ts`. De andere teksten van Plannen staan hier (nog) niet.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Blokkop in de stap Wijnen, boven Op de lijst | Op tafel | |
+| aria-label van de keuze | Wie zet de wijnen op tafel | |
+| Keuze | Ik zet ze zelf op tafel | Standaard |
+| Keuze | Zet ze op tijd op tafel | |
+| Uitleg | Elke wijn komt op zijn tijd vanzelf op tafel; de laatste uiterlijk een halfuur voor het einde. Je kunt er altijd een eerder neerzetten. | Zet ze op tijd op tafel, met begin en einde |
+| Uitleg | Kies eerst bij Gegevens wanneer de avond begint en eindigt; dan krijgt elke wijn een tijd. | Zet ze op tijd op tafel, zonder begin of einde |
+| Label onder de rij van een wijn | Komt om | Zet ze op tijd op tafel |
+| aria-label van de tijd | Tijd van de `<korte naam>` | |
+| Label onder de rij van een wijn | Wat zeg je erbij? | Zet ze op tijd op tafel |
+| aria-label van de zin | Wat zeg je bij de `<korte naam>`? | |
+| Plaatshouder van de zin | Mag leeg blijven | |
+| Melding onder een wijn | Deze tijd valt buiten de avond. | |
+| Nog te doen (paneel Controle) | Een wijn staat op een tijd buiten de avond. | Met de link Wijnen → |
+| Nog te doen (paneel Controle) | Een zin is te lang of heeft een link. | Met de link Wijnen → |
+| Foutmelding, kop | Tijd buiten de avond | De API geeft `tijd_buiten_avond` |
+| Foutmelding, tekst | Kies voor elke wijn een tijd tussen het begin en het einde van de avond. | |
 
 ## Beheer: nieuwe fles
 
@@ -698,6 +738,43 @@ Bron: `app/src/schermen/Plannen.tsx` (`VraagVoorstel`, `Wijnen`), `app/src/scher
 | Huisregels, foutmelding | Een veld klopt nog niet. Kijk de getallen en de titel na. | Een ander veld buiten de grenzen van `huisregels.ts` |
 | Huisregels, bevestiging | Bewaard. | Na Bewaar |
 | Huisregels, hoofdknop | Bewaar | |
+
+## Beheer: vanzelf plannen
+
+Bron: `app/src/schermen/Huisregels.tsx` (`Aankondigen`), `app/src/schermen/Plannen.tsx` (`Vanzelf`, `Overzicht`) en `app/src/vanzelf.ts` (`VANZELF_TEKST`). Toegevoegd op 20 december 2026, roadmap onderwerp 30, stap D, deel 1. Alleen met de schakelaar `VANZELF` (`VITE_VANZELF=aan`, en ook `VITE_VOORSTEL`, `VITE_VOORRAAD_TELT` en `VITE_AVOND_VANZELF`). Design-v4 tekent dit niet; de indeling volgt de onderdelen die er al zijn. Er staat geen zin van Marc ingevuld: het veld is leeg, en het voorbeeld eronder is gemarkeerd als verzonnen.
+
+| Plek | Tekst | Wanneer |
+| --- | --- | --- |
+| Huisregels, blokkop | Aankondigen | Onder De wijnen |
+| Huisregels, keuze | Een voorstel aankondigen: Vraag mij eerst · Doe maar | |
+| Huisregels, toelichting | Je kijkt elk voorstel na en kondigt zelf aan, zoals nu. | Bij Vraag mij eerst |
+| Huisregels, toelichting | Je ziet het voorstel zodra het er is, en een dag later kondigt de app het zelf aan, nooit tussen 21:30 en 9:00; tot dan kun je het tegenhouden op Plannen. | Bij Doe maar |
+| Huisregels, melding | Op `<dag datum>` ging de app terug naar Vraag mij eerst. `<reden>` | Als de app zelf terugging; de redenen staan onderaan deze tabel |
+| Huisregels, veld | Je vaste zin | Leeg tot Marc hem schrijft |
+| Huisregels, toelichting | Zet {wijnen} waar de namen van de wijnen moeten komen. De app schrijft er zelf niets bij. | |
+| Huisregels, voorbeeld | Voorbeeld, verzonnen: “Donderdag op tafel: {wijnen}. Tot dan!” | Zolang er geen zin is |
+| Huisregels, voorbeeld | Zo ziet hij eruit met de wijnen van nu, met daaronder de zin met de namen | Met een zin; de namen van het nieuwste voorstel, anders van de avond van nu |
+| Huisregels, foutmelding | Schrijf eerst je vaste zin. Zonder zin kan Doe maar niet. | Doe maar zonder zin |
+| Huisregels, foutmelding | Met Doe maar komt het voorstel minstens 2 dagen vooraf. | Doe maar met Dagen vooraf 1 |
+| Huisregels, foutmelding | De zin klopt niet: hoogstens 500 tekens, zonder link, en {wijnen} hoogstens één keer. | |
+| Plannen, regel bij een concept | Wordt `<dag datum>` om `<tijd>` aangekondigd | In het overzicht en bovenaan het concept, boven de stappen Gegevens en Wijnen, bij een voorstel dat vanzelf gaat |
+| Concept, toelichting | Zoals het nu staat. Doe je niets, dan kondigt de app hem aan met deze tekst: | Met daaronder de tekst |
+| Concept, knop | Houd tegen | |
+| Concept, melding | Je hield dit voorstel tegen. Pas het aan en kondig zelf aan als je wilt. | Na Houd tegen |
+| Concept, melding | De app kondigde dit voorstel niet aan: | Met de redenen eronder |
+| Pushmelding | Aangekondigd. Je avond van `<dag datum>` is aangekondigd. Zet het bericht in de groep. | De klok kondigde aan |
+| Pushmelding | Niet aangekondigd. `<eerste reden>` | De klok mocht niet aankondigen |
+| Reden `stand_vraag` | Je huisregels staan op Vraag mij eerst. | |
+| Reden `geen_voorstel` | Deze avond begon je zelf; die kondigt de app nooit aan. | |
+| Reden `tegengehouden` | Je hield het voorstel tegen. | |
+| Reden `geen_zin` | Er is geen vaste zin voor de aankondiging. | |
+| Reden `tekort` | Er staan minder wijnen op dan je huisregels vragen. | |
+| Reden `kaart_veranderd` | Een kaart is veranderd sinds het voorstel: opnieuw geteld, zonder prijs, of te weinig flessen. | |
+| Reden `rust` | Het is rust: tussen 21:30 en 9:00 kondigt de app niets aan. | |
+| Reden `telling_klopte_niet` | Je telde een kaart van de vorige avond opnieuw. | Alleen als reden van teruggaan |
+| Reden `geen_voorraad` | Een wijn kon niet op tafel: er waren geen flessen. | Alleen als reden van teruggaan |
+| Reden `tijd_buiten_avond` | Een wijn staat op een tijd buiten de avond. | Aankondigen lukte daarna niet |
+| Redenen van aankondigen | Zoals Wat er nog ontbreekt bij Plannen, in de korte vorm van `VANZELF_TEKST` | |
 
 ## Beheer: afleveren
 

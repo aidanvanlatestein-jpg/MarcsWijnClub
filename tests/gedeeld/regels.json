@@ -1,5 +1,5 @@
 {
-  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts, app/src/voorraad.ts, app/src/voorstel.ts of app/src/huisregels.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
+  "uitleg": "Regels die zowel in functions/wijnclub/domein als in app/src/regels.ts, app/src/voorraad.ts, app/src/voorstel.ts, app/src/huisregels.ts of app/src/vanzelf.ts staan. Beide kanten moeten elk geval halen: tests/functions/test_gedeeld.py en app/src/gedeeld.test.ts. Voeg een geval toe als een regel verandert, nooit maar aan één kant.",
   "leesEuro": [
     {
       "invoer": "11,50",
@@ -2383,6 +2383,2692 @@
         "dagenVooraf": 3
       },
       "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "doe-maar",
+        "aankondiging": "  Donderdag op tafel: {wijnen}. Tot dan! "
+      },
+      "uit": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "doe-maar",
+        "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+      }
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "vraag"
+      },
+      "uit": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "vraag"
+      }
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "vraag",
+        "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+        "terugGezet": {
+          "reden": "tegengehouden",
+          "op": "2026-12-22T10:00:00Z"
+        }
+      },
+      "uit": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "vraag",
+        "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+        "terugGezet": {
+          "reden": "tegengehouden",
+          "op": "2026-12-22T10:00:00Z"
+        }
+      }
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "doe-maar"
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "doe-maar",
+        "aankondiging": ""
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 1,
+        "stand": "doe-maar",
+        "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "stand": "ja"
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "aankondiging": "Zie www.voorbeeld.nl"
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "terugGezet": {
+          "reden": "zomaar",
+          "op": "2026-12-22T10:00:00Z"
+        }
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "terugGezet": {
+          "reden": "tegengehouden",
+          "op": "gisteren"
+        }
+      },
+      "fout": true
+    },
+    {
+      "invoer": {
+        "aan": true,
+        "weekdag": "donderdag",
+        "begintijd": "19:30",
+        "duurMinuten": 150,
+        "titel": "Lijst van de week",
+        "levering": {
+          "brengen": true,
+          "halen": false
+        },
+        "aantalWijnen": 6,
+        "minimumWijnen": 4,
+        "mix": {
+          "bubbels": 1,
+          "wit": 2,
+          "rood": 3
+        },
+        "minFlessen": 6,
+        "prijsgrens": 1500,
+        "dagenVooraf": 3,
+        "terugGezet": {
+          "reden": "tegengehouden"
+        }
+      },
+      "fout": true
     }
-  ]
+  ],
+  "verdeel": [
+    {
+      "uitleg": "zes wijnen in tweeënhalf uur: elke 24 minuten, de laatste een halfuur voor het einde",
+      "openVan": "2026-12-15T18:30:00Z",
+      "openTot": "2026-12-15T21:00:00Z",
+      "aantal": 6,
+      "tijden": [
+        "2026-12-15T18:30:00Z",
+        "2026-12-15T18:54:00Z",
+        "2026-12-15T19:18:00Z",
+        "2026-12-15T19:42:00Z",
+        "2026-12-15T20:06:00Z",
+        "2026-12-15T20:30:00Z"
+      ]
+    },
+    {
+      "uitleg": "één wijn: op het begin",
+      "openVan": "2026-12-15T18:30:00Z",
+      "openTot": "2026-12-15T21:00:00Z",
+      "aantal": 1,
+      "tijden": [
+        "2026-12-15T18:30:00Z"
+      ]
+    },
+    {
+      "uitleg": "hele minuten, naar beneden afgerond",
+      "openVan": "2026-12-15T18:30:00Z",
+      "openTot": "2026-12-15T21:00:00Z",
+      "aantal": 8,
+      "tijden": [
+        "2026-12-15T18:30:00Z",
+        "2026-12-15T18:47:00Z",
+        "2026-12-15T19:04:00Z",
+        "2026-12-15T19:21:00Z",
+        "2026-12-15T19:38:00Z",
+        "2026-12-15T19:55:00Z",
+        "2026-12-15T20:12:00Z",
+        "2026-12-15T20:29:00Z"
+      ]
+    },
+    {
+      "uitleg": "een avond korter dan een halfuur: alles op het begin",
+      "openVan": "2026-12-15T18:30:00Z",
+      "openTot": "2026-12-15T18:50:00Z",
+      "aantal": 3,
+      "tijden": [
+        "2026-12-15T18:30:00Z",
+        "2026-12-15T18:30:00Z",
+        "2026-12-15T18:30:00Z"
+      ]
+    },
+    {
+      "uitleg": "geen wijnen",
+      "openVan": "2026-12-15T18:30:00Z",
+      "openTot": "2026-12-15T21:00:00Z",
+      "aantal": 0,
+      "tijden": []
+    }
+  ],
+  "vanzelf": {
+    "magVanzelf": [
+      {
+        "uitleg": "alles klopt, 10:00 in Nederland: de app mag aankondigen",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": []
+      },
+      {
+        "uitleg": "de stand is vraag",
+        "huisregels": {
+          "aan": true,
+          "stand": "vraag",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "stand_vraag"
+        ]
+      },
+      {
+        "uitleg": "geen stand: dat is vraag",
+        "huisregels": {
+          "aan": true,
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "stand_vraag"
+        ]
+      },
+      {
+        "uitleg": "de schakelaar van Aidan staat uit",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": false,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "stand_vraag"
+        ]
+      },
+      {
+        "uitleg": "de huisregels staan uit",
+        "huisregels": {
+          "aan": false,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "stand_vraag"
+        ]
+      },
+      {
+        "uitleg": "een avond die Marc zelf begon, gaat nooit vanzelf",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ]
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "geen_voorstel"
+        ]
+      },
+      {
+        "uitleg": "Marc hield het voorstel tegen",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          },
+          "tegengehouden": "2026-12-21T12:00:00Z"
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "tegengehouden"
+        ]
+      },
+      {
+        "uitleg": "geen zin",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "geen_zin"
+        ]
+      },
+      {
+        "uitleg": "een lege zin",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "   ",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "geen_zin"
+        ]
+      },
+      {
+        "uitleg": "een zin met een link",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Kijk op https://voorbeeld.nl",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "geen_zin"
+        ]
+      },
+      {
+        "uitleg": "vier van de vijf wijnen: een korter voorstel gaat nooit vanzelf",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "tekort"
+        ]
+      },
+      {
+        "uitleg": "Marc telde een kaart opnieuw na het voorstel",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-21T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "kaart_veranderd"
+        ]
+      },
+      {
+        "uitleg": "een telling van voor het voorstel is goed",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-21T08:59:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": []
+      },
+      {
+        "uitleg": "een kaart heeft geen prijs meer",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "kaart_veranderd"
+        ]
+      },
+      {
+        "uitleg": "een kaart telt niet meer",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "kaart_veranderd"
+        ]
+      },
+      {
+        "uitleg": "een kaart is weg",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "kaart_veranderd"
+        ]
+      },
+      {
+        "uitleg": "een wijn heeft minder flessen dan minFlessen",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 5
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "kaart_veranderd"
+        ]
+      },
+      {
+        "uitleg": "een wijn zonder kaart telt niet mee voor kaart_veranderd",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": []
+      },
+      {
+        "uitleg": "21:59 in Nederland: rust",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T20:59:00Z",
+        "redenen": [
+          "rust"
+        ]
+      },
+      {
+        "uitleg": "21:29 in Nederland: geen rust",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T20:29:00Z",
+        "redenen": []
+      },
+      {
+        "uitleg": "21:30 in Nederland: rust",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T20:30:00Z",
+        "redenen": [
+          "rust"
+        ]
+      },
+      {
+        "uitleg": "8:59 in Nederland: rust",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T07:59:00Z",
+        "redenen": [
+          "rust"
+        ]
+      },
+      {
+        "uitleg": "9:00 in Nederland: geen rust",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-22T08:00:00Z",
+        "redenen": []
+      },
+      {
+        "uitleg": "er is al een avond aangekondigd of open",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": true,
+        "schakelaar": true,
+        "nu": "2026-12-22T09:00:00Z",
+        "redenen": [
+          "andere_avond"
+        ]
+      },
+      {
+        "uitleg": "het begin is voorbij",
+        "huisregels": {
+          "aan": true,
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {
+            "brengen": true
+          },
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-2",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-3",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-4",
+              "voorraad": 6
+            },
+            {
+              "kaartId": "kaart-5",
+              "voorraad": 6
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          }
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": false,
+        "schakelaar": true,
+        "nu": "2026-12-24T19:00:00Z",
+        "redenen": [
+          "begin_voorbij"
+        ]
+      },
+      {
+        "uitleg": "alles tegelijk, in de vaste volgorde",
+        "huisregels": {
+          "aan": true,
+          "stand": "vraag",
+          "aankondiging": "",
+          "aantalWijnen": 5,
+          "minFlessen": 6
+        },
+        "avond": {
+          "titel": "Lijst van de week",
+          "openVan": "2026-12-24T18:30:00Z",
+          "openTot": "2026-12-24T21:00:00Z",
+          "levering": {},
+          "wijnen": [
+            {
+              "kaartId": "kaart-1",
+              "voorraad": 1
+            }
+          ],
+          "voorstel": {
+            "gemaaktOp": "2026-12-21T09:00:00Z"
+          },
+          "tegengehouden": "2026-12-21T12:00:00Z"
+        },
+        "kaarten": [
+          {
+            "kaartId": "kaart-1",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-2",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-3",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-4",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          },
+          {
+            "kaartId": "kaart-5",
+            "flessen": 0,
+            "prijs": 1200,
+            "geteldOp": "2026-12-01T10:00:00Z"
+          }
+        ],
+        "andereOpen": true,
+        "schakelaar": true,
+        "nu": "2026-12-22T22:00:00Z",
+        "redenen": [
+          "stand_vraag",
+          "tegengehouden",
+          "geen_zin",
+          "tekort",
+          "kaart_veranderd",
+          "rust",
+          "andere_avond",
+          "geen_levering"
+        ]
+      }
+    ],
+    "momenten": [
+      {
+        "uitleg": "10:00 in Nederland: meteen de melding, een dag later aankondigen",
+        "gemaaktOp": "2026-12-21T09:00:00Z",
+        "meldingOp": "2026-12-21T09:00:00Z",
+        "kondigAanOp": "2026-12-22T09:00:00Z"
+      },
+      {
+        "uitleg": "22:00 in Nederland: de melding om 9:00, een dag later aankondigen",
+        "gemaaktOp": "2026-12-21T21:00:00Z",
+        "meldingOp": "2026-12-22T08:00:00Z",
+        "kondigAanOp": "2026-12-23T08:00:00Z"
+      },
+      {
+        "uitleg": "21:30 in Nederland is al rust",
+        "gemaaktOp": "2026-12-21T20:30:00Z",
+        "meldingOp": "2026-12-22T08:00:00Z",
+        "kondigAanOp": "2026-12-23T08:00:00Z"
+      },
+      {
+        "uitleg": "7:00 in Nederland: de melding om 9:00 dezelfde dag",
+        "gemaaktOp": "2026-12-21T06:00:00Z",
+        "meldingOp": "2026-12-21T08:00:00Z",
+        "kondigAanOp": "2026-12-22T08:00:00Z"
+      },
+      {
+        "uitleg": "zomertijd naar wintertijd: 9:00 is na de wissel 8:00 UTC",
+        "gemaaktOp": "2026-10-24T20:00:00Z",
+        "meldingOp": "2026-10-25T08:00:00Z",
+        "kondigAanOp": "2026-10-26T08:00:00Z"
+      },
+      {
+        "uitleg": "wintertijd naar zomertijd: 24 uur later is 12:00 in Nederland",
+        "gemaaktOp": "2026-03-28T10:00:00Z",
+        "meldingOp": "2026-03-28T10:00:00Z",
+        "kondigAanOp": "2026-03-29T10:00:00Z"
+      }
+    ],
+    "aankondiging": [
+      {
+        "zin": "Donderdag op tafel: {wijnen}. Tot dan!",
+        "namen": [
+          "Albariño",
+          "Primitivo",
+          "Montepulciano"
+        ],
+        "uit": "Donderdag op tafel: Albariño, Primitivo en Montepulciano. Tot dan!"
+      },
+      {
+        "zin": "Donderdag op tafel: {wijnen}. Tot dan!",
+        "namen": [
+          "Albariño",
+          "Primitivo"
+        ],
+        "uit": "Donderdag op tafel: Albariño en Primitivo. Tot dan!"
+      },
+      {
+        "zin": "Donderdag op tafel: {wijnen}. Tot dan!",
+        "namen": [
+          "Albariño"
+        ],
+        "uit": "Donderdag op tafel: Albariño. Tot dan!"
+      },
+      {
+        "zin": "Donderdag weer een avond.",
+        "namen": [
+          "Albariño",
+          "Primitivo"
+        ],
+        "uit": "Donderdag weer een avond."
+      },
+      {
+        "zin": "  {wijnen}\nTot donderdag.  ",
+        "namen": [
+          "Albariño",
+          "Primitivo"
+        ],
+        "uit": "Albariño en Primitivo\nTot donderdag."
+      }
+    ],
+    "controleerZin": [
+      {
+        "invoer": "  Donderdag op tafel: {wijnen}. Tot dan!  ",
+        "uit": "Donderdag op tafel: {wijnen}. Tot dan!"
+      },
+      {
+        "invoer": "Twee regels:\n{wijnen}",
+        "uit": "Twee regels:\n{wijnen}"
+      },
+      {
+        "invoer": "Zonder namen.",
+        "uit": "Zonder namen."
+      },
+      {
+        "invoer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "uit": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "invoer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "fout": true
+      },
+      {
+        "invoer": "",
+        "fout": true
+      },
+      {
+        "invoer": "   ",
+        "fout": true
+      },
+      {
+        "invoer": "Kijk op www.voorbeeld.nl",
+        "fout": true
+      },
+      {
+        "invoer": "Kijk op HTTP://voorbeeld.nl",
+        "fout": true
+      },
+      {
+        "invoer": "{wijnen} en nog eens {wijnen}",
+        "fout": true
+      },
+      {
+        "invoer": 12,
+        "fout": true
+      },
+      {
+        "invoer": null,
+        "fout": true
+      }
+    ],
+    "terugNaarVraag": [
+      {
+        "huisregels": {
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        },
+        "reden": "tegengehouden",
+        "nu": "2026-12-22T10:00:00Z",
+        "uit": {
+          "stand": "vraag",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "terugGezet": {
+            "reden": "tegengehouden",
+            "op": "2026-12-22T10:00:00Z"
+          }
+        }
+      },
+      {
+        "huisregels": {
+          "stand": "doe-maar",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        },
+        "reden": "telling_klopte_niet",
+        "nu": "2026-12-28T10:00:00Z",
+        "uit": {
+          "stand": "vraag",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!",
+          "terugGezet": {
+            "reden": "telling_klopte_niet",
+            "op": "2026-12-28T10:00:00Z"
+          }
+        }
+      },
+      {
+        "huisregels": {
+          "stand": "vraag",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        },
+        "reden": "kaart_veranderd",
+        "nu": "2026-12-22T10:00:00Z",
+        "uit": {
+          "stand": "vraag",
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        }
+      },
+      {
+        "huisregels": {
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        },
+        "reden": "tekort",
+        "nu": "2026-12-22T10:00:00Z",
+        "uit": {
+          "aankondiging": "Donderdag op tafel: {wijnen}. Tot dan!"
+        }
+      },
+      {
+        "huisregels": {
+          "stand": "doe-maar"
+        },
+        "reden": "zomaar",
+        "nu": "2026-12-22T10:00:00Z",
+        "fout": true
+      }
+    ]
+  }
 }

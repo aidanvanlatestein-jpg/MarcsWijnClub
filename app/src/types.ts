@@ -109,6 +109,13 @@ export interface Wijn {
   opTafelSinds?: string
   /** Wanneer de laatste fles weg was. */
   opSinds?: string
+  /**
+   * Alleen voor Marc, bij een avond die vanzelf loopt: wanneer de wijn vanzelf op tafel komt. Leden zien het nooit.
+   * In een concept is het leeg zolang Marc de tijd uit verdeel (regels.ts) niet aanpaste.
+   */
+  opTafelGepland?: string
+  /** Alleen voor Marc: wat hij erbij zegt als de wijn op tafel komt. Komt dan als bericht in de feed. */
+  zin?: string
 }
 
 export interface Lijst {

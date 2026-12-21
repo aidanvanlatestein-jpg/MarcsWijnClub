@@ -665,3 +665,204 @@ describe('het voorstel (onderwerp 30, stap B)', () => {
     expect(s.lijst).not.toHaveProperty('gewisseld')
   })
 })
+
+describe('de avond loopt vanzelf (roadmap 30, stap C)', () => {
+  const NU = '2026-11-22T18:00:00Z'
+  const VAN = '2026-11-29T18:30:00Z'
+  const TOT = '2026-11-29T21:00:00Z'
+  const brengen = { brengen: { van: '2026-12-01T17:00:00Z', tot: '2026-12-01T19:00:00Z' } }
+
+  /** Een concept met drie wijnen dat vanzelf loopt, en de lopende avond gesloten. */
+  function vanzelf(): ServerStaat {
+    let s = server.nieuwConcept(beginServer(), { lijstId: 'lijst-49', nu: NU })
+    s = server.wijzigConcept(s, 'lijst-49', { titel: 'Vanzelf', openVan: VAN, openTot: TOT, levering: brengen, vanzelf: true })
+    for (const [i, kaartId] of ['kaart-montepulciano', 'kaart-wijn-g', 'kaart-wijn-h'].entries()) {
+      s = server.zetKlaar(s, { lijstId: 'lijst-49', kaartId, wijnId: `wijn-${i + 1}`, prijs: 1000, aantal: 6 })
+    }
+    return server.sluitLijst(server.beginAvond(s, BEGIN).staat, op(60)).staat
+  }
+  const plan = (s: ServerStaat) => server.zoekConcept(s, 'lijst-49')!
+
+  it('elke wijn krijgt een tijd uit verdeel; wat Marc kiest, blijft', () => {
+    let s = vanzelf()
+    expect([...server.geplandeTijden(plan(s)).values()]).toEqual([VAN, '2026-11-29T19:30:00Z', '2026-11-29T20:30:00Z'])
+    s = server.planWijn(s, 'lijst-49', 'wijn-2', { opTafelGepland: '2026-11-29T19:00:00Z', zin: 'Proef maar.' })
+    expect(server.geplandeTijden(plan(s)).get('wijn-2')).toBe('2026-11-29T19:00:00Z')
+    s = server.planWijn(s, 'lijst-49', 'wijn-2', { opTafelGepland: null })
+    expect(server.geplandeTijden(plan(s)).get('wijn-2')).toBe('2026-11-29T19:30:00Z')
+  })
+
+  it('zonder vanzelf heeft een wijn geen tijd, en "Ik zet ze zelf" wist de gekozen tijden', () => {
+    let s = server.planWijn(vanzelf(), 'lijst-49', 'wijn-2', { opTafelGepland: '2026-11-29T19:00:00Z' })
+    s = server.wijzigConcept(s, 'lijst-49', { vanzelf: false })
+    expect(plan(s).vanzelf).toBeUndefined()
+    expect(server.geplandeTijden(plan(s)).size).toBe(0)
+    expect(plan(s).wijnen.every((w) => !w.opTafelGepland)).toBe(true)
+  })
+
+  it('een tijd buiten de avond houdt aankondigen tegen', () => {
+    const s = server.planWijn(vanzelf(), 'lijst-49', 'wijn-3', { opTafelGepland: '2026-11-29T21:30:00Z' })
+    expect(server.tijdenBuitenAvond(plan(s))).toEqual(['wijn-3'])
+    expect(server.kondigAan(s, 'lijst-49', NU)).toBe(s)
+  })
+
+  it('de klok opent de avond op het begin en zet elke wijn op zijn tijd op tafel, met de zin', () => {
+    let s = server.planWijn(vanzelf(), 'lijst-49', 'wijn-1', { zin: '  Hier begint het.  ' })
+    s = server.kondigAan(s, 'lijst-49', NU)
+    expect(s.lijst.vanzelf).toBe(true)
+    expect(server.teDoen(s, '2026-11-29T18:29:00Z')).toBe(false)
+    expect(server.teDoen(s, VAN)).toBe(true)
+    s = server.tik(s, '2026-11-29T18:30:05Z').staat
+    expect(s.lijst.fase).toBe('live')
+    expect(zoekWijn(s, 'wijn-1')?.opTafelSinds).toBe(VAN)
+    expect(zoekWijn(s, 'wijn-2')?.opTafelSinds).toBeUndefined()
+    expect(s.feed.map((f) => (f.soort === 'wijn' ? f.wijnId : f.tekst))).toEqual(['wijn-1', 'Hier begint het.'])
+    s = server.tik(s, '2026-11-29T19:30:00Z').staat
+    expect(zoekWijn(s, 'wijn-2')?.opTafelSinds).toBe('2026-11-29T19:30:00Z')
+  })
+
+  it('een wijn die Marc eerder neerzette, komt op zijn tijd niet nog eens', () => {
+    let s = server.kondigAan(vanzelf(), 'lijst-49', NU)
+    s = server.tik(s, VAN).staat
+    s = server.zetOpTafel(s, 'wijn-2', '2026-11-29T18:45:00Z')
+    s = server.tik(s, '2026-11-29T19:30:00Z').staat
+    expect(s.feed.filter((f) => f.soort === 'wijn' && f.wijnId === 'wijn-2')).toHaveLength(1)
+    expect(zoekWijn(s, 'wijn-2')?.opTafelSinds).toBe('2026-11-29T18:45:00Z')
+  })
+
+  it('na "Ik doe het zelf" gebeurt er niets meer vanzelf', () => {
+    let s = server.kondigAan(vanzelf(), 'lijst-49', NU)
+    s = server.tik(s, VAN).staat
+    s = server.doeHetZelf(s)
+    expect(s.lijst.vanzelf).toBeUndefined()
+    expect(zoekWijn(s, 'wijn-1')?.opTafelGepland).toBe(VAN)
+    expect(zoekWijn(s, 'wijn-2')?.opTafelGepland).toBeUndefined()
+    // Voor het einde: op openTot sluit de klok de avond, zoals altijd. (teDoen kan hier waar zijn door de veiling.)
+    const laat = '2026-11-29T20:45:00Z'
+    expect(server.tik(s, laat).staat.lijst.wijnen.filter((w) => w.opTafelSinds)).toHaveLength(1)
+  })
+
+  it('een wijn zonder flessen komt niet vanzelf op tafel', () => {
+    let s = server.kondigAan(vanzelf(), 'lijst-49', NU)
+    s = { ...s, lijst: { ...s.lijst, wijnen: s.lijst.wijnen.map((w) => (w.wijnId === 'wijn-1' ? { ...w, voorraad: 0 } : w)) } }
+    s = server.tik(s, VAN).staat
+    expect(zoekWijn(s, 'wijn-1')?.opTafelSinds).toBeUndefined()
+  })
+
+  it('een avond zonder vanzelf opent niet vanzelf en zet niets neer', () => {
+    let s = server.wijzigConcept(vanzelf(), 'lijst-49', { vanzelf: false })
+    s = server.kondigAan(s, 'lijst-49', NU)
+    expect(s.lijst.vanzelf).toBeUndefined()
+    expect(server.teDoen(s, '2026-11-29T20:45:00Z')).toBe(false)
+    expect(server.tik(s, '2026-11-29T20:45:00Z').staat.lijst.fase).toBe('aangekondigd')
+  })
+})
+
+describe('vanzelf plannen (roadmap 30, stap D)', () => {
+  const AANGEMAAKT = '2026-11-19T18:00:00Z'
+  // Zondag 22 november, 19:00 in Nederland. Het voorstel is voor donderdag 26 november.
+  const NU = '2026-11-22T18:00:00Z'
+  const MORGEN = '2026-11-23T18:00:00Z'
+  const ZIN = 'Voorbeeldzin: donderdag {wijnen}.'
+  /** De telling en de huisregels aan, op Doe maar met een zin, en de avond van nu gesloten. */
+  function doeMaar(stand: 'doe-maar' | 'vraag' = 'doe-maar'): ServerStaat {
+    let s: ServerStaat = { ...beginServer(), voorraad: server.voorbeeldVoorraad(AANGEMAAKT, true) }
+    s = server.zetHuisregels(s, { ...server.huisregelsVan(s), aan: true, stand, aankondiging: ZIN })
+    return server.sluitLijst(s, NU).staat
+  }
+  const voorstel = (s: ServerStaat, vanzelf = true) => server.stelVoor(s, { lijstId: 'lijst-v', nu: NU, vanzelf }).staat
+  const concept = (s: ServerStaat) => server.zoekConcept(s, 'lijst-v')!
+
+  it('zonder de schakelaar plant het voorstel geen aankondiging, en doet de klok niets', () => {
+    const s = server.stelVoor(doeMaar(), { lijstId: 'lijst-v', nu: NU }).staat
+    expect(concept(s).kondigAanOp).toBeUndefined()
+    expect(server.teDoen(s, '2026-11-30T12:00:00Z')).toBe(false)
+    expect(server.tik(s, MORGEN).staat.lijst.lijstId).not.toBe('lijst-v')
+  })
+
+  it('met Vraag mij eerst plant het voorstel niets', () => {
+    expect(concept(voorstel(doeMaar('vraag'))).kondigAanOp).toBeUndefined()
+  })
+
+  it('met Doe maar: de melding nu, een dag later kondigt de klok aan met de zin en de namen', () => {
+    const s = voorstel(doeMaar())
+    expect(concept(s)).toMatchObject({ meldingOp: NU, kondigAanOp: MORGEN })
+    expect(server.redenenVoorVanzelf(s, concept(s), MORGEN, true)).toEqual([])
+    // Een minuut te vroeg: niets.
+    expect(server.kondigVanzelf(s, '2026-11-23T17:59:00Z', true)[0]).toBe(s)
+    const [na, melding] = server.kondigVanzelf(s, MORGEN, true)
+    expect(na.lijst).toMatchObject({ lijstId: 'lijst-v', fase: 'aangekondigd', aangekondigdDoor: 'taak', meldingOp: NU, aankondigingOp: MORGEN })
+    expect(na.lijst.inleiding).toMatch(/^Voorbeeldzin: donderdag Albariño, .+ en .+\.$/)
+    expect(na.lijst.inleiding).not.toContain('{wijnen}')
+    expect(server.zoekConcept(na, 'lijst-v')).toBeUndefined()
+    expect(melding?.kop).toBe('Aangekondigd')
+    // Nog een keer doet niets: het concept is er niet meer.
+    expect(server.kondigVanzelf(na, MORGEN, true)[0]).toBe(na)
+  })
+
+  it('een inleiding die Marc zelf schreef, blijft', () => {
+    let s = voorstel(doeMaar())
+    s = server.wijzigConcept(s, 'lijst-v', { inleiding: 'Eigen woorden.' })
+    expect(server.kondigVanzelf(s, MORGEN, true)[0].lijst.inleiding).toBe('Eigen woorden.')
+  })
+
+  it('Houd tegen: het concept blijft, de klok doet niets, de stand gaat terug naar Vraag mij eerst', () => {
+    let s = server.houdTegen(voorstel(doeMaar()), 'lijst-v', '2026-11-23T09:00:00Z')
+    expect(concept(s).tegengehouden).toBe('2026-11-23T09:00:00Z')
+    expect(concept(s).kondigAanOp).toBeUndefined()
+    expect(server.huisregelsVan(s)).toMatchObject({ stand: 'vraag', terugGezet: { reden: 'tegengehouden', op: '2026-11-23T09:00:00Z' } })
+    expect(server.kondigVanzelf(s, MORGEN, true)[0]).toBe(s)
+    // Nog een keer tegenhouden doet niets; zelf aankondigen kan.
+    expect(server.houdTegen(s, 'lijst-v', MORGEN)).toBe(s)
+    s = server.kondigAan(s, 'lijst-v', MORGEN)
+    expect(s.lijst).toMatchObject({ lijstId: 'lijst-v', aangekondigdDoor: 'marc' })
+  })
+
+  it('een kaart die na het voorstel opnieuw geteld is: niet aankondigen, de reden, en terug naar Vraag mij eerst', () => {
+    let s = voorstel(doeMaar())
+    s = server.wijzigKaart(s, 'kaart-montepulciano', { flessen: 3 }, '2026-11-23T10:00:00Z')
+    const [na, melding] = server.kondigVanzelf(s, MORGEN, true)
+    expect(na.lijst.lijstId).not.toBe('lijst-v')
+    expect(concept(na)).toMatchObject({ nietVanzelf: { op: MORGEN, redenen: ['kaart_veranderd'] } })
+    expect(concept(na).kondigAanOp).toBeUndefined()
+    expect(server.huisregelsVan(na)).toMatchObject({ stand: 'vraag', terugGezet: { reden: 'kaart_veranderd' } })
+    expect(melding?.kop).toBe('Niet aangekondigd')
+  })
+
+  it('een andere avond die open is: niet aankondigen, maar de stand blijft', () => {
+    let s: ServerStaat = { ...beginServer(), voorraad: server.voorbeeldVoorraad(AANGEMAAKT, true) }
+    s = server.zetHuisregels(s, { ...server.huisregelsVan(s), aan: true, stand: 'doe-maar', aankondiging: ZIN })
+    s = voorstel(s)
+    // De avond van nu is nog aangekondigd: zet hem een dag later, zodat hij nog niet gesloten is.
+    s = { ...s, lijst: { ...s.lijst, status: 'open', fase: 'aangekondigd' } }
+    const [na] = server.kondigVanzelf(s, MORGEN, true)
+    expect(concept(na).nietVanzelf?.redenen).toEqual(['andere_avond'])
+    expect(server.huisregelsVan(na).stand).toBe('doe-maar')
+  })
+
+  it('in de rust schuift de klok de aankondiging op naar 9:00', () => {
+    const s = voorstel(doeMaar())
+    // Maandag 23 november, 22:00 in Nederland: de browser was dicht toen het moment kwam.
+    const [na] = server.kondigVanzelf(s, '2026-11-23T21:00:00Z', true)
+    expect(concept(na).kondigAanOp).toBe('2026-11-24T08:00:00Z')
+    expect(na.lijst.lijstId).not.toBe('lijst-v')
+  })
+
+  it('een korter voorstel gaat nooit vanzelf', () => {
+    let s = doeMaar()
+    s = server.zetHuisregels(s, { ...server.huisregelsVan(s), aantalWijnen: 9, minimumWijnen: 4, mix: { wit: 1, 'rosé': 1, rood: 7 } })
+    const c = concept(voorstel(s))
+    expect(c.voorstel?.tekort).toBeDefined()
+    expect(c.kondigAanOp).toBeUndefined()
+  })
+
+  it('opnieuw tellen na een avond, op een kaart van die avond: terug naar Vraag mij eerst', () => {
+    const s = server.kondigVanzelf(voorstel(doeMaar()), MORGEN, true)[0]
+    const dicht = server.sluitLijst(s, '2026-11-26T21:00:00Z').staat
+    expect(server.huisregelsVan(dicht).stand).toBe('doe-maar')
+    const na = server.wijzigKaart(dicht, 'kaart-montepulciano', { flessen: 20 }, '2026-11-27T10:00:00Z')
+    expect(server.huisregelsVan(na)).toMatchObject({ stand: 'vraag', terugGezet: { reden: 'telling_klopte_niet', op: '2026-11-27T10:00:00Z' } })
+    // Een kaart die niet op de avond stond, verandert de stand niet.
+    expect(server.huisregelsVan(server.wijzigKaart(dicht, 'kaart-wijn-f', { flessen: 20 }, '2026-11-27T10:00:00Z')).stand).toBe('doe-maar')
+  })
+})

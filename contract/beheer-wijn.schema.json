@@ -31,6 +31,8 @@
     "voorraad": { "type": "integer", "minimum": 0 },
     "partij": { "type": "integer", "minimum": 0 },
     "opTafelSinds": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "opTafelGepland": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "zin": { "type": "string" },
     "opSinds": { "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
     "biedingStatus": { "enum": ["klaar", "open", "gesloten"] },
     "startbod": { "$ref": "gedeeld.schema.json#/$defs/bedrag" },

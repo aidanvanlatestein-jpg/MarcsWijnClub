@@ -4,12 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import avond, bestelling, bieding, geld, huisregels, leden, over, tijd, voorraad, voorstel
+from wijnclub.domein import avond, bestelling, bieding, geld, huisregels, leden, over, tijd, vanzelf, voorraad, voorstel
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
 REGELS = {
     "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
-    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "stelVoor", "controleerHuisregels",
+    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "stelVoor", "controleerHuisregels", "verdeel",
+    "vanzelf",
 }
 
 
@@ -47,6 +48,11 @@ def test_betaal_voor(geval):
 def test_waarom_niet_aankondigen(geval):
     uit = avond.waarom_niet_aankondigen(geval["avond"], andere_open=geval["andereOpen"], nu=tijd.lees(geval["nu"]))
     assert uit == geval["redenen"]
+
+
+@pytest.mark.parametrize("geval", GEVALLEN["verdeel"], ids=lambda g: g["uitleg"])
+def test_verdeel(geval):
+    assert avond.verdeel(geval["openVan"], geval["openTot"], geval["aantal"]) == geval["tijden"]
 
 
 def test_voorwaardenversie():
@@ -152,3 +158,54 @@ def test_controleer_huisregels(geval):
             huisregels.controleer_huisregels(geval["invoer"])
     else:
         assert huisregels.controleer_huisregels(geval["invoer"]) == geval["uit"]
+
+
+# ---- Vanzelf plannen (onderwerp 30, stap D) ----
+
+VANZELF = GEVALLEN["vanzelf"]
+
+
+def test_elke_vanzelfregel_heeft_een_test():
+    assert set(VANZELF) == {"magVanzelf", "momenten", "aankondiging", "controleerZin", "terugNaarVraag"}
+
+
+@pytest.mark.parametrize("geval", VANZELF["magVanzelf"], ids=lambda g: g["uitleg"])
+def test_mag_vanzelf(geval):
+    uit = vanzelf.mag_vanzelf(
+        geval["huisregels"],
+        geval["avond"],
+        geval["kaarten"],
+        andere_open=geval["andereOpen"],
+        schakelaar=geval["schakelaar"],
+        nu=tijd.lees(geval["nu"]),
+    )
+    assert uit == geval["redenen"]
+
+
+@pytest.mark.parametrize("geval", VANZELF["momenten"], ids=lambda g: g["uitleg"])
+def test_momenten(geval):
+    assert vanzelf.momenten(geval["gemaaktOp"]) == {"meldingOp": geval["meldingOp"], "kondigAanOp": geval["kondigAanOp"]}
+
+
+@pytest.mark.parametrize("geval", VANZELF["aankondiging"], ids=lambda g: g["uit"][:30])
+def test_aankondiging(geval):
+    assert vanzelf.aankondiging(geval["zin"], geval["namen"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VANZELF["controleerZin"], ids=lambda g: repr(g["invoer"])[:30])
+def test_controleer_zin(geval):
+    if geval.get("fout"):
+        with pytest.raises(ValueError):
+            vanzelf.controleer_zin(geval["invoer"])
+    else:
+        assert vanzelf.controleer_zin(geval["invoer"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VANZELF["terugNaarVraag"], ids=lambda g: g["reden"])
+def test_terug_naar_vraag(geval):
+    nu = tijd.lees(geval["nu"])
+    if geval.get("fout"):
+        with pytest.raises(ValueError):
+            vanzelf.terug_naar_vraag(geval["huisregels"], geval["reden"], nu)
+    else:
+        assert vanzelf.terug_naar_vraag(geval["huisregels"], geval["reden"], nu) == geval["uit"]

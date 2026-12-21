@@ -36,3 +36,20 @@ export const VOORRAAD_TELT = import.meta.env.VITE_VOORRAAD_TELT === 'aan'
  * VITE_VOORSTEL=aan en VITE_VOORRAAD_TELT=aan. Leden merken er niets van.
  */
 export const VOORSTEL = VOORRAAD_TELT && import.meta.env.VITE_VOORSTEL === 'aan'
+
+/**
+ * De avond loopt vanzelf (onderwerp 30 op de roadmap, stap C): bij Plannen krijgt elke wijn een tijd en wat Marc
+ * erbij zegt, en op de avond komt hij op die tijd vanzelf op tafel. Staat uit tot Marc besluit over "Zonder Marc op
+ * de avond" (pilotplan); alleen aan in een build met VITE_AVOND_VANZELF=aan. Zonder de schakelaar gedraagt een avond
+ * zich zoals altijd: Marc zet elke wijn zelf op tafel.
+ */
+export const AVOND_VANZELF = import.meta.env.VITE_AVOND_VANZELF === 'aan'
+
+/**
+ * Vanzelf plannen (onderwerp 30 op de roadmap, stap D): in de huisregels kiest Marc "Vraag mij eerst" of "Doe maar";
+ * met "Doe maar" kondigt de klok een voorstel een dag na de melding zelf aan, tenzij Marc het tegenhoudt. Bouwt op het
+ * voorstel (B) en de avond die vanzelf loopt (C), dus het staat alleen aan als VOORSTEL en AVOND_VANZELF ook aan staan.
+ * Staat uit tot Marc ja zegt tegen een avond die hij niet zag; alleen aan in een build met VITE_VANZELF=aan. Leden merken
+ * er niets van: zij zien een aangekondigde avond zoals altijd.
+ */
+export const VANZELF = VOORSTEL && AVOND_VANZELF && import.meta.env.VITE_VANZELF === 'aan'

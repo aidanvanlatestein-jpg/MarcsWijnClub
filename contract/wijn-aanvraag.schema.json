@@ -23,7 +23,9 @@
     "drinken": { "type": "string", "minLength": 1, "maxLength": 200 },
     "prijs": { "type": "integer", "minimum": 1, "maximum": 100000 },
     "voorraad": { "type": "integer", "minimum": 1, "maximum": 999 },
-    "letter": { "type": "string", "pattern": "^[A-Z]{1,2}$" }
+    "letter": { "type": "string", "pattern": "^[A-Z]{1,2}$" },
+    "opTafelGepland": { "description": "Wanneer de wijn vanzelf op tafel komt bij een avond met vanzelf; niet voor openVan en niet na openTot.", "$ref": "gedeeld.schema.json#/$defs/tijdstip" },
+    "zin": { "description": "Wat Marc erbij zegt als de wijn op tafel komt: één regel van hoogstens 280 tekens, zonder link.", "type": "string", "minLength": 1, "maxLength": 280, "pattern": "^[^\\r\\n]+$" }
   },
   "required": ["lijstId", "naam", "prijs", "voorraad"],
   "additionalProperties": false,
@@ -50,7 +52,9 @@
         "prijs": { "$ref": "#/properties/prijs" },
         "voorraad": { "$ref": "#/properties/voorraad" },
         "letter": { "$ref": "#/properties/letter" },
-        "volgorde": { "type": "integer", "minimum": 1, "maximum": 999 }
+        "volgorde": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "opTafelGepland": { "description": "null haalt de tijd weg.", "oneOf": [{ "$ref": "#/properties/opTafelGepland" }, { "type": "null" }] },
+        "zin": { "description": "null haalt de zin weg.", "oneOf": [{ "$ref": "#/properties/zin" }, { "type": "null" }] }
       },
       "additionalProperties": false
     }
