@@ -55,7 +55,7 @@ def test_zonder_schakelaar_is_er_niets_van_te_zien(telefoon):
     if schakelaar_aan(telefoon):
         return
     concept_met_twee_wijnen(telefoon, "Zoals altijd")
-    telefoon.get_by_role("tab", name="Volgorde").click()
+    expect(telefoon.get_by_role("button", name=re.compile("Wijzig .*verdejo", re.I))).to_be_visible()
     expect(telefoon.get_by_role("button", name=re.compile("op tijd op tafel", re.I))).to_have_count(0)
     expect(telefoon.get_by_label(re.compile("Tijd van de", re.I))).to_have_count(0)
     expect(telefoon.get_by_text(re.compile("Wat zeg je erbij", re.I))).to_have_count(0)
@@ -76,8 +76,7 @@ def test_marc_plant_de_tijden_en_kan_zelf_verder(gewone_telefoon):
     inloggen(pagina)
     concept_met_twee_wijnen(pagina, "Vanzelf")
 
-    # Volgorde: "Zet ze op tijd op tafel" geeft elke wijn een tijd en een vak voor de zin.
-    pagina.get_by_role("tab", name="Volgorde").click()
+    # Wijnen: "Zet ze op tijd op tafel" geeft elke wijn een tijd en een vak voor de zin, onder zijn rij.
     pagina.get_by_role("button", name="Zet ze op tijd op tafel").click()
     expect(pagina.get_by_role("button", name="Zet ze op tijd op tafel")).to_have_attribute("aria-pressed", "true")
     verdejo = pagina.get_by_label(re.compile("Tijd van de .*verdejo", re.I))
@@ -89,13 +88,17 @@ def test_marc_plant_de_tijden_en_kan_zelf_verder(gewone_telefoon):
     pagina.get_by_label(re.compile("Wat zeg je bij de .*verdejo", re.I)).fill(ZIN)
     assert geen_overtredingen(scherm_klopt(pagina)) == {}
 
-    # Een tijd buiten de avond houdt aankondigen tegen.
+    # Een tijd buiten de avond houdt aankondigen tegen: hij staat in de controle, met een link naar Wijnen.
     montepulciano.fill("06:00")
     expect(pagina.get_by_text("Deze tijd valt buiten de avond.")).to_be_visible()
-    pagina.get_by_role("tab", name="Controle").click()
-    expect(pagina.get_by_text("Een wijn staat op een tijd buiten de avond.")).to_be_visible()
-    pagina.get_by_role("tab", name="Volgorde").click()
+    pagina.get_by_role("button", name="Bekijk de controle").click()
+    controle = pagina.get_by_role("dialog")
+    expect(controle.get_by_text("Een wijn staat op een tijd buiten de avond.")).to_be_visible()
+    expect(controle.get_by_role("button", name="Kondig aan")).to_be_disabled()
+    controle.get_by_role("button", name="Wijnen →").click()
+    expect(pagina.get_by_role("dialog")).to_have_count(0)
     pagina.get_by_label(re.compile("Tijd van de .*montepulciano", re.I)).fill("19:45")
+    expect(pagina.get_by_text("Deze tijd valt buiten de avond.")).to_have_count(0)
 
     # De avond van nu beginnen en sluiten; dan aankondigen.
     pagina.goto(pagina.adres + "/#/beheer")
@@ -105,8 +108,8 @@ def test_marc_plant_de_tijden_en_kan_zelf_verder(gewone_telefoon):
     expect(pagina.get_by_text("DE AVOND IS GESLOTEN", exact=True)).to_be_visible()
     pagina.goto(pagina.adres + "/#/beheer/plannen")
     pagina.get_by_role("button", name=re.compile("Vanzelf", re.I)).click()
-    pagina.get_by_role("tab", name="Controle").click()
-    pagina.get_by_role("button", name=re.compile("Kondig aan", re.I)).click()
+    pagina.get_by_role("button", name="Kondig aan").click()
+    pagina.get_by_role("dialog").get_by_role("button", name="Kondig aan").click()
     expect(pagina).to_have_url(re.compile(r"#/beheer$"))
     pagina.locator(".push").filter(has_text=re.compile("aangekondigd", re.I)).click()
 
