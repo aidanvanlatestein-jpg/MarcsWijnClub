@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from wijnclub.domein import avond, bestelling, bieding, geld, leden, over, tijd
+from wijnclub.domein import avond, bestelling, bieding, geld, leden, over, tijd, voorraad
 
 GEVALLEN = json.loads((Path(__file__).parents[1] / "gedeeld" / "regels.json").read_text(encoding="utf-8"))
 REGELS = {
     "leesEuro", "totaal", "hoogsteToegestaneBod", "nieuweEindtijd", "betaalVoor", "waaromNietAankondigen",
-    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "verdeel",
+    "voorwaardenVersie", "postcode", "controleerAdres", "bronAdres", "voorraad", "verdeel",
 }
 
 
@@ -76,3 +76,51 @@ def test_controleer_adres(geval):
 def test_bron_adres(geval):
     """Het adres van een bron bij Over deze wijn: alleen een gewoon https-adres mag op het scherm komen."""
     assert (over.veilige_url(geval["url"]) is not None) is geval["veilig"]
+
+
+VOORRAAD = GEVALLEN["voorraad"]
+
+
+def test_elke_voorraadregel_heeft_een_test():
+    assert set(VOORRAAD) == {
+        "vrij", "magKlaarzetten", "naKlaarzetten", "naWijzigen", "naWeghalen", "naSluiten", "controleerTelling",
+    }
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["vrij"])
+def test_vrij(geval):
+    assert voorraad.vrij(geval["kaart"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["magKlaarzetten"])
+def test_mag_klaarzetten(geval):
+    assert voorraad.mag_klaarzetten(geval["kaart"], geval["aantal"]) is geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["naKlaarzetten"])
+def test_na_klaarzetten(geval):
+    assert voorraad.na_klaarzetten(geval["kaart"], geval["aantal"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["naWijzigen"])
+def test_na_wijzigen(geval):
+    assert voorraad.na_wijzigen(geval["kaart"], geval["was"], geval["wordt"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["naWeghalen"])
+def test_na_weghalen(geval):
+    assert voorraad.na_weghalen(geval["kaart"], geval["aantal"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["naSluiten"])
+def test_na_sluiten(geval):
+    assert voorraad.na_sluiten(geval["kaart"], geval["rest"]) == geval["uit"]
+
+
+@pytest.mark.parametrize("geval", VOORRAAD["controleerTelling"], ids=lambda g: repr(g["invoer"]))
+def test_controleer_telling(geval):
+    if geval.get("fout"):
+        with pytest.raises(ValueError):
+            voorraad.controleer_telling(geval["invoer"])
+    else:
+        assert voorraad.controleer_telling(geval["invoer"]) == geval["uit"]

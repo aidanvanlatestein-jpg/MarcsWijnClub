@@ -975,6 +975,12 @@ main { flex: 1; display: block; }
 .kies-velden .vak-veld { min-width: 0; }
 .kies-velden .vak-veld input { width: 100%; font-size: 20px; font-weight: 700; }
 .kies-euro { display: flex; align-items: center; gap: 6px; }
+/* De voorraad telt mee (onderwerp 30, stap A): wat de kaart zegt, onder prijs en aantal en bij een kaart in de lijst. */
+.kies-velden { flex-wrap: wrap; }
+.kies-velden .van-de-kaart { flex-basis: 100%; margin: 0; }
+.rij-velden .van-de-kaart { margin: 8px 0 0; }
+.beheer-wijn > div > span.kaart-telling { color: var(--ink); font-weight: 700; }
+.terug-rij .tekstlink { align-self: flex-start; justify-content: flex-start; }
 .kies-euro b { font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
 .kies-voet {
   position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); z-index: 1;

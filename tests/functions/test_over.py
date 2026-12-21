@@ -120,6 +120,27 @@ def test_dubbele_lege_en_vreemde_resultaten_vallen_weg():
     assert [f.titel for f in uit] == ["Domaine Voorbeeld | Onze wijnen", "zonder-titel.example", "met-link.example"]
 
 
+@pytest.mark.parametrize("resultaat", [
+    {"title": "Domaine Voorbeeld 2022 | Wine-Searcher", "url": "https://www.wine-searcher.com/find/voorbeeld"},
+    {"title": "Domaine Voorbeeld", "url": "https://wine-searcher.com/find/voorbeeld"},
+    {"title": "Best local price for 2022 Domaine Voorbeeld", "url": "https://prijzen.example/voorbeeld"},
+    {"title": "Domaine Voorbeeld kopen? Beste prijs", "url": "https://winkel.example/voorbeeld"},
+    {"title": "Buy Domaine Voorbeeld online", "url": "https://shop.example/voorbeeld"},
+    {"title": "Domaine Voorbeeld: Preise vergleichen", "url": "https://preise.example/voorbeeld"},
+])
+def test_een_prijspagina_is_geen_bron(resultaat):
+    assert over.lees_resultaten([dict(resultaat, text="Domaine Voorbeeld ligt in de Rhône.")]) == []
+
+
+def test_een_pagina_met_een_prijswoord_alleen_in_het_adres_of_de_tekst_blijft():
+    ruw = [
+        {"title": "Domaine Voorbeeld | Onze wijnen", "url": "https://voorbeeld.example/prijs",
+         "text": "Het domein won een prijs."},
+        {"title": "Over de Rhône", "url": "https://searcher-wine.example/", "text": "Tekst."},
+    ]
+    assert len(over.lees_resultaten(ruw)) == 2
+
+
 def test_hoogstens_zes_fragmenten_en_een_fragment_wordt_ingekort():
     ruw = [{"title": "t", "url": "https://voorbeeld.example/{}".format(i), "text": "x" * 5000} for i in range(20)]
     uit = over.lees_resultaten(ruw)

@@ -23,6 +23,13 @@ export const OVER_WIJN = import.meta.env.VITE_OVER_WIJN === 'aan'
 export const TEKSTVOORSTELLEN = import.meta.env.VITE_TEKSTVOORSTELLEN === 'aan'
 
 /**
+ * De voorraad telt mee (onderwerp 30 op de roadmap, stap A): een kaart in de voorraad draagt een aantal flessen en een
+ * prijs; klaarzetten neemt ze over en telt af, en na het sluiten komt de rest terug. Staat uit tot Marc ermee instemt;
+ * alleen aan in een build met VITE_VOORRAAD_TELT=aan. Leden merken er niets van.
+ */
+export const VOORRAAD_TELT = import.meta.env.VITE_VOORRAAD_TELT === 'aan'
+
+/**
  * De avond loopt vanzelf (onderwerp 30 op de roadmap, stap C): bij Plannen krijgt elke wijn een tijd en wat Marc
  * erbij zegt, en op de avond komt hij op die tijd vanzelf op tafel. Staat uit tot Marc besluit over "Zonder Marc op
  * de avond" (pilotplan); alleen aan in een build met VITE_AVOND_VANZELF=aan. Zonder de schakelaar gedraagt een avond
