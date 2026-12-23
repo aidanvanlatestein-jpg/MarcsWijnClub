@@ -3,7 +3,7 @@
 
 # Python 3.10 en hoger. Dit zijn de versies die pip op 19 november 2026 voor Python 3.14 koos.
 pytest==9.2.0; python_version >= "3.10"
-boto3==1.44.18; python_version >= "3.10"
+boto3==1.44.21; python_version >= "3.10"
 
 # Python 3.9 wordt niet meer ondersteund. Deze versies zijn de laatste die erop werken en
 # hebben bekende kwetsbaarheden (pytest: PYSEC-2026-1845; urllib3 1.26, via boto3: meerdere).
