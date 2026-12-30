@@ -29,7 +29,7 @@ moto==5.2.6; python_version >= "3.10"
 mypy==2.4.1; python_version >= "3.10"
 
 # Controles in de pipeline: stijl en fouten, en bekende kwetsbaarheden in de afhankelijkheden.
-ruff==0.17.6
+ruff==0.17.7
 pip-audit==2.10.1; python_version >= "3.10"
 pip-audit==2.9.0; python_version < "3.10"
 
